@@ -7,6 +7,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: '22.16.0'
+      - key: VITE_API_BASE_URL
+        sync: false
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_ANON_KEY
@@ -15,3 +17,27 @@ services:
       - type: rewrite
         source: /*
         destination: /index.html
+  - type: web
+    name: ledger-api
+    runtime: node
+    plan: free
+    buildCommand: node --check server/api.mjs
+    startCommand: node server/api.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: '22.16.0'
+      - key: SOLANA_NETWORK
+        value: devnet
+      - key: FRONTEND_URL
+        value: https://ledger-f8g6.onrender.com
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: HELIUS_RPC_URL
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b

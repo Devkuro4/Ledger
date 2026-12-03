@@ -221,3 +221,19 @@ ok 33 - strict and coach evaluate preview rules
 # todo 0
 # duration_ms 384.678835
 Devnet core strict TypeScript passed
+
+Phase 12: mock backend integration tests and existing domain tests:
+  duration_ms: 0.332543
+  type: 'test'
+  ...
+1..36
+# tests 36
+# suites 0
+# pass 36
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 424.21734
+
+Live provider tests and full frontend build not performed.
