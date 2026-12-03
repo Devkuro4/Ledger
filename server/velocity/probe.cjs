@@ -24,9 +24,10 @@ async function main(){
  const markets=client.getPerpMarketAccounts();
  if(!state||!Array.isArray(markets)||!markets.length)throw Error('no market data');
  const slot=await connection.getSlot('confirmed');
+ const independent=await (async()=>{try{async function rpc(method,params){const r=await fetch('https://api.devnet.solana.com',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params}),signal:AbortSignal.timeout(4000)});const j=await r.json();if(!r.ok||j.error)throw Error('public RPC');return j.result;}if(await rpc('getGenesisHash',[])!==GENESIS)throw Error('public RPC identity');const publicSlot=await rpc('getSlot',[{commitment:'confirmed'}]);if(!Number.isSafeInteger(publicSlot)||publicSlot<0)throw Error('slot');return {publicSlot,heliusSlot:slot,slotDifference:publicSlot-slot};}catch{return {heliusSlot:slot,error:'Independent RPC unavailable'};}})();
  const rows=markets.slice(0,100).map(m=>({index:m.marketIndex,name:Buffer.from(m.name).toString('utf8').replace(/\0/g,'').trim(),status:Object.keys(m.status||{})[0]||'unknown',...oracleRow(client,sdk,m,slot)}));
  let walletRead=null;if(address){try{walletRead=await walletReadiness(connection,client,PublicKey,address,MINT,PROGRAM)}catch{walletRead={address,error:'Wallet account lookup unavailable'}}}
- return {wallet:walletRead,network:'devnet',program:PROGRAM,quoteMint:MINT,marketCount:state.numberOfMarkets,markets:rows,observedAt:new Date().toISOString()};
+ return {independent,wallet:walletRead,network:'devnet',program:PROGRAM,quoteMint:MINT,marketCount:state.numberOfMarkets,markets:rows,observedAt:new Date().toISOString()};
  }finally{await client.unsubscribe()}
 }
 main().then(data=>{process.stdout.write('LEDGER_PROBE '+JSON.stringify(data)+'\n',()=>process.exit(0))}).catch(()=>{process.stderr.write('SDK probe failed\n',()=>process.exit(1))});

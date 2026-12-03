@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import helpers from '../server/velocity/readiness.cjs';
+test('wallet PDA failure does not hide token balance',async()=>{class PK{constructor(s){this.s=s}toString(){return this.s}}const r=await helpers.walletReadiness({getParsedTokenAccountsByOwner:async()=>({value:[]})},{getUserAccountPublicKey:async()=>{throw Error('bad')}},PK,'wallet','mint','program');assert.equal(r.accountStatus,'lookup unavailable');assert.equal(r.walletTokenBalance.raw,'0')});
