@@ -1,0 +1,11 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planLevels,priceScale,replayEvents} from '../src/visual-model.ts';
+import type {Plan,Execution} from '../src/engine.ts';
+import {freshPaper} from '../src/paper.ts';
+const p:Plan={id:'p',accountId:'preview',market:'SOL-PERP',side:'long',entry:100,entryMin:98,entryMax:102,stop:90,target:120,size:2,leverage:2,rationale:'test',committedAt:'2026-12-01T09:00:00Z'};
+const e:Execution={id:'e',source:'simulation',accountId:'preview',market:p.market,side:p.side,entry:100,size:2,openedAt:'2026-12-01T10:00:00Z',closedAt:'2026-12-01T11:00:00Z',exit:110};
+test('price scale ignores missing, invalid and nonpositive prices',()=>{assert.equal(priceScale([undefined,NaN,-1]),null);const s=priceScale([100,100])!;assert.ok(s.lo<100&&s.hi>100);});
+test('plan diagram rejects invalid and inverted entry ranges',()=>{assert.equal(planLevels({...p,entryMin:103}),null);assert.equal(planLevels({...p,stop:99}),null);assert.ok(planLevels(p));assert.ok(planLevels({...p,side:'short',stop:120,target:90}));});
+test('paper replay uses actual recorded reductions and no invented events',()=>{const book=freshPaper();book.events=[{at:e.closedAt!,position:e.id,kind:'close',price:110,size:1},{at:e.openedAt,position:e.id,kind:'open',price:100,size:2},{at:'2026-12-01T10:30:00Z',position:e.id,kind:'close',price:105,size:1},{at:e.openedAt,position:'other',kind:'open',price:99,size:1}];const out=replayEvents(e,p,book);assert.deepEqual(out.map(x=>x.price),[undefined,100,105,110]);assert.equal(out[2].size,1);});
+test('imported execution never borrows simulated fills or invents close timestamp',()=>{const book=freshPaper();book.events=[{at:e.openedAt,position:e.id,kind:'open',price:88,size:2}];const out=replayEvents({...e,source:'solana',closedAt:undefined},undefined,book);assert.deepEqual(out,[{at:e.openedAt,label:'Reported entry',price:100,size:2}]);});
