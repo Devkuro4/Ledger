@@ -8,7 +8,7 @@ import { marketQuery, readMarket, readBook } from './server/market-data.mjs';
 import { velocityProbe } from './server/velocity.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const GENESIS = 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const ALLOWED_TOPICS = new Set(['overview', 'entry', 'risk', 'exit', 'progress']);
 
