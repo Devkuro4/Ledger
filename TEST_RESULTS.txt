@@ -283,3 +283,7 @@ v0.17 validation (local Node 22.16.0): npm test: 50 passed, 0 failed. Session re
 v0.17.1: npm test: 54 passed, 0 failed. Four new persistence tests cover same-account round trip and account separation, partial closes/equity, cloud paper restore, legacy backup protection, malformed data. Strict TypeScript check of paper-persistence.ts and dependencies passed; changed TSX files passed transpile syntax checks. Full React build and live browser/Supabase integration not run locally.
 
 v0.17.2: 60/60 Node automated tests passed, including six new bootstrap/refresh policy tests. Strict TypeScript check of cloud-policy.ts passed. Changed TSX syntax checks passed. These are pure policy and existing domain tests, not a live React/Supabase concurrency test. Full production build and live two-device synchronization remain unverified locally.
+
+
+V0.17.3: Realtime account sync patch
+Executed Node 22.16.0 strip-types test suite: 64 passed, 0 failed. Four added pure synchronization policy tests (lost write acknowledgement, revision conflict, insert/update, transient error classification). TypeScript transpileModule syntax diagnostics: main.tsx, terminal.tsx, preview-journal.tsx and cloud-policy.ts passed. Live Supabase migration, WebSocket delivery, two-browser synchronization, browser rendering and full production TypeScript/Vite build not tested in this environment.
