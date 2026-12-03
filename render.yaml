@@ -21,7 +21,7 @@ services:
     name: ledger-api
     runtime: node
     plan: free
-    buildCommand: node --check server/api.mjs
+    buildCommand: npm install --prefix server/velocity --omit=dev && node --check server/api.mjs
     startCommand: node server/api.mjs
     healthCheckPath: /health
     envVars:

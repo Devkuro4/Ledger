@@ -237,3 +237,5 @@ Phase 12: mock backend integration tests and existing domain tests:
 # duration_ms 424.21734
 
 Live provider tests and full frontend build not performed.
+
+Phase 13.1: 39/39 Node tests passed (mocked probe route tests, not live SDK). SDK install blocked by npm DNS. Production frontend build and real protocol connectivity pending.

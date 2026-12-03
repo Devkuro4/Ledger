@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
+    "@velocity-exchange/sdk": "^0.27.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
