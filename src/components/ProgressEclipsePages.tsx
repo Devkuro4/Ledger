@@ -1,11 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { Calendar, Box, CheckSquare, Square, PauseCircle, PlayCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { CheckSquare, Square, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import { summary } from '../workspace';
 import { intelligence, weeklyReview } from '../intelligence';
 import { behavior, dailyProgress, type Recovery } from '../review-model';
 import { recoverySteps } from '../safety';
-import { ProgressLandscape3D, EclipseCorona3D } from '../three/LandscapeEclipseNetwork3D';
 
 export function ProgressPage({ w }: { w: Workspace }) {
   const a = intelligence(w);
@@ -15,10 +14,9 @@ export function ProgressPage({ w }: { w: Workspace }) {
   const allDays = dailyProgress(w);
 
   const [windowDays, setWindowDays] = useState<7 | 14>(14);
-  const [viewMode, setViewMode] = useState<'3d' | 'calendar'>('3d');
   const [selectedDate, setSelectedDate] = useState<string>(allDays.at(-1)?.at ?? '');
 
-  const visibleDays = useMemo(() => allDays.slice(-windowDays), [allDays, windowDays]);
+  const visibleDays = allDays.slice(-windowDays);
   const selectedDay = visibleDays.find((d) => d.at === selectedDate) ?? visibleDays.at(-1) ?? null;
 
   const totalRisk = visibleDays.reduce((n, d) => n + d.riskKnown, 0);
@@ -41,13 +39,12 @@ export function ProgressPage({ w }: { w: Workspace }) {
         ))}
       </div>
 
-      {/* 3D Monochrome Landscape / Calendar */}
       <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div>
-            <h2 className="text-sm font-semibold">Discipline &amp; Adherence Landscape</h2>
+            <h2 className="text-sm font-semibold">Discipline calendar</h2>
             <p className="text-[11px] text-[var(--muted)]">
-              Elevation reflects disciplined adherence—never rewarding high trade frequency. No daily trading quota.
+              Select a UTC day to see executions and risk checks.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -57,6 +54,7 @@ export function ProgressPage({ w }: { w: Workspace }) {
                   key={d}
                   type="button"
                   onClick={() => setWindowDays(d)}
+                  aria-pressed={windowDays === d}
                   className={`px-2.5 py-1 cursor-pointer ${
                     windowDays === d ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
                   }`}
@@ -65,59 +63,31 @@ export function ProgressPage({ w }: { w: Workspace }) {
                 </button>
               ))}
             </div>
-            <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className={`px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer ${
-                  viewMode === '3d' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
-                }`}
-              >
-                <Box className="w-3 h-3" /> 3D Terrain
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('calendar')}
-                className={`px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer ${
-                  viewMode === 'calendar' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
-                }`}
-              >
-                <Calendar className="w-3 h-3" /> Calendar
-              </button>
-            </div>
           </div>
         </div>
 
-        {viewMode === '3d' ? (
-          <ProgressLandscape3D
-            days={visibleDays}
-            selectedDate={selectedDay?.at ?? null}
-            onSelectDate={setSelectedDate}
-            height={280}
-          />
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
-            {visibleDays.map((d) => {
-              const active = selectedDay?.at === d.at;
-              return (
-                <button
-                  key={d.at}
-                  type="button"
-                  onClick={() => setSelectedDate(d.at)}
-                  className={`p-3 border text-left cursor-pointer ${
-                    active ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] bg-[var(--bg)]'
-                  }`}
-                >
-                  <div className="font-mono text-[10px] text-[var(--muted)]">{d.at.slice(5)}</div>
-                  <div className="font-mono text-sm font-semibold mt-1">{d.count}</div>
-                  <div className="text-[10px] text-[var(--muted)] mt-0.5">
-                    {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk fail` : 'Compliant'}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+          {visibleDays.map((d) => {
+            const active = selectedDay?.at === d.at;
+            return (
+              <button
+                key={d.at}
+                type="button"
+                onClick={() => setSelectedDate(d.at)}
+                aria-pressed={active}
+                className={`p-3 border text-left cursor-pointer ${
+                  active ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] bg-[var(--bg)]'
+                }`}
+              >
+                <div className="font-mono text-[10px] text-[var(--muted)]">{d.at.slice(5)}</div>
+                <div className="font-mono text-sm font-semibold mt-1">{d.count}</div>
+                <div className="text-[10px] text-[var(--muted)] mt-0.5">
+                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? 'Recorded' : 'No activity'}
+                </div>
+              </button>
+            );
+          })}
+        </div>
 
         {selectedDay && (
           <div className="border border-[var(--border)] bg-[var(--bg)] p-3.5 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
@@ -218,12 +188,8 @@ export function EclipsePage({
 
   return (
     <div className="max-w-5xl mx-auto space-y-6">
-      {/* Calm Monochrome Solar Eclipse Header */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        <div className="lg:col-span-5">
-          <EclipseCorona3D height={250} />
-        </div>
-        <div className="lg:col-span-7 space-y-4">
+      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
+        <div className="max-w-2xl space-y-4">
           <div className="flex items-center justify-between">
             <span className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
               Recovery Environment
@@ -233,7 +199,7 @@ export function EclipsePage({
             </span>
           </div>
           <h2 className="text-2xl font-bold text-[var(--fg)]">
-            Step away from noise. Protect your clarity.
+            Trading pause
           </h2>
           <p className="text-sm text-[var(--fg-secondary)] leading-relaxed">
             Eclipse is a voluntary space to reset after emotional execution or consecutive deviations. Entering a pause halts new simulated entries while keeping all risk-reducing reductions and exits immediately accessible.

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Box, GitCompare } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, GitCompare } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
@@ -19,8 +19,6 @@ import { replayEvents, planLevels } from '../visual-model';
 import { bounds } from '../commit-model';
 import { replayWindow } from '../pro-chart-model';
 import { apiPost } from '../api';
-import { MirrorFingerprint3D, type FingerprintAxis } from '../three/MirrorFingerprint3D';
-import { ReplayTimeline3D } from '../three/ReplayTimeline3D';
 
 const fmt = (n: number | null | undefined, dp = 4) =>
   n === null || n === undefined || !Number.isFinite(n) ? 'Unknown' : String(Number(n.toFixed(dp)));
@@ -73,7 +71,7 @@ export function MirrorPage({
     };
   }, [allReports]);
 
-  const axes: FingerprintAxis[] = useMemo(() => {
+  const axes = useMemo(() => {
     const completeRows = allReports.filter((r) => r.result?.coverage === 1);
     const adherenceScore =
       completeRows.length > 0
@@ -138,55 +136,57 @@ export function MirrorPage({
         ))}
       </div>
 
-      {/* 3D Behavioral Fingerprint + Dimension Evidence */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-sm font-semibold">3D Behavioral Fingerprint</h2>
+              <h2 className="text-sm font-semibold">Discipline by dimension</h2>
               <p className="text-[11px] text-[var(--muted)]">
-                Click any dimension node to inspect recorded execution evidence
+                Select a score to see the records behind it.
               </p>
             </div>
             <button
               type="button"
               disabled={!prevScores}
               onClick={() => setShowCompare((c) => !c)}
+              aria-pressed={showCompare}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] border cursor-pointer disabled:opacity-40 ${
                 showCompare ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] text-[var(--muted)]'
               }`}
-              title={prevScores ? 'Overlay earlier execution window' : 'Requires at least 4 reviewed executions to compare'}
+              title={prevScores ? 'Show the earlier execution window' : 'Requires at least 4 reviewed executions to compare'}
             >
               <GitCompare className="w-3.5 h-3.5" />
               Compare prior
             </button>
           </div>
 
-          <MirrorFingerprint3D
-            axes={axes}
-            showComparison={showCompare}
-            selectedAxis={selectedAxis}
-            onSelectAxis={setSelectedAxis}
-            height={310}
-          />
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-            {axes.map((ax) => (
+          <div className="space-y-2" role="group" aria-label="Discipline scores">
+            {axes.map((axis) => (
               <button
-                key={ax.key}
+                key={axis.key}
                 type="button"
-                onClick={() => setSelectedAxis(ax.key)}
-                className={`p-2.5 border text-left cursor-pointer ${
-                  selectedAxis === ax.key
-                    ? 'border-[var(--fg)] bg-[var(--bg-muted)]'
-                    : 'border-[var(--border)] bg-[var(--bg)]'
-                }`}
+                aria-pressed={selectedAxis === axis.key}
+                onClick={() => setSelectedAxis(axis.key)}
+                className="ledger-diagram-row"
               >
-                <div className="text-[11px] text-[var(--muted)] truncate">{ax.label}</div>
-                <div className="font-mono text-sm font-semibold mt-0.5">
-                  {ax.score === null ? 'Insufficient' : `${ax.score}%`}
-                </div>
-                <div className="text-[10px] font-mono text-[var(--muted)]">{ax.count} observations</div>
+                <span className="flex flex-wrap justify-between gap-x-3">
+                  <span className="font-medium">{axis.label}</span>
+                  <span className="tabular-nums">{axis.score === null ? 'No score' : `${axis.score}%`}</span>
+                </span>
+                {axis.score !== null && (
+                  <span className="ledger-diagram-track" aria-hidden="true">
+                    <span style={{ width: `${axis.score}%` }} />
+                  </span>
+                )}
+                {showCompare && axis.previousScore !== null && (
+                  <>
+                    <span className="block text-[11px] text-[var(--muted)]">Earlier {axis.previousScore}%</span>
+                    <span className="ledger-diagram-track ledger-diagram-earlier" aria-hidden="true">
+                      <span style={{ width: `${axis.previousScore}%` }} />
+                    </span>
+                  </>
+                )}
+                <span className="block text-[11px] text-[var(--muted)]">{axis.count} observations</span>
               </button>
             ))}
           </div>
@@ -337,7 +337,6 @@ export function ReplayPage({
   const allReports = reports(w);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [activeId, setActiveId] = useState('');
-  const [show3D, setShow3D] = useState(true);
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);
@@ -477,47 +476,7 @@ export function ReplayPage({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setShow3D((s) => !s)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 border cursor-pointer ${
-              show3D ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] text-[var(--muted)]'
-            }`}
-          >
-            <Box className="w-3.5 h-3.5" />
-            {show3D ? 'Hide 3D Timeline' : 'Show 3D Timeline'}
-          </button>
-        </div>
       </section>
-
-      {/* Optional 3D Spatial Timeline */}
-      {show3D && (
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold">3D Spatial Execution Nodes</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Connected sequence from committed intent through actual reductions &amp; exit
-              </p>
-            </div>
-            <span className="font-mono text-xs text-[var(--muted)]">
-              Node {cursor + 1} / {Math.max(1, events.length)}
-            </span>
-          </div>
-          <ReplayTimeline3D
-            events={events}
-            activeIndex={cursor}
-            onSelectIndex={(idx) => {
-              setPlaying(false);
-              setCursor(idx);
-            }}
-            stopPrice={matchedPlan?.stop}
-            targetPrice={matchedPlan?.target}
-            height={240}
-          />
-        </section>
-      )}
 
       {/* Playback Controls & Event Scrubbing */}
       <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
@@ -600,6 +559,26 @@ export function ReplayPage({
             className="flex-1 min-w-[160px] accent-[var(--fg)]"
           />
         </div>
+
+        {events.length > 1 && (
+          <ol className="flex flex-wrap gap-2" aria-label="Execution timeline">
+            {events.map((event, index) => (
+              <li key={`${event.at}-${index}`}>
+                <button
+                  type="button"
+                  aria-current={cursor === index ? 'step' : undefined}
+                  onClick={() => {
+                    setPlaying(false);
+                    setCursor(index);
+                  }}
+                  className={`ledger-button ${cursor === index ? 'ledger-button-primary' : ''}`}
+                >
+                  {index + 1}. {event.label}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
 
         {currentEvent && (
           <div className="border border-[var(--border)] bg-[var(--bg)] p-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">

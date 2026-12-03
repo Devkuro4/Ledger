@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { ShieldAlert, ShieldCheck, Lock } from 'lucide-react';
+import { ShieldCheck, Lock } from 'lucide-react';
 import type { GuardRules, GuardState } from '../guard-model';
-import { GuardShield3D, type ShieldSegmentInfo, type ShieldSegmentKey } from '../three/GuardShield3D';
+type RuleKey = 'maxRiskPct' | 'maxLeverage' | 'maxDailyLossPct' | 'maxTrades' | 'cooldownMinutes' | 'restDays' | 'commitment';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -14,7 +14,7 @@ export function GuardPage({
   busy: boolean;
   onSave: (rules: GuardRules, version: number, lockHours: number) => Promise<void>;
 }) {
-  const [selectedKey, setSelectedKey] = useState<ShieldSegmentKey>('maxRiskPct');
+  const [selectedKey, setSelectedKey] = useState<RuleKey>('maxRiskPct');
   const [draft, setDraft] = useState<GuardRules>(state.rules);
   const [lockHours, setLockHours] = useState(0);
   const [error, setError] = useState('');
@@ -27,57 +27,46 @@ export function GuardPage({
   const locked = state.lockedUntil > Date.now();
   const recentDecisions = state.decisions.slice(-20).reverse();
 
-  const segments: ShieldSegmentInfo[] = useMemo(() => {
-    const hasBlocked = state.decisions.some((d) => d.outcome === 'blocked');
-    const hasWarn = state.decisions.some((d) => d.warnings.length > 0);
-    const todayUtc = new Date().getUTCDay();
-    const isRestToday = draft.restDays.includes(todayUtc);
+  const segments = useMemo<{ key: RuleKey; label: string; value: string }[]>(() => {
 
     return [
       {
         key: 'maxRiskPct',
         label: 'Max Risk / Trade',
         value: `${draft.maxRiskPct}%`,
-        status: hasBlocked ? 'violation' : 'ok',
       },
       {
         key: 'maxLeverage',
         label: 'Max Leverage',
         value: `${draft.maxLeverage}x`,
-        status: draft.maxLeverage > 25 ? 'warn' : 'ok',
       },
       {
         key: 'maxDailyLossPct',
         label: 'Daily Loss Limit',
         value: `${draft.maxDailyLossPct}%`,
-        status: hasWarn ? 'warn' : 'ok',
       },
       {
         key: 'maxTrades',
         label: 'Daily Trade Limit',
         value: `${draft.maxTrades} / day`,
-        status: 'ok',
       },
       {
         key: 'cooldownMinutes',
         label: 'Post-Exit Cooldown',
         value: `${draft.cooldownMinutes} min`,
-        status: draft.cooldownMinutes === 0 ? 'warn' : 'ok',
       },
       {
         key: 'restDays',
         label: 'Rest Days (UTC)',
         value: draft.restDays.length ? draft.restDays.map((d) => DAYS[d]).join(', ') : 'None',
-        status: isRestToday ? 'warn' : 'ok',
       },
       {
         key: 'commitment',
         label: 'Commitment Lock',
         value: locked ? 'Active' : 'Unlocked',
-        status: locked ? 'ok' : 'warn',
       },
     ];
-  }, [draft, locked, state.decisions]);
+  }, [draft, locked]);
 
   const activeSeg = segments.find((s) => s.key === selectedKey) ?? segments[0];
 
@@ -104,35 +93,41 @@ export function GuardPage({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left: Interactive 3D Layered Risk Shield */}
         <section className="xl:col-span-5 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-sm font-semibold">Risk Protection Shield</h2>
+              <h2 className="text-sm font-semibold">Risk controls</h2>
               <p className="text-[11px] text-[var(--muted)]">
-                Rotate or click any metallic segment to inspect protection evidence
+                Select a rule to see its current setting.
               </p>
             </div>
             <span className="font-mono text-[11px] text-[var(--muted)]">v{state.version}</span>
           </div>
 
-          <GuardShield3D
-            state={state}
-            segments={segments}
-            selectedKey={selectedKey}
-            onSelect={setSelectedKey}
-            height={330}
-          />
+          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+            {segments.map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setSelectedKey(s.key)}
+                aria-pressed={selectedKey === s.key}
+                className={`px-2.5 py-2 border text-left flex items-center justify-between cursor-pointer ${
+                  selectedKey === s.key
+                    ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold'
+                    : 'border-[var(--border)] text-[var(--muted)]'
+                }`}
+              >
+                <span className="truncate">{s.label}</span>
+                <span className="font-mono ml-2">{s.value}</span>
+              </button>
+            ))}
+          </div>
 
           {/* Selected Segment Evidence */}
           <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="font-semibold flex items-center gap-2">
-                {activeSeg.status === 'violation' ? (
-                  <ShieldAlert className="w-4 h-4 text-[var(--fin-down)]" />
-                ) : (
-                  <ShieldCheck className="w-4 h-4 text-[var(--fg)]" />
-                )}
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 {activeSeg.label}
               </span>
               <span className="font-mono font-semibold">{activeSeg.value}</span>
@@ -144,24 +139,6 @@ export function GuardPage({
                   : 'No active time lock. Set a Strict commitment duration (1–168h) to prevent impulsive loosening.'
                 : `Configured under ${draft.mode.toUpperCase()} accountability. ${state.decisions.length} historical entry evaluations logged.`}
             </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            {segments.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => setSelectedKey(s.key)}
-                className={`px-2.5 py-2 border text-left flex items-center justify-between cursor-pointer ${
-                  selectedKey === s.key
-                    ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold'
-                    : 'border-[var(--border)] text-[var(--muted)]'
-                }`}
-              >
-                <span className="truncate">{s.label}</span>
-                <span className="font-mono ml-2">{s.value}</span>
-              </button>
-            ))}
           </div>
         </section>
 

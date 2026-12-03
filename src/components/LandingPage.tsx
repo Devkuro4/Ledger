@@ -10,7 +10,6 @@ import {
   CircleDot,
   ChevronRight,
 } from 'lucide-react';
-import { HeroSculpture3D } from '../three/HeroSculpture3D';
 import { ThemeToggle, applyTheme } from './ThemeToggle';
 
 const SYSTEMS = [
@@ -18,12 +17,12 @@ const SYSTEMS = [
     id: 'commit',
     num: '01',
     name: 'Commit',
-    title: 'Architectural Trade Blueprint',
+    title: 'Trade Blueprint',
     icon: Compass,
     summary:
       'Define your entry zone, invalidation stop, profit target, leverage, and risk budget before opening any position. Every plan revision is immutably versioned.',
     points: [
-      'Live 3D spatial elevation of entry, stop, and target zones',
+      'Live price diagram for entry, stop, and target',
       'Automatic calculation of worst-case gross risk and R/R ratio',
       'Immutable plan history with draft, active, expired, and superseded states',
     ],
@@ -37,7 +36,7 @@ const SYSTEMS = [
     summary:
       'Enforce personal constitution limits across leverage, per-trade risk, daily drawdown, cooldowns, and scheduled rest days in Observer, Coach, or Strict mode.',
     points: [
-      'Interactive 7-segment 3D shield mapping every active protection rule',
+      'Selectable risk limits with rule and lock details',
       'Optional time-locked strict commitments preventing impulsive rule loosening',
       'Risk-reducing partial exits and position closes are never blocked',
     ],
@@ -46,12 +45,12 @@ const SYSTEMS = [
     id: 'mirror',
     num: '03',
     name: 'Mirror',
-    title: 'Behavioral Fingerprint',
+    title: 'Discipline Review',
     icon: ScanEye,
     summary:
       'Measure entry discipline, position sizing, leverage adherence, and exit discipline strictly from recorded execution evidence—never invented scores.',
     points: [
-      '3D wireframe fingerprint comparing current vs. prior behavioral windows',
+      'Score bars with a comparison to earlier executions',
       'Click any dimension to audit the exact execution records behind the score',
       'Explicit handling of missing or unverified external evidence',
     ],
@@ -60,12 +59,12 @@ const SYSTEMS = [
     id: 'replay',
     num: '04',
     name: 'Replay',
-    title: 'Immersive Execution Reconstruction',
+    title: 'Execution Replay',
     icon: History,
     summary:
       'Reconstruct every trade step-by-step against your original committed blueprint with historical spot context where available and split-screen deviation metrics.',
     points: [
-      'Scrubbable event timeline with playback speed and 3D spatial nodes',
+      'Selectable execution timeline with playback speed controls',
       'Historical spot candles paired with separately recorded simulated fills',
       'Planned vs. actual entry, size, leverage, stop, and Discipline Gap audit',
     ],
@@ -88,14 +87,14 @@ const SYSTEMS = [
     id: 'progress',
     num: '06',
     name: 'Progress',
-    title: 'Personal Development Landscape',
+    title: 'Discipline Progress',
     icon: TrendingUp,
     summary:
-      'Track eligible adherent execution streaks, weekly score comparisons, and rest-day adherence across a 3D topographic terrain without rewarding overtrading.',
+      'Track eligible adherent execution streaks, weekly score comparisons, and rest-day adherence without rewarding overtrading.',
     points: [
       'Zero daily trading quotas—rest days are respected as part of discipline',
       'Streaks advance only on complete, compliant, risk-verified executions',
-      'Switch between 3D landscape bars and a 14-day calendar audit',
+      'Inspect recorded activity in a 7- or 14-day calendar',
     ],
   },
   {
@@ -211,14 +210,6 @@ export function LandingPage({
             </div>
           </div>
 
-          {/* Cinematic 3D Discipline Sculpture */}
-          <div className="mt-14 max-w-5xl mx-auto">
-            <HeroSculpture3D height={380} />
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-3 text-xs text-[var(--muted)]">
-              <span>Equilibrium Instrument — Intent balanced against execution</span>
-              <span className="font-mono">Drag to inspect · Scroll to zoom · 2D schematic available</span>
-            </div>
-          </div>
         </section>
 
         {/* Interactive Product Preview */}
@@ -237,6 +228,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={() => setPreviewMode('overview')}
+                  aria-pressed={previewMode === 'overview'}
                   className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     previewMode === 'overview'
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
@@ -248,6 +240,7 @@ export function LandingPage({
                 <button
                   type="button"
                   onClick={() => setPreviewMode('terminal')}
+                  aria-pressed={previewMode === 'terminal'}
                   className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     previewMode === 'terminal'
                       ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
@@ -260,93 +253,56 @@ export function LandingPage({
             </div>
 
             <div className="border border-[var(--border-strong)] bg-[var(--bg)] grid grid-cols-1 lg:grid-cols-12">
-              {/* Mock Dual Sidebar */}
-              <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[var(--border)] p-5 flex flex-col justify-between bg-[var(--bg-elevated)]">
-                <div>
-                  <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
-                    <span className="font-bold text-sm tracking-tight">LEDGER</span>
-                    <span className="font-mono text-[11px] text-[var(--muted)]">PREVIEW</span>
-                  </div>
-                  <div className="mt-4 space-y-1 text-xs">
-                    {['Overview', 'Trade Terminal', 'Commit Blueprint', 'Guard Shield', 'Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse'].map(
-                      (item, idx) => (
-                        <div
-                          key={item}
-                          className={`px-2.5 py-1.5 flex items-center justify-between ${
-                            (previewMode === 'overview' && idx === 0) || (previewMode === 'terminal' && idx === 1)
-                              ? 'bg-[var(--bg-muted)] text-[var(--fg)] font-medium border border-[var(--border)]'
-                              : 'text-[var(--muted)]'
-                          }`}
-                        >
-                          <span>{item}</span>
-                          <span className="font-mono text-[10px]">0{idx + 1}</span>
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
-                <div className="mt-6 pt-4 border-t border-[var(--border)] text-[11px] text-[var(--muted)]">
-                  Illustrative workspace layout · No fabricated performance data
+              <div className="hidden lg:block lg:col-span-2 border-r border-[var(--border)] p-4">
+                <div className="font-bold text-sm tracking-tight pb-3 border-b border-[var(--border)]">LEDGER</div>
+                <div className="mt-3 space-y-1 text-xs">
+                  {['Overview', 'Terminal', 'Commit', 'Guard', 'Mirror', 'Replay', 'Lantern'].map((item) => (
+                    <div
+                      key={item}
+                      className={`rounded px-2.5 py-2 ${
+                        item === (previewMode === 'overview' ? 'Overview' : 'Terminal')
+                          ? 'bg-[var(--bg-muted)] text-[var(--fg)] font-medium'
+                          : 'text-[var(--muted)]'
+                      }`}
+                    >
+                      {item}
+                    </div>
+                  ))}
                 </div>
               </div>
 
               {/* Interactive Preview Canvas */}
-              <div className="lg:col-span-9 p-6">
+              <div className="min-w-0 lg:col-span-10 p-4 sm:p-6">
                 {previewMode === 'overview' ? (
-                  <div className="space-y-6">
-                    <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-[var(--border)] pb-4">
-                      <div>
-                        <div className="text-xs text-[var(--muted)]">Simulated Account Equity · USD</div>
-                        <div className="font-mono text-3xl font-semibold mt-1">$10,000.00</div>
-                      </div>
-                      <div className="flex gap-6 text-xs font-mono">
-                        <div>
-                          <div className="text-[var(--muted)]">Guard Mode</div>
-                          <div className="mt-0.5 text-[var(--fg)]">Coach</div>
-                        </div>
-                        <div>
-                          <div className="text-[var(--muted)]">Committed Plans</div>
-                          <div className="mt-0.5 text-[var(--fg)]">01 Active</div>
-                        </div>
-                        <div>
-                          <div className="text-[var(--muted)]">Plan Score</div>
-                          <div className="mt-0.5 text-[var(--fg)]">— / 100</div>
-                        </div>
-                      </div>
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+                      <h3 className="text-xl font-semibold">Overview</h3>
+                      <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded bg-[var(--accent)] text-[var(--accent-fg)] px-3 py-2 text-xs font-semibold cursor-pointer">
+                        Explore workspace <ArrowUpRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="md:col-span-2 border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-                        <div className="flex items-center justify-between text-xs text-[var(--muted)] mb-3">
-                          <span>Equity &amp; Realized Curve</span>
-                          <span className="font-mono">Paper Fills Only</span>
-                        </div>
-                        <svg viewBox="0 0 520 150" className="w-full h-36">
-                          <line x1="0" y1="35" x2="520" y2="35" stroke="var(--border)" />
-                          <line x1="0" y1="75" x2="520" y2="75" stroke="var(--border)" />
-                          <line x1="0" y1="115" x2="520" y2="115" stroke="var(--border)" />
-                          <path
-                            d="M12 118 L84 102 L156 108 L228 82 L300 90 L372 58 L444 66 L508 38"
-                            fill="none"
-                            stroke="var(--fg)"
-                            strokeWidth="1.75"
-                          />
-                        </svg>
+                    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_170px] gap-4">
+                      <div>
+                        <h4 className="text-sm font-semibold mb-2">Markets</h4>
+                        <table className="w-full text-left text-xs">
+                          <thead className="border-y border-[var(--border)] text-[var(--muted)]">
+                            <tr><th className="py-2">Market</th><th>Reference</th><th className="text-right">Last price</th></tr>
+                          </thead>
+                          <tbody className="divide-y divide-[var(--border)]">
+                            {['SOL', 'BTC', 'ETH'].map((ticker) => (
+                              <tr key={ticker}>
+                                <th scope="row" className="py-3 font-semibold">{ticker} / USD</th>
+                                <td className="text-[var(--muted)]">Coinbase spot</td>
+                                <td className="text-right">—</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
-                      <div className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-col justify-between">
-                        <div>
-                          <div className="text-xs text-[var(--muted)]">Today&apos;s Coaching Focus</div>
-                          <p className="text-xs text-[var(--fg-secondary)] mt-2 leading-relaxed">
-                            Commit your entry range, stop invalidation, and maximum risk limit before opening your first simulated setup.
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={onPreview}
-                          className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[var(--fg)] hover:underline cursor-pointer"
-                        >
-                          Open live preview <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+                      <div className="rounded-md border border-[var(--border)] bg-[var(--bg-muted)] p-4 text-xs self-start">
+                        <ShieldCheck className="w-4 h-4 mb-2" aria-hidden="true" />
+                        <h4 className="text-sm font-semibold">Risk controls</h4>
+                        <p className="text-[var(--muted)] mt-1">Set risk, leverage, and trade limits in Guard.</p>
                       </div>
                     </div>
                   </div>

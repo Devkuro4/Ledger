@@ -384,7 +384,7 @@ export function TerminalPage({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="ledger-terminal space-y-4">
       {/* Top Searchable Market Ribbon */}
       <section className="border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 flex flex-wrap items-center justify-between gap-4 relative">
         <div className="flex items-center gap-4">
@@ -402,7 +402,7 @@ export function TerminalPage({
             </button>
 
             {selectorOpen && (
-              <div className="absolute left-0 top-full mt-1 z-40 w-80 border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 shadow-lg">
+              <div className="absolute left-0 top-full mt-1 z-40 w-80 max-w-[calc(100vw-66px)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 shadow-lg">
                 <div className="flex items-center gap-2 border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5">
                   <Search className="w-3.5 h-3.5 text-[var(--muted)]" />
                   <input
@@ -518,7 +518,7 @@ export function TerminalPage({
       </section>
 
       {/* Main Cockpit Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+      <div className="ledger-terminal-grid grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Chart Workspace */}
         <section className={`${showDepth ? 'xl:col-span-6' : 'xl:col-span-8'} border border-[var(--border)] bg-[var(--bg-elevated)]`}>
           {/* Chart Toolbar */}

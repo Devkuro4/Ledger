@@ -7,7 +7,6 @@ import { initial } from '../workspace';
 import { freshPaper } from '../paper';
 import { supabase } from '../auth';
 import { DevnetStatus } from '../devnet-ui';
-import { ConnectionsNetwork3D, type ConnectionNodeInfo } from '../three/LandscapeEclipseNetwork3D';
 
 export function ConnectionsPage({
   w,
@@ -27,31 +26,27 @@ export function ConnectionsPage({
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const nodes: ConnectionNodeInfo[] = useMemo(
+  const nodes = useMemo(
     () => [
       {
         id: 'solana',
         label: 'Solana Devnet RPC',
         status: walletAddress ? `Address ${walletAddress.slice(0, 6)}…` : 'Read-only Devnet lookup',
-        active: true,
       },
       {
         id: 'metatrader',
         label: 'MetaTrader Import',
         status: `${w.executions.filter((e) => e.source === 'metatrader').length} imported records`,
-        active: w.executions.some((e) => e.source === 'metatrader'),
       },
       {
         id: 'paper',
         label: 'Paper Simulation',
         status: 'Active local / cloud ledger',
-        active: true,
       },
       {
         id: 'coinbase',
         label: 'Coinbase Spot Feed',
         status: 'Public spot reference data',
-        active: true,
       },
     ],
     [walletAddress, w.executions]
@@ -75,27 +70,21 @@ export function ConnectionsPage({
 
   return (
     <div className="space-y-6">
-      {/* Interactive 3D Ecosystem Network */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
           <div className="border-b border-[var(--border)] pb-3">
-            <h2 className="text-sm font-semibold">Trading Ecosystem Network</h2>
+            <h2 className="text-sm font-semibold">Data sources</h2>
             <p className="text-[11px] text-[var(--muted)]">
-              Click any node to inspect connection status, data availability, and account controls
+              Select a source to see its data and settings.
             </p>
           </div>
-          <ConnectionsNetwork3D
-            nodes={nodes}
-            selectedId={selectedNode}
-            onSelect={setSelectedNode}
-            height={280}
-          />
           <div className="grid grid-cols-2 gap-2 text-xs">
             {nodes.map((n) => (
               <button
                 key={n.id}
                 type="button"
                 onClick={() => setSelectedNode(n.id)}
+                aria-pressed={selectedNode === n.id}
                 className={`p-2.5 border text-left cursor-pointer ${
                   selectedNode === n.id
                     ? 'border-[var(--fg)] bg-[var(--bg-muted)]'

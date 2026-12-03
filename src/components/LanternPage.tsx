@@ -13,7 +13,6 @@ import {
   type Coaching,
 } from '../review-model';
 import { apiPost } from '../api';
-import { LanternOrb3D, type LanternOrbState } from '../three/LanternOrb3D';
 
 const TOPICS = [
   { id: 'overview', label: 'Overall Review', prompt: 'Summarize my strongest discipline habit and biggest evidence gap.' },
@@ -34,7 +33,6 @@ export function LanternPage({
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
-  const [orbState, setOrbState] = useState<LanternOrbState>('idle');
   const lockRef = useRef(false);
 
   const a = intelligence(w);
@@ -74,12 +72,10 @@ export function LanternPage({
     lockRef.current = true;
     setBusy(true);
     setStatusMsg('');
-    setOrbState('processing');
     try {
       const res = await apiPost('/api/coach', { consent: true, evidence: payload });
       const text = String(res.text || '').trim();
       if (!text) throw Error('No coaching response returned.');
-      setOrbState('responding');
       const nextCache = saveCoaching(w.coaching, {
         key,
         at: new Date().toISOString(),
@@ -89,29 +85,23 @@ export function LanternPage({
       setConsent(false);
       setStatusMsg('Coaching review saved to journal memory.');
     } catch (e) {
-      setOrbState('unavailable');
       setStatusMsg(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
       lockRef.current = false;
-      window.setTimeout(() => setOrbState((s) => (s === 'unavailable' ? 'unavailable' : 'idle')), 1800);
     }
   };
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        {/* Left: Lantern 3D Orb & Evidence Grounding */}
         <section className="xl:col-span-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="text-sm font-semibold">Lantern Intelligence</h2>
               <p className="text-[11px] text-[var(--muted)]">Evidence-grounded discipline coach</p>
             </div>
-            <span className="font-mono text-[11px] uppercase text-[var(--muted)]">{orbState}</span>
           </div>
-
-          <LanternOrb3D state={hasAnyEvidence ? orbState : 'reviewing'} height={230} />
 
           <div className="border border-[var(--border)] bg-[var(--bg)] p-3.5 text-xs space-y-2">
             <div className="font-semibold">Adaptive Evidence Focus</div>
@@ -166,10 +156,8 @@ export function LanternPage({
               <button
                 key={t.id}
                 type="button"
-                onClick={() => {
-                  setTopic(t.id);
-                  setOrbState('reviewing');
-                }}
+                onClick={() => setTopic(t.id)}
+                aria-pressed={topic === t.id}
                 className={`px-3 py-1.5 text-xs border cursor-pointer transition-colors ${
                   topic === t.id
                     ? 'border-[var(--fg)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium'

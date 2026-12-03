@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, Layers, Box, RotateCcw } from 'lucide-react';
+import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
 import {
@@ -11,7 +11,7 @@ import {
   type Platform,
 } from '../commit-model';
 import { planLevels } from '../visual-model';
-import { Blueprint3D, type BlueprintZone } from '../three/Blueprint3D';
+type BlueprintZone = 'entry' | 'stop' | 'target' | 'leverage';
 
 const fmt = (v: number | null | undefined) =>
   v == null || !Number.isFinite(v) ? '—' : v.toLocaleString(undefined, { maximumSignificantDigits: 6 });
@@ -54,7 +54,6 @@ export function CommitPage({
 }) {
   const [form, setForm] = useState(DEFAULT_FORM);
   const [supersedes, setSupersedes] = useState<string | undefined>(undefined);
-  const [viewMode, setViewMode] = useState<'3d' | '2d'>('3d');
   const [selectedZone, setSelectedZone] = useState<BlueprintZone | null>('entry');
   const [filter, setFilter] = useState<'all' | 'committed' | 'draft' | 'history'>('all');
   const [error, setError] = useState('');
@@ -161,19 +160,19 @@ export function CommitPage({
 
   const zoneDetails: Record<BlueprintZone, { title: string; summary: string }> = {
     entry: {
-      title: 'Entry Range Slab',
+      title: 'Entry range',
       summary: `${form.entryMin || '—'} to ${form.entryMax || '—'} · Midpoint ${fmt(candidate.entry)} · Size ${form.size || '—'}`,
     },
     stop: {
-      title: 'Stop Invalidation Floor',
+      title: 'Stop level',
       summary: `Stop @ ${form.stop || '—'} · Worst-case planned risk: ${fmt(metrics.risk)} quote units (limit ${form.riskLimit || 'none'})`,
     },
     target: {
-      title: 'Target Objective Plane',
+      title: 'Profit target',
       summary: `Target @ ${form.target || '—'} · Potential reward: ${fmt(metrics.reward)} · R/R ${metrics.ratio ? `${metrics.ratio.toFixed(2)}:1` : '—'}`,
     },
     leverage: {
-      title: 'Leverage & Exposure Spire',
+      title: 'Leverage and exposure',
       summary: `${form.leverage || '1'}x leverage · Gross notional ${fmt(candidate.entry * candidate.size * (candidate.unitMultiplier ?? 1))}`,
     },
   };
@@ -445,127 +444,99 @@ export function CommitPage({
           </div>
         </section>
 
-        {/* Right: Interactive 3D Blueprint & Zone Inspector */}
         <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-sm font-semibold">Architectural Blueprint</h2>
+              <h2 className="text-sm font-semibold">Trade blueprint</h2>
               <p className="text-[11px] text-[var(--muted)]">
-                Updates immediately · Click any zone in 3D to inspect
+                Select a level to highlight it and inspect its details.
               </p>
-            </div>
-            <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewMode('3d')}
-                className={`px-2.5 py-1 text-[11px] inline-flex items-center gap-1 cursor-pointer ${
-                  viewMode === '3d' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
-                }`}
-              >
-                <Box className="w-3 h-3" /> 3D Blueprint
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('2d')}
-                className={`px-2.5 py-1 text-[11px] inline-flex items-center gap-1 cursor-pointer ${
-                  viewMode === '2d' ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
-                }`}
-              >
-                <Layers className="w-3 h-3" /> 2D Elevation
-              </button>
             </div>
           </div>
 
-          {viewMode === '3d' ? (
-            <Blueprint3D
-              plan={candidate}
-              selectedZone={selectedZone}
-              onSelectZone={setSelectedZone}
-              height={320}
-            />
-          ) : (
-            <div className="h-[320px] border border-[var(--border)] bg-[var(--bg)] p-4 flex items-center justify-center">
-              {levels ? (
-                <svg viewBox="0 0 460 220" className="w-full h-full">
-                  {(() => {
-                    const y = (n: number) =>
-                      20 + ((levels.scale.hi - n) / (levels.scale.hi - levels.scale.lo)) * 170;
-                    const edge = candidate.side === 'long' ? levels.hi : levels.lo;
-                    return (
-                      <>
-                        <rect
-                          x="28"
-                          y={Math.min(y(edge), y(levels.target))}
-                          width="270"
-                          height={Math.abs(y(edge) - y(levels.target))}
-                          fill="var(--fin-up)"
-                          opacity="0.14"
-                        />
-                        <rect
-                          x="28"
-                          y={Math.min(y(edge), y(levels.stop))}
-                          width="270"
-                          height={Math.abs(y(edge) - y(levels.stop))}
-                          fill="var(--fin-down)"
-                          opacity="0.14"
-                        />
-                        <rect
-                          x="28"
-                          y={y(levels.hi) - 2}
-                          width="270"
-                          height={Math.max(5, y(levels.lo) - y(levels.hi) + 4)}
-                          fill="var(--fg)"
-                          opacity="0.28"
-                        />
-                        {[
-                          [levels.target, 'Target', 'var(--fin-up)'],
-                          [edge, 'Worst entry', 'var(--fg)'],
-                          [levels.stop, 'Stop', 'var(--fin-down)'],
-                        ].map(([val, lbl, col]) => (
-                          <g key={String(lbl)}>
-                            <line
-                              x1="28"
-                              x2="306"
-                              y1={y(Number(val))}
-                              y2={y(Number(val))}
-                              stroke={String(col)}
-                              strokeDasharray="4 4"
-                            />
-                            <text
-                              x="314"
-                              y={y(Number(val)) + 4}
-                              fill={String(col)}
-                              fontSize="11"
-                              fontFamily="JetBrains Mono"
-                            >
-                              {lbl} {fmt(Number(val))}
-                            </text>
-                          </g>
-                        ))}
-                      </>
-                    );
-                  })()}
-                </svg>
-              ) : (
-                <p className="text-xs text-[var(--muted)]">
-                  Enter a valid entry range, stop, and target to render the 2D elevation schematic.
-                </p>
-              )}
-            </div>
-          )}
+          <div className="h-[320px] border border-[var(--border)] bg-[var(--bg)] p-4 flex items-center justify-center">
+            {levels ? (
+              <svg viewBox="0 0 460 220" className="w-full h-full" role="img" aria-label="Planned stop, entry, and target prices">
+                {(() => {
+                  const y = (n: number) =>
+                    20 + ((levels.scale.hi - n) / (levels.scale.hi - levels.scale.lo)) * 170;
+                  const edge = candidate.side === 'long' ? levels.hi : levels.lo;
+                  return (
+                    <>
+                      <rect
+                        x="28"
+                        y={Math.min(y(edge), y(levels.target))}
+                        width="270"
+                        height={Math.abs(y(edge) - y(levels.target))}
+                        fill="var(--fin-up)"
+                        opacity="0.14"
+                      />
+                      <rect
+                        x="28"
+                        y={Math.min(y(edge), y(levels.stop))}
+                        width="270"
+                        height={Math.abs(y(edge) - y(levels.stop))}
+                        fill="var(--fin-down)"
+                        opacity="0.14"
+                      />
+                      <rect
+                        x="28"
+                        y={y(levels.hi) - 2}
+                        width="270"
+                        height={Math.max(5, y(levels.lo) - y(levels.hi) + 4)}
+                        fill="var(--fg)"
+                        opacity="0.28"
+                      />
+                      {[
+                        [levels.target, 'Target', 'var(--fin-up)', 'target'],
+                        [edge, 'Worst entry', 'var(--fg)', 'entry'],
+                        [levels.stop, 'Stop', 'var(--fin-down)', 'stop'],
+                      ].map(([val, lbl, col, zone]) => (
+                        <g key={String(lbl)}>
+                          <line
+                            x1="28"
+                            x2="306"
+                            y1={y(Number(val))}
+                            y2={y(Number(val))}
+                            stroke={String(col)}
+                            strokeWidth={selectedZone === zone ? 3 : 1}
+                            strokeDasharray={selectedZone === zone ? undefined : "4 4"}
+                          />
+                          <text
+                            x="314"
+                            y={y(Number(val)) + 4}
+                            fill={String(col)}
+                            fontSize="11"
+                            fontFamily="JetBrains Mono"
+                          >
+                            {lbl} {fmt(Number(val))}
+                          </text>
+                        </g>
+                      ))}
+                    </>
+                  );
+                })()}
+              </svg>
+            ) : (
+              <p className="text-xs text-[var(--muted)]">
+                Enter a valid entry range, stop, and target to see the price diagram.
+              </p>
+            )}
+          </div>
 
           {/* Zone Selector Buttons + Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             {([
               ['entry', 'Entry Zone'],
-              ['stop', 'Risk Floor'],
-              ['target', 'Reward Plane'],
-              ['leverage', 'Leverage Spire'],
+              ['stop', 'Stop'],
+              ['target', 'Target'],
+              ['leverage', 'Leverage'],
             ] as const).map(([z, label]) => (
               <button
                 key={z}
                 type="button"
                 onClick={() => setSelectedZone(z)}
+                aria-pressed={selectedZone === z}
                 className={`px-3 py-2 border text-left transition-colors cursor-pointer ${
                   selectedZone === z
                     ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold'
