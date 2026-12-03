@@ -1,0 +1,11 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {validatePlan,planMetrics,guard,evaluate,matchPlans} from '../src/engine.ts';import type {Plan,Execution,Rules} from '../src/engine.ts';
+const p:Plan={id:'p1',accountId:'a',market:'SOL-PERP',side:'long',entry:150,stop:147,target:159,size:2,leverage:3,rationale:'Retest',committedAt:'2026-12-01T10:00:00Z'};
+const e:Execution={id:'e1',accountId:'a',market:'SOL-PERP',side:'long',openedAt:'2026-12-01T11:00:00Z',entry:150,size:2,leverage:3,exit:147,pnl:-6,exitEvidence:'stop',source:'simulation'};
+const r:Rules={mode:'strict',maxLeverage:5,maxRiskPct:2,maxDailyLossPct:5,maxTrades:3,requirePlan:true};
+test('plan validation and gross risk',()=>{assert.deepEqual(validatePlan(p),[]);assert.equal(planMetrics(p).rewardRisk,3);assert.equal(planMetrics(p).grossRisk,6);assert.ok(validatePlan({...p,stop:160}).length)});
+test('disciplined loss is positive',()=>assert.equal(evaluate(p,e).verdict,'adherent'));
+test('profitable deviation is not disciplined',()=>assert.equal(evaluate(p,{...e,leverage:8,pnl:50}).verdict,'deviation'));
+test('missing evidence cannot earn full verdict',()=>assert.equal(evaluate(p,{...e,exitEvidence:'unknown'}).verdict,'insufficient_evidence'));
+test('matching rejects future or other account plans',()=>{assert.equal(matchPlans(e,[{...p,accountId:'b'},{...p,committedAt:'2026-12-02T00:00:00Z'}]).status,'unmatched');assert.equal(matchPlans(e,[p,{...p,id:'p2'}]).status,'ambiguous')});
+test('three modes and safe exits',()=>{const c={action:'increase' as const,native:true,plan:{...p,leverage:8},equity:1000,dailyLoss:0,tradeCount:0};assert.equal(guard(r,c).allowed,false);assert.equal(guard({...r,mode:'coach'},c).allowed,false);assert.equal(guard({...r,mode:'coach'},{...c,acknowledged:true}).allowed,true);assert.equal(guard({...r,mode:'observer'},c).allowed,true);assert.equal(guard(r,{...c,action:'reduce'}).allowed,true);assert.equal(guard(r,{...c,native:false}).allowed,true)});
+test('strict refuses missing data',()=>assert.equal(guard(r,{action:'increase',native:true,plan:p}).allowed,false));

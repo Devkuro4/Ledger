@@ -1,0 +1,146 @@
+
+> ledger@0.5.0 test
+> node --experimental-strip-types --test tests/*.test.ts
+
+TAP version 13
+# (node:3570) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan validation and gross risk
+ok 1 - plan validation and gross risk
+  ---
+  duration_ms: 2.069751
+  type: 'test'
+  ...
+# Subtest: disciplined loss is positive
+ok 2 - disciplined loss is positive
+  ---
+  duration_ms: 0.471709
+  type: 'test'
+  ...
+# Subtest: profitable deviation is not disciplined
+ok 3 - profitable deviation is not disciplined
+  ---
+  duration_ms: 0.266325
+  type: 'test'
+  ...
+# Subtest: missing evidence cannot earn full verdict
+ok 4 - missing evidence cannot earn full verdict
+  ---
+  duration_ms: 0.292735
+  type: 'test'
+  ...
+# Subtest: matching rejects future or other account plans
+ok 5 - matching rejects future or other account plans
+  ---
+  duration_ms: 0.364581
+  type: 'test'
+  ...
+# Subtest: three modes and safe exits
+ok 6 - three modes and safe exits
+  ---
+  duration_ms: 0.41832
+  type: 'test'
+  ...
+# Subtest: strict refuses missing data
+ok 7 - strict refuses missing data
+  ---
+  duration_ms: 0.318622
+  type: 'test'
+  ...
+# (node:3576) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paper open and stop close
+ok 8 - paper open and stop close
+  ---
+  duration_ms: 1.260661
+  type: 'test'
+  ...
+# Subtest: partial reductions aggregate
+ok 9 - partial reductions aggregate
+  ---
+  duration_ms: 0.160568
+  type: 'test'
+  ...
+# Subtest: strict blocks leverage even acknowledged
+ok 10 - strict blocks leverage even acknowledged
+  ---
+  duration_ms: 0.277332
+  type: 'test'
+  ...
+# Subtest: recovery blocks new positions but permits close
+ok 11 - recovery blocks new positions but permits close
+  ---
+  duration_ms: 0.184785
+  type: 'test'
+  ...
+# Subtest: duplicate plan and over-reduction rejected
+ok 12 - duplicate plan and over-reduction rejected
+  ---
+  duration_ms: 0.173978
+  type: 'test'
+  ...
+# Subtest: insufficient margin and moved price blocked
+ok 13 - insufficient margin and moved price blocked
+  ---
+  duration_ms: 0.155601
+  type: 'test'
+  ...
+# Subtest: address validation
+ok 14 - address validation
+  ---
+  duration_ms: 0.295438
+  type: 'test'
+  ...
+# Subtest: RPC mock verifies read request
+ok 15 - RPC mock verifies read request
+  ---
+  duration_ms: 18.338588
+  type: 'test'
+  ...
+# (node:3577) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty dashboard has no score
+ok 16 - empty dashboard has no score
+  ---
+  duration_ms: 1.30764
+  type: 'test'
+  ...
+# Subtest: plan immutable append and duplicate prevention
+ok 17 - plan immutable append and duplicate prevention
+  ---
+  duration_ms: 0.395466
+  type: 'test'
+  ...
+# Subtest: disciplined loss and profitable deviation
+ok 18 - disciplined loss and profitable deviation
+  ---
+  duration_ms: 0.557747
+  type: 'test'
+  ...
+# Subtest: duplicate sample import is idempotent
+ok 19 - duplicate sample import is idempotent
+  ---
+  duration_ms: 0.122882
+  type: 'test'
+  ...
+# Subtest: invalid settings rejected
+ok 20 - invalid settings rejected
+  ---
+  duration_ms: 0.248639
+  type: 'test'
+  ...
+# Subtest: strict and coach evaluate preview rules
+ok 21 - strict and coach evaluate preview rules
+  ---
+  duration_ms: 0.317391
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 239.722066
