@@ -80,3 +80,15 @@ Trade now displays actual public Coinbase Exchange spot USD OHLCV candles and la
 
 ## v0.15 read-only native readiness
 Trade and Connections display primary Velocity oracle snapshots, slot lag and raw market margin ratios converted using SDK precision. Wallet lookup checks subaccount 0 ownership and public dUSDT token balances, not deposited collateral. No signing, faucet, initialization or execution. The 150-slot threshold is a display heuristic, not protocol validity. Live SDK compatibility needs Render verification.
+
+## v0.17 — session recovery and private journal auto-save
+Apply `supabase/004_journal_revision.sql` in the existing Supabase project before deploying. It adds a server-generated UUID revision to each journal write without replacing any stored payload or disabling existing RLS. No new credentials. In Privacy & Trust, restore an existing backup first, then enable auto-save. The current signed-in session saves changed plans and execution records after one second; simultaneous edits or a cloud deletion pause saving. Export local records before restoring after a conflict. Manual save is an explicit replacement, manual deletion pauses auto-save, and clearing local records pauses sync without deleting cloud data. Wait for saved status before leaving. Open paper positions, rules and reflections are still not synchronized. Auto-save opt-in is session-scoped, not remembered on reload. There is no background process while LEDGER is closed.
+
+Authenticated backend calls retry one 401 after a shared session refresh, and refuse to retry across accounts. Lantern now requests concise coaching and receives only aggregate statistics and an incomplete-record count; an absent exit is unknown, and exits must never be blocked. Connected trading accepts normalized JSON upload with validation and explicit import; no broker API or independently verified external fills. Mobile CSS changes are unverified on physical devices. Native Velocity signing is still disabled pending fresh oracle availability.
+
+### Deployment verification
+1. Run migration 004 with RLS retained. Confirm `revision` exists and all four owner-only policies remain present.
+2. Push the patch. Verify `/health` returns version 0.17.0 and load Trade while signed in. Revisit after access-token expiry; failed authentication should retry once.
+3. Restore a journal, enable auto-save, create a new plan, wait for saved status, then restore on another device. Test two clients with the same baseline: a later conflicting write should pause auto-save. Verify deletion on one client cannot be silently reversed by a stale writer.
+4. Run `supabase/verify_journal_security.sql` to inspect configuration; additionally use two actual non-admin accounts to attempt direct reads, updates, inserts and deletes against each other's user IDs. A normal dashboard/admin SQL query bypasses RLS and is not an isolation proof. Do not expose access tokens in screenshots. Verify same-user operations still work.
+5. Verify Lantern response length and exit handling; test file upload with a valid normalized JSON file and a duplicate or malformed record. Live tests still required.

@@ -277,3 +277,5 @@ ok 42 - strict and coach evaluate preview rules
 
 ## v0.15 verification
 44/44 local domain and mocked API tests passed; SDK probe syntax checked. Real SDK and React production build not verified in this environment.
+
+v0.17 validation (local Node 22.16.0): npm test: 50 passed, 0 failed. Session retry and journal comparison/conflict helpers added (5 tests). Strict TypeScript checks on both new pure helper modules passed; all frontend TS/TSX transpile syntax checks passed; server/api.mjs syntax check passed. Offline npm dependency installation failed (Supabase package metadata not cached), so the full React typecheck/build and browser tests were not run. Migration, actual row-level concurrency, cross-account direct API tests, token refresh and live provider tests remain required. No new live trading functionality.
