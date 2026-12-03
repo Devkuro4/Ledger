@@ -1,0 +1,12 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {freshPaper,openPaper,closePaper} from '../src/paper.ts';
+import {initial} from '../src/workspace.ts';
+import {decodePaper,readSession,writeSession,restorePaper,sessionKey} from '../src/paper-persistence.ts';
+import type {Plan} from '../src/engine.ts';
+const plan:Plan={id:'p1',accountId:'preview',market:'SOL-PERP',side:'long',entry:150,stop:147,target:159,size:2,leverage:3,rationale:'test',committedAt:'2026-12-03T10:00:00Z'};
+const opened=()=>openPaper(freshPaper(),initial().rules,plan,150,'position1','2026-12-03T10:01:00Z');
+const storage=()=>{const m=new Map<string,string>();return {getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>{m.set(k,v)}}};
+test('refresh restores positions, equity, events, and plans for the same account',()=>{const s=storage();const paper=closePaper(opened(),'position1',155,1,'2026-12-03T10:02:00Z');writeSession(s,'a',{plans:[plan],executions:[],paper});const restored=readSession(s,'a')!;assert.deepEqual(restored,{plans:[plan],executions:[],paper});assert.equal(restored.paper.positions[0].remaining,1);assert.equal(restored.paper.equity,1005);assert.equal(readSession(s,'b'),null);});
+test('cloud restore preserves full paper state including closed positions',()=>{const paper=closePaper(opened(),'position1',159,2,'2026-12-03T10:02:00Z','target');assert.deepEqual(restorePaper(JSON.parse(JSON.stringify(paper)),freshPaper()),paper);});
+test('legacy backup does not erase active paper account',()=>{assert.throws(()=>restorePaper(undefined,opened()),/Older cloud backup/);assert.deepEqual(restorePaper(undefined,freshPaper()),freshPaper());});
+test('rejects malformed paper data and wrong account identity',()=>{const b=opened();assert.throws(()=>decodePaper({...b,events:[{...b.events[0],position:'missing'}]}));assert.throws(()=>decodePaper({...b,positions:[{...b.positions[0],remaining:-1}]}));const s=storage();s.setItem(sessionKey('b'),JSON.stringify({userId:'a',plans:[plan],executions:[],paper:b}));assert.throws(()=>readSession(s,'b'),/Invalid session backup/);});
