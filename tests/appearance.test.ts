@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {equitySeries,validColor} from '../src/appearance-model.ts';import type {Paper} from '../src/paper.ts';
+test('chart colors accept only six-digit hex values',()=>{assert.equal(validColor('#12abEF'),true);for(const x of ['red','#123','url(x)',null,1])assert.equal(validColor(x),false)});
+test('empty balance history never fabricates a trend',()=>{assert.deepEqual(equitySeries({equity:1000,positions:[],events:[]} as Paper),[{value:1000}])});
+test('realized history includes partial and short closes',()=>{const b={equity:1025,positions:[{id:'a',entry:100,plan:{side:'long'}},{id:'b',entry:100,plan:{side:'short'}}],events:[{kind:'open',position:'a',price:100,size:2},{kind:'close',position:'a',price:110,size:1},{kind:'close',position:'b',price:85,size:1}]} as Paper;assert.deepEqual(equitySeries(b),[{value:1000},{value:1010},{value:1025}])});
