@@ -4,3 +4,5 @@ test('devnet preflight verifies accounts',async()=>{const r=await preflight('111
 test('wrong cluster fails closed',async()=>assert.rejects(preflight(undefined,mock('wrong') as typeof fetch),/genesis/));
 test('nonexecutable deployment fails readiness',async()=>assert.equal((await preflight(undefined,mock(GENESIS,false) as typeof fetch)).readyForSdkProbe,false));
 test('runtime mainnet rejected before fetch',async()=>assert.rejects(rpc('mainnet-beta' as never,'getBalance',[],mock() as typeof fetch),/Only devnet/));
+
+test('uses full canonical devnet genesis hash',()=>assert.equal(GENESIS,'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG'));

@@ -1,6 +1,6 @@
 import {createServer} from 'node:http';
 import {pathToFileURL} from 'node:url';
-const GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+const GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const PROGRAM='vELoC1audYbSYVRXn1vPaV8Axoa9oU6BYmNGZZBDZ1P';
 const MINT='GqmEqYsy8EyvofDpmtFxK8zhYrgWgNokAtYoduQdL7v6';
 const alphabet='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';

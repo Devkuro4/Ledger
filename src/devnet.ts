@@ -1,5 +1,5 @@
 import {rpc,validAddress} from './solana.ts';
-export const GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+export const GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 export const PROGRAM='vELoC1audYbSYVRXn1vPaV8Axoa9oU6BYmNGZZBDZ1P';
 export const MINT='GqmEqYsy8EyvofDpmtFxK8zhYrgWgNokAtYoduQdL7v6';
 type Account={value:null|{executable:boolean;owner:string}};
