@@ -77,3 +77,6 @@ Apply the update over v0.12 including the previous devnet fix. The Render backen
 
 ## v0.14 reference chart update
 Trade now displays actual public Coinbase Exchange spot USD OHLCV candles and latest available trade ticker for SOL, BTC and ETH, via authenticated backend `/api/market/candles`. Supported intervals are 1m, 5m, 15m, 1h, 6h, 1D. Polling every 45 seconds; server cache 30 seconds; no additional credentials. Custom dependency-free SVG chart, not TradingView. Reference prices are not Velocity Devnet prices and do not drive the existing manual paper simulation. Native order signing remains disabled. Missing candle buckets are not manufactured; horizontal spacing represents observations rather than elapsed time. Live provider availability and production frontend build still require deployment verification. Existing Render settings unchanged.
+
+## v0.15 read-only native readiness
+Trade and Connections display primary Velocity oracle snapshots, slot lag and raw market margin ratios converted using SDK precision. Wallet lookup checks subaccount 0 ownership and public dUSDT token balances, not deposited collateral. No signing, faucet, initialization or execution. The 150-slot threshold is a display heuristic, not protocol validity. Live SDK compatibility needs Render verification.

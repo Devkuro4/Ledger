@@ -1,3 +1,4 @@
+const {oracleRow,walletReadiness}=require('./readiness.cjs');
 const {createRequire}=require('node:module');
 const GENESIS='EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
 const PROGRAM='vELoC1audYbSYVRXn1vPaV8Axoa9oU6BYmNGZZBDZ1P';
@@ -13,7 +14,8 @@ async function main(){
  const config=sdk.getConfig();
  if(String(sdk.VELOCITY_PROGRAM_ID)!==PROGRAM||String(config.QUOTE_MINT_ADDRESS)!==MINT)throw Error('sdk identity');
  const deny=async()=>{throw Error('Read-only probe: signing disabled')};
- const wallet={publicKey:new PublicKey('11111111111111111111111111111111'),signTransaction:deny,signAllTransactions:deny,signMessage:deny};
+ const address=process.env.LEDGER_WALLET_ADDRESS;
+ const wallet={publicKey:new PublicKey(address||'11111111111111111111111111111111'),signTransaction:deny,signAllTransactions:deny,signMessage:deny};
  const client=new sdk.VelocityClient({connection,wallet,env:'devnet',accountSubscription:{type:'polling',accountLoader:new sdk.BulkAccountLoader(connection,'confirmed',5000)}});
  try{
  if(!await client.subscribe())throw Error('subscription');
@@ -21,8 +23,10 @@ async function main(){
  const state=client.getStateAccount();
  const markets=client.getPerpMarketAccounts();
  if(!state||!Array.isArray(markets)||!markets.length)throw Error('no market data');
- const rows=markets.slice(0,100).map(m=>({index:m.marketIndex,name:Buffer.from(m.name).toString('utf8').replace(/\0/g,'').trim(),status:Object.keys(m.status||{})[0]||'unknown'}));
- return {network:'devnet',program:PROGRAM,quoteMint:MINT,marketCount:state.numberOfMarkets,markets:rows,observedAt:new Date().toISOString()};
+ const slot=await connection.getSlot('confirmed');
+ const rows=markets.slice(0,100).map(m=>({index:m.marketIndex,name:Buffer.from(m.name).toString('utf8').replace(/\0/g,'').trim(),status:Object.keys(m.status||{})[0]||'unknown',...oracleRow(client,sdk,m,slot)}));
+ let walletRead=null;if(address){try{walletRead=await walletReadiness(connection,client,PublicKey,address,MINT,PROGRAM)}catch{walletRead={address,error:'Wallet account lookup unavailable'}}}
+ return {wallet:walletRead,network:'devnet',program:PROGRAM,quoteMint:MINT,marketCount:state.numberOfMarkets,markets:rows,observedAt:new Date().toISOString()};
  }finally{await client.unsubscribe()}
 }
 main().then(data=>{process.stdout.write('LEDGER_PROBE '+JSON.stringify(data)+'\n',()=>process.exit(0))}).catch(()=>{process.stderr.write('SDK probe failed\n',()=>process.exit(1))});

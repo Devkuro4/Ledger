@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import helpers from '../server/velocity/readiness.cjs';
+const {scaled,oracleRow}=helpers;
+test('fixed point prices avoid float rounding',()=>{assert.equal(scaled('1234567890123456789','1000000'),'1234567890123.456789');assert.equal(scaled('-12','100'),' -0.12'.trim());assert.equal(scaled('1','3'),null)});
+test('oracle is unavailable if stale, invalid or missing',()=>{const m={marketIndex:0,marginRatioInitial:1000};const sdk={PRICE_PRECISION:1000000,MARGIN_PRECISION:10000};const c={getOracleDataForPerpMarket:()=>({price:150000000,confidence:10000,slot:1000,hasSufficientNumberOfDataPoints:true})};assert.equal(oracleRow(c,sdk,m,1001).oracle.price,'150.000000');assert.equal(oracleRow(c,sdk,m,1200).oracle.usableForDisplay,false);assert.equal(oracleRow(c,sdk,m,999).oracle.usableForDisplay,false);assert.equal(oracleRow({},sdk,m,1000).oracle,null)});
