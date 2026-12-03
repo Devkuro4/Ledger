@@ -1,9 +1,10 @@
+import type {MatchEdit} from './review-model.ts';
 import {activeAt,bounds,commitmentIssues,plannedMetrics} from './commit-model.ts';
 import type {Commitment} from './commit-model.ts';
 export type Side = 'long' | 'short';
 export type Mode = 'observer' | 'coach' | 'strict';
 export type Plan = {id:string; accountId:string; market:string; side:Side; entry:number; stop:number; target:number; size:number; leverage:number; rationale:string; committedAt:string}&Commitment;
-export type Execution = {id:string; planId?:string; accountId:string; market:string; side:Side; openedAt:string; closedAt?:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'};
+export type Execution = {id:string;matchOverride?:string|null;matchHistory?:MatchEdit[];reference?:string;fees?:number;funding?:number;currency?:string;reportedStop?:number;equityAtEntry?:number;reportedMultiplier?:number;planId?:string; accountId:string; market:string; side:Side; openedAt:string; closedAt?:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'};
 export type Rules = {mode:Mode; maxLeverage:number; maxRiskPct:number; maxDailyLossPct:number; maxTrades:number; requirePlan:boolean};
 const positive=(x:number)=>Number.isFinite(x)&&x>0;
 export function validatePlan(p:Plan):string[]{
@@ -25,7 +26,7 @@ export function guard(r:Rules, context:{action:'increase'|'reduce';native:boolea
  const needsReview=violations.length+unknown.length>0;
  return {allowed:!context.native||!needsReview||r.mode==='observer'||(r.mode==='coach'&&!!context.acknowledged),violations,unknown};
 }
-export function matchPlans(e:Execution,plans:Plan[]){const candidates=plans.filter(p=>(!e.planId||p.id===e.planId)&&!validatePlan(p).length&&activeAt(p,plans,Date.parse(e.openedAt))&&(!p.platform||p.platform===e.source)&&p.accountId===e.accountId&&p.market===e.market&&p.side===e.side&&Date.parse(p.committedAt)<Date.parse(e.openedAt));return {status:candidates.length===1?'matched':candidates.length?'ambiguous':'unmatched',candidates:candidates.map(p=>p.id)};}
+export function matchPlans(e:Execution,plans:Plan[]){const candidates=plans.filter(p=>e.matchOverride!==null&&(!(e.matchOverride??e.planId)||p.id===(e.matchOverride??e.planId))&&!validatePlan(p).length&&activeAt(p,plans,Date.parse(e.openedAt))&&(!p.platform||p.platform===e.source)&&p.accountId===e.accountId&&p.market===e.market&&p.side===e.side&&Date.parse(p.committedAt)<Date.parse(e.openedAt));return {status:candidates.length===1?'matched':candidates.length?'ambiguous':'unmatched',candidates:candidates.map(p=>p.id)};}
 export function evaluate(p:Plan,e:Execution,tolerance=0.005){if(validatePlan(p).length||!Number.isFinite(tolerance)||tolerance<0||matchPlans(e,[p]).status!=='matched')throw Error('Invalid plan or execution association');
  const checks:{name:string;status:'pass'|'fail'|'unknown'}[]=[];
  const add=(name:string,valid:boolean,pass:boolean)=>checks.push({name,status:!valid?'unknown':pass?'pass':'fail'});

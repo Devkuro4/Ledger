@@ -1,8 +1,12 @@
+import {decodeRecovery,decodeCoaching,decodeReviewSettings} from './review-model.ts';
+import type {Recovery,Coaching,ReviewSettings} from './review-model.ts';
+import {decodeGuard} from './guard-model.ts';
+import type {GuardState} from './guard-model.ts';
 import {freshPaper} from './paper.ts';
 import type {Paper} from './paper.ts';
 import {validatePlan} from './engine.ts';
 import type {Plan,Execution} from './engine.ts';
-export type JournalData={plans:Plan[];executions:Execution[];paper?:Paper};
+export type JournalData={plans:Plan[];executions:Execution[];paper?:Paper;guardState?:GuardState;recovery?:Recovery;coaching?:Coaching;reviewSettings?:ReviewSettings};
 export function decodePaper(value:unknown):Paper{
  const b=value as Paper;
  const finite=(x:unknown)=>typeof x==='number'&&Number.isFinite(x);
@@ -15,6 +19,6 @@ export function decodePaper(value:unknown):Paper{
  return b;
 }
 export const sessionKey=(userId:string)=>`ledger-paper-session-v1:${userId}`;
-export function readSession(storage:Pick<Storage,'getItem'>,userId:string):JournalData&{paper:Paper}|null{const raw=storage.getItem(sessionKey(userId));if(!raw)return null;const x=JSON.parse(raw);if(x.userId!==userId||!Array.isArray(x.plans)||!Array.isArray(x.executions))throw Error('Invalid session backup');return {plans:x.plans,executions:x.executions,paper:decodePaper(x.paper)};}
+export function readSession(storage:Pick<Storage,'getItem'>,userId:string):JournalData&{paper:Paper}|null{const raw=storage.getItem(sessionKey(userId));if(!raw)return null;const x=JSON.parse(raw);if(x.userId!==userId||!Array.isArray(x.plans)||!Array.isArray(x.executions))throw Error('Invalid session backup');return {plans:x.plans,executions:x.executions,paper:decodePaper(x.paper),...(x.guardState?{guardState:decodeGuard(x.guardState)}:{}),...(x.recovery?{recovery:decodeRecovery(x.recovery)}:{}),...(x.coaching?{coaching:decodeCoaching(x.coaching)}:{}),...(x.reviewSettings?{reviewSettings:decodeReviewSettings(x.reviewSettings)}:{})};}
 export function writeSession(storage:Pick<Storage,'setItem'>,userId:string,data:JournalData&{paper:Paper}){storage.setItem(sessionKey(userId),JSON.stringify({userId,...data}));}
 export function restorePaper(saved:Paper|undefined,current:Paper):Paper{if(saved)return decodePaper(saved);if(current.positions.length||current.events.length)throw Error('Older cloud backup has no paper account. Export your current records before clearing or restoring it.');return freshPaper();}

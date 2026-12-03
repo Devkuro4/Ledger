@@ -22,7 +22,7 @@ export function PreviewJournal({userId,w,paper,onRestore,visible,controller}:{us
   async write(j,expected){const db=supabase!;decodeJournal(j);if(!alive.current)throw Error('Account changed');const query=expected===null?db.from('preview_journal').insert({user_id:userId,payload:j}):db.from('preview_journal').update({payload:j}).eq('user_id',userId).eq('revision',expected);const {data,error}=await query.select('payload,revision').maybeSingle();if(error){if(error.code==='23505'&&expected===null)return null;throw error;}return data?{revision:data.revision,payload:decodeJournal(data.payload)}:null;}
  };
  function apply(row:AccountRow|null,force=false){if(!alive.current)return;const rev=row?.revision??'empty';if(force||known.current!==rev){known.current=rev;const j=row?.payload??emptyJournal();try{sessionStorage.setItem(`ledger-cloud-baseline:${userId}`,snapshot(j))}catch{}current.current.onRestore(j);}}
- async function hydrate(){const row=await store.read();if(!alive.current)return;const {w,paper}=current.current;const cached:Journal={version:1,plans:w.plans,executions:w.executions,paper};
+ async function hydrate(){const row=await store.read();if(!alive.current)return;const {w,paper}=current.current;const cached:Journal={version:1,plans:w.plans,executions:w.executions,paper,recovery:w.recovery,coaching:w.coaching,reviewSettings:w.reviewSettings,...(w.guardState?{guardState:w.guardState}:{})};
   // Old versions may contain unsaved browser-only state. Keep a recovery copy but never let it replace an existing cloud account.
   if(snapshot(cached)!==snapshot(emptyJournal())&&snapshot(cached)!==snapshot(row?.payload??emptyJournal())){
    let previous:string|null=null;try{previous=sessionStorage.getItem(`ledger-cloud-baseline:${userId}`)}catch{}
