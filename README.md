@@ -63,3 +63,7 @@ Static demo can be deployed on a Vite-capable host after `npm run build` passes.
 
 ## Tests
 See TEST_RESULTS.txt. Automated domain tests and strict core TypeScript checks; TS/TSX syntax checks. Full React dependency install/build and browser/live provider testing are blocked in the build environment by npm DNS failure. Run locally before submission.
+
+## Deploy on Render (static preview)
+
+Push the contents of the `ledger` directory to the repository root, including `render.yaml` and `.gitignore`. In Render choose New > Blueprint and select the repository. Supply `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (publishable or legacy anon key only). These values are public frontend configuration. Never enter a service-role key or Groq secret in a VITE_ variable. The Blueprint builds with Node 22.16.0, installs dependencies (no lockfile is supplied), runs the existing build script and publishes `dist`. Static hosting does not run the local Vite coaching middleware; use deterministic coaching until a secure backend is deployed. No mainnet trading is enabled. After deployment set the Supabase Authentication URL Configuration Site URL to your Render HTTPS URL and allow the exact redirect URL used by your application. Test sign-up and login. A successful production build and live deployment still require verification.
