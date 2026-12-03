@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {valuation,parseTicker} from '../src/valuation.ts';import type {Paper} from '../src/paper.ts';
+const now=Date.now();const book={equity:1000,positions:[{status:'open',entry:100,remaining:2,plan:{side:'long',market:'SOL-PERP',leverage:2}},{status:'open',entry:200,remaining:1,plan:{side:'short',market:'ETH-PERP',leverage:2}}],events:[]} as unknown as Paper;
+test('marks long and short without changing balance',()=>{assert.deepEqual(valuation(book,{'SOL-PERP':{price:110,time:now},'ETH-PERP':{price:190,time:now}},now),{balance:1000,used:200,pnl:30,equity:1030,available:830});assert.equal(book.equity,1000)});
+test('missing and stale quotes suppress aggregate valuation',()=>{assert.equal(valuation(book,{},now).equity,null);assert.equal(valuation(book,{'SOL-PERP':{price:110,time:now-31000},'ETH-PERP':{price:190,time:now}},now).pnl,null)});
+test('empty positions need no quotes',()=>assert.equal(valuation({...book,positions:[]},{},now).equity,1000));
+test('ticker validation',()=>{assert.equal(parseTicker({type:'ticker',product_id:'SOL-USD',price:'100',time:new Date(now).toISOString()})?.quote.price,100);assert.equal(parseTicker({type:'ticker',product_id:'BAD',price:'100',time:new Date(now).toISOString()}),null)});
