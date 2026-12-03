@@ -1,146 +1,223 @@
 
-> ledger@0.5.0 test
+> ledger@0.11.0 test
 > node --experimental-strip-types --test tests/*.test.ts
 
 TAP version 13
-# (node:3570) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (node:1750) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: devnet preflight verifies accounts
+ok 1 - devnet preflight verifies accounts
+  ---
+  duration_ms: 31.244435
+  type: 'test'
+  ...
+# Subtest: wrong cluster fails closed
+ok 2 - wrong cluster fails closed
+  ---
+  duration_ms: 0.740838
+  type: 'test'
+  ...
+# Subtest: nonexecutable deployment fails readiness
+ok 3 - nonexecutable deployment fails readiness
+  ---
+  duration_ms: 0.82164
+  type: 'test'
+  ...
+# Subtest: runtime mainnet rejected before fetch
+ok 4 - runtime mainnet rejected before fetch
+  ---
+  duration_ms: 0.19189
+  type: 'test'
+  ...
+# (node:1751) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: plan validation and gross risk
-ok 1 - plan validation and gross risk
+ok 5 - plan validation and gross risk
   ---
-  duration_ms: 2.069751
+  duration_ms: 1.612935
   type: 'test'
   ...
 # Subtest: disciplined loss is positive
-ok 2 - disciplined loss is positive
+ok 6 - disciplined loss is positive
   ---
-  duration_ms: 0.471709
+  duration_ms: 0.354476
   type: 'test'
   ...
 # Subtest: profitable deviation is not disciplined
-ok 3 - profitable deviation is not disciplined
+ok 7 - profitable deviation is not disciplined
   ---
-  duration_ms: 0.266325
+  duration_ms: 0.230718
   type: 'test'
   ...
 # Subtest: missing evidence cannot earn full verdict
-ok 4 - missing evidence cannot earn full verdict
+ok 8 - missing evidence cannot earn full verdict
   ---
-  duration_ms: 0.292735
+  duration_ms: 0.213272
   type: 'test'
   ...
 # Subtest: matching rejects future or other account plans
-ok 5 - matching rejects future or other account plans
+ok 9 - matching rejects future or other account plans
   ---
-  duration_ms: 0.364581
+  duration_ms: 0.250027
   type: 'test'
   ...
 # Subtest: three modes and safe exits
-ok 6 - three modes and safe exits
+ok 10 - three modes and safe exits
   ---
-  duration_ms: 0.41832
+  duration_ms: 0.309918
   type: 'test'
   ...
 # Subtest: strict refuses missing data
-ok 7 - strict refuses missing data
+ok 11 - strict refuses missing data
   ---
-  duration_ms: 0.318622
+  duration_ms: 0.243347
   type: 'test'
   ...
-# (node:3576) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (node:1752) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty intelligence does not fabricate scores
+ok 12 - empty intelligence does not fabricate scores
+  ---
+  duration_ms: 1.700597
+  type: 'test'
+  ...
+# Subtest: paper scenario gap and external exclusion
+ok 13 - paper scenario gap and external exclusion
+  ---
+  duration_ms: 0.594928
+  type: 'test'
+  ...
+# Subtest: streak and evidence profile
+ok 14 - streak and evidence profile
+  ---
+  duration_ms: 2.161643
+  type: 'test'
+  ...
+# Subtest: imports are deduplicated and evidence stripped
+ok 15 - imports are deduplicated and evidence stripped
+  ---
+  duration_ms: 1.88134
+  type: 'test'
+  ...
+# Subtest: malformed imports fail atomically
+ok 16 - malformed imports fail atomically
+  ---
+  duration_ms: 0.258109
+  type: 'test'
+  ...
+# Subtest: commitment period rejects loosened limits but permits tighter limits
+ok 17 - commitment period rejects loosened limits but permits tighter limits
+  ---
+  duration_ms: 0.258741
+  type: 'test'
+  ...
+# Subtest: CSV neutralizes formula prefixes and escapes quotes
+ok 18 - CSV neutralizes formula prefixes and escapes quotes
+  ---
+  duration_ms: 0.283739
+  type: 'test'
+  ...
+# Subtest: weekly review distinguishes missing data from zero
+ok 19 - weekly review distinguishes missing data from zero
+  ---
+  duration_ms: 0.214504
+  type: 'test'
+  ...
+# (node:1783) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: paper open and stop close
-ok 8 - paper open and stop close
+ok 20 - paper open and stop close
   ---
-  duration_ms: 1.260661
+  duration_ms: 1.181503
   type: 'test'
   ...
 # Subtest: partial reductions aggregate
-ok 9 - partial reductions aggregate
+ok 21 - partial reductions aggregate
   ---
-  duration_ms: 0.160568
+  duration_ms: 0.177758
   type: 'test'
   ...
 # Subtest: strict blocks leverage even acknowledged
-ok 10 - strict blocks leverage even acknowledged
+ok 22 - strict blocks leverage even acknowledged
   ---
-  duration_ms: 0.277332
+  duration_ms: 0.336217
   type: 'test'
   ...
 # Subtest: recovery blocks new positions but permits close
-ok 11 - recovery blocks new positions but permits close
+ok 23 - recovery blocks new positions but permits close
   ---
-  duration_ms: 0.184785
+  duration_ms: 0.164399
   type: 'test'
   ...
 # Subtest: duplicate plan and over-reduction rejected
-ok 12 - duplicate plan and over-reduction rejected
+ok 24 - duplicate plan and over-reduction rejected
   ---
-  duration_ms: 0.173978
+  duration_ms: 0.168584
   type: 'test'
   ...
 # Subtest: insufficient margin and moved price blocked
-ok 13 - insufficient margin and moved price blocked
+ok 25 - insufficient margin and moved price blocked
   ---
-  duration_ms: 0.155601
+  duration_ms: 0.147844
   type: 'test'
   ...
 # Subtest: address validation
-ok 14 - address validation
+ok 26 - address validation
   ---
-  duration_ms: 0.295438
+  duration_ms: 0.335326
   type: 'test'
   ...
 # Subtest: RPC mock verifies read request
-ok 15 - RPC mock verifies read request
+ok 27 - RPC mock verifies read request
   ---
-  duration_ms: 18.338588
+  duration_ms: 18.344282
   type: 'test'
   ...
-# (node:3577) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (node:1794) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
 # (Use `node --trace-warnings ...` to show where the warning was created)
 # Subtest: empty dashboard has no score
-ok 16 - empty dashboard has no score
+ok 28 - empty dashboard has no score
   ---
-  duration_ms: 1.30764
+  duration_ms: 0.671674
   type: 'test'
   ...
 # Subtest: plan immutable append and duplicate prevention
-ok 17 - plan immutable append and duplicate prevention
+ok 29 - plan immutable append and duplicate prevention
   ---
-  duration_ms: 0.395466
+  duration_ms: 0.286332
   type: 'test'
   ...
 # Subtest: disciplined loss and profitable deviation
-ok 18 - disciplined loss and profitable deviation
+ok 30 - disciplined loss and profitable deviation
   ---
-  duration_ms: 0.557747
+  duration_ms: 0.720358
   type: 'test'
   ...
 # Subtest: duplicate sample import is idempotent
-ok 19 - duplicate sample import is idempotent
+ok 31 - duplicate sample import is idempotent
   ---
-  duration_ms: 0.122882
+  duration_ms: 0.114723
   type: 'test'
   ...
 # Subtest: invalid settings rejected
-ok 20 - invalid settings rejected
+ok 32 - invalid settings rejected
   ---
-  duration_ms: 0.248639
+  duration_ms: 0.202826
   type: 'test'
   ...
 # Subtest: strict and coach evaluate preview rules
-ok 21 - strict and coach evaluate preview rules
+ok 33 - strict and coach evaluate preview rules
   ---
-  duration_ms: 0.317391
+  duration_ms: 0.31071
   type: 'test'
   ...
-1..21
-# tests 21
+1..33
+# tests 33
 # suites 0
-# pass 21
+# pass 33
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 239.722066
+# duration_ms 384.678835
+Devnet core strict TypeScript passed

@@ -1,28 +1,65 @@
-# LEDGER v0.5 — cumulative development checkpoint
-You vs. You. Trade anywhere. Improve everywhere.
+# v0.11 — Devnet readiness update
 
-## Start
-Node 22.16+; `npm install`, `npm run dev`, open http://localhost:5173. `npm test` runs the dependency-free engine tests; `npm run build` requires installed dependencies. The older standalone preview is not included because it does not represent this version.
+This release locks blockchain RPC requests to Solana devnet, adds a read-only Velocity deployment diagnostic, and changes local optional coaching to Groq. No transaction signing or perpetual SDK execution is implemented in this release. The previous paper workspace remains explicitly simulated.
 
-## Scope and status
-- Phase 1: React shell, optional Supabase Auth/profile onboarding, SQL draft and deterministic engine. Database policies and full browser build still unverified.
-- Phase 2: responsive monochrome workspace with scenario quote chart, plan-first ticket, positions and execution history. Chart is manual scenario data, not real market candles.
-- Phase 3: Phantom/Solflare address connection and public-address lookup; devnet/mainnet public RPC balance and recent signature references. No signing. RPC and extensions not live-tested. No perpetual-specific fill decoding. Drift devnet is a candidate, not an implemented adapter.
-- Phase 4: paper position lifecycle, simulated collateral availability, long/short, partial reductions, close, stop/target on manual price update, realized P&L and journal linkage. Not actual on-chain execution; no fee, funding, liquidation, live quotes, resting order or margin engine. Paper balance and open positions are memory-only; local preview plan/history persists for browser session. Reload resets the paper book, so use one uninterrupted session for testing.
-- Phase 5: immutable-by-UI plan creation, Guard modes and paper account checks. Strict blocks risk-increasing orders; reductions remain available. Rule data is local; commitment-period/cooling-off enforcement and server-side validation remain unimplemented. Daily loss is gross realized loss for UTC day; equity is simulated realized balance, not mark-to-market. Plan-level risk checks are not portfolio margin calculations.
-- Phases 6–10: foundational views only, no external AI, live external trading integration, production security or deployment.
+## First live check
 
-## Walkthrough
-Complete onboarding, create a SOL-PERP long plan with entry 150, stop 147, target 159, size 1, leverage 3 and rationale. In Trade select plan, enter 150 as scenario price and open paper position. Change price to 147 and apply it; the position closes at the scenario price. Review Mirror/Replay. Create a second plan to try a partial reduction. To explore RPC, navigate to Connections, select devnet and enter a public address or connect an installed wallet, then read balance/history. Raw account references are not trade evidence and never feed discipline scores.
-
-## Supabase
-Use an isolated project. Apply SQL migrations 001 and 002 only after review. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (check src/auth.ts for names). Never put service-role secrets in browser env. Only onboarding profile persists in Supabase today; all other workspace data is preview-only. Do not deploy real-money trading.
+1. Run `npm.cmd install` and `npm.cmd run dev` on Windows.
+2. Open Connections, optionally connect a separate test wallet, then click **Check devnet deployment**. The diagnostic checks the expected genesis hash, executable program account and test token account owner, plus optional wallet SOL balance. It does not establish faucet availability or liquidity.
+3. Get test SOL only at https://faucet.solana.com/ (subject to faucet limits).
+4. Compare results with https://docs.velocity.exchange/developers/velocity-sdk/setup . The faucet program address must be verified from the devnet deployment configuration before integrating test collateral.
+5. For optional AI, copy `.env.example` to `.env.local`, set `GROQ_API_KEY` and an accessible `GROQ_MODEL` from the Groq console, and restart. Never share or commit secrets. This local route is not production-ready.
 
 ## Verification
-21 node tests passed; core modules strict TypeScript checks passed; TS/TSX transpile syntax checked. Full React typecheck/build blocked by unavailable dependencies (vite/client missing). No browser, wallet, live RPC, protocol, Supabase or security audit performed.
 
-## References / next integration
-- https://solana.com/developers/docs/rpc/http/getbalance
-- https://solana.com/developers/docs/rpc/http/getsignaturesforaddress
-- https://solana.com/developers/templates/drift-hello-world
-Verify current protocol availability, devnet programs, SDK version, wallet authorization, collateral instructions, reduce-only orders, protective orders, account reconciliation and transaction confirmation before enabling actual execution. Server authorization, credential protection, rule versioning and data deletion must be verified before production.
+33 unit tests passed, including mocked devnet checks and runtime rejection of mainnet. Live RPC and npm access failed due to DNS resolution in the build environment; full React build, SDK installation, live Groq and Supabase checks remain unverified. No actual perpetual trades have been executed.
+
+---
+
+# LEDGER v0.10 — cumulative development checkpoint
+You vs. You. Trade anywhere. Improve everywhere.
+
+This is a functional paper-trading and intelligence workspace, not a real-money terminal. It extends the supplied Phase 5 archive. The v2.2 product specification remains the target, not a claim that all its acceptance criteria have been met.
+
+## Run on Windows
+Node 22.16+; in the directory containing package.json:
+```powershell
+npm.cmd install
+npm.cmd run dev
+```
+Open http://localhost:5173. No external keys needed for local onboarding, paper trades or deterministic coaching. `npm.cmd test` runs dependency-free unit tests. `npm.cmd run build` requires installed npm dependencies.
+
+## Walkthrough
+1. Onboard and create a SOL-PERP long plan: account `preview`, entry 150, stop 147, target 159, size 1, leverage 3, rationale.
+2. In Trade choose the plan and open at 150. Apply a scenario price of 147 to close. This is NOT a live fill.
+3. Inspect Mirror, Replay, Lantern, Progress. Create another plan and try a rule violation in Coach or Strict mode. Try Eclipse and close a position while paused.
+4. In Connections connect an installed wallet or enter a public address and query devnet balance/signature history. No signing or perp-specific verification.
+5. For external import, commit a separate plan with the corresponding account reference and market before the external execution opens. In Connections import normalized JSON (example available). Replace example with real exported data; imported records are user-reported, not verified. The example is merely illustrative. Raw TradingView alerts cannot be treated as fills.
+6. Privacy & Trust offers JSON/CSV export, preview deletion, onboarding-profile deletion for signed-in users, and a public /trust page.
+
+## Optional AI (local development only)
+Copy `.env.example` to `.env.local`. Set `GROQ_API_KEY` and `GROQ_MODEL` to a model you can access; restart Vite. Do not put provider keys under a VITE_ prefix or commit the file. In Lantern, explicitly consent to sending aggregate evidence and request a review. Only four aggregate check names/counts/scores are transmitted. No names, wallet addresses, strategies, reflections or credentials. AI does not set scores or execute trades. Rate limiting and same-origin checks are local development safeguards, not a multi-user authentication system. Provider failures leave deterministic feedback intact. The local route is NOT included in the static production build; never expose the Vite dev server publicly. See https://platform.claude.com/docs/en/api/messages/create. Live provider connectivity and retention policies require verification.
+
+## Optional Supabase
+Use an isolated project; review/apply SQL migrations 001/002 and configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY. Never expose a service role key. Only onboarding profiles persist to Supabase; trading tables are intentionally read-only to clients pending a verified ingestion API. Local preview uses browser session storage for plans and paper positions; signed-in trading workspace is memory-only. No cross-device sync or production account deletion. Browser data is not a tamper-proof ledger.
+
+## Implementation matrix
+- 1: React shell, local onboarding, optional Supabase Auth/profile, draft RLS. Live auth and RLS not tested.
+- 2: Monochrome workspace, scenario chart and plan-first ticket. No real candles.
+- 3: Read-only Solana wallet/address/RPC; no perp SDK execution or verified fill ingestion. Live RPC and wallet testing pending.
+- 4: Simulated collateral, long/short, partial reduction, closing and manual scenario stop/target triggers. No actual orders, fees, funding, liquidation or live quotes.
+- 5: Guard modes; local 24-hour commitment blocks rule loosening, not safe exits. Browser controls can be bypassed. No server enforcement or historical rule audit.
+- 6: Evidence counts, component scores, unmatched records, level reconstruction and scenario-only Discipline Gap. No historical market reconstruction, verified net P&L comparison or dispute audit trail.
+- 7: Adaptive focus from aggregate observations, optional local Groq coaching, deterministic fallback. No multi-turn AI memory or pre-trade AI calls.
+- 8: Eligible-execution streaks, personal best, weekly review, milestone and voluntary Eclipse checklist/notes. No daily volume requirements; no scheduled reminders.
+- 9: Validated normalized JSON import for MetaTrader/Solana user-reported executions with duplicate/conflict checks. No automatic broker bridge, TradingView webhook or on-chain protocol reconciliation yet.
+- 10: Session persistence, privacy controls, CSV formula protection, public trust disclosure, deployment configuration for static preview and tests. No production security audit, verified RLS, complete consent/retention or deletion workflow.
+
+## Evaluation details
+Four equal-weight checks: entry and size within 0.5%, leverage at or below plan, exit price within 0.5% of known planned stop/target. A manual exit or unknown reason is insufficient evidence. A score with incomplete evidence is provisional; dashboard average includes complete checks only. User-reported external exit evidence is intentionally unknown. Plan matching uses account/market/direction and a commitment earlier than execution, with explicit plan ID for native paper orders. A scenario gap equals hypothetical planned gross P&L at the same stop/target trigger minus simulated actual P&L; it is not a reliable live counterfactual. No unsupported gap for external data. Streak counts only complete adherent executions, resets on deviations/unmatched records, and skips incomplete matched reviews. No claim of financial advice or profitable outcomes.
+
+## Deployment and release gates
+Static demo can be deployed on a Vite-capable host after `npm run build` passes. Deploy only as a clearly labeled preview. Local AI route is unavailable on static hosting; configure a separate authenticated, quota-limited server before enabling remote AI. No real trading yet. Verify an active Solana perpetual protocol and supported test environment, implement wallet-authorized deposit/order/reduce-only/withdrawal and protective orders with protocol reconciliation, then test against real devnet data. Do not assume Drift is operational; current status needs verification. Verify provider costs, security, legal/privacy obligations and jurisdiction restrictions before production. Do not claim hackathon native execution requirements are satisfied by a paper trade. Remaining MVP v2.2 requirements include reusable setups, revision/status tracking and expiry, emotional check-ins, verified fills, trade correction, full account deletion, API-based external sync and robust security testing.
+
+## Tests
+See TEST_RESULTS.txt. Automated domain tests and strict core TypeScript checks; TS/TSX syntax checks. Full React dependency install/build and browser/live provider testing are blocked in the build environment by npm DNS failure. Run locally before submission.

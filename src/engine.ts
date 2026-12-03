@@ -1,7 +1,7 @@
 export type Side = 'long' | 'short';
 export type Mode = 'observer' | 'coach' | 'strict';
 export type Plan = {id:string; accountId:string; market:string; side:Side; entry:number; stop:number; target:number; size:number; leverage:number; rationale:string; committedAt:string};
-export type Execution = {id:string; planId?:string; accountId:string; market:string; side:Side; openedAt:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'};
+export type Execution = {id:string; planId?:string; accountId:string; market:string; side:Side; openedAt:string; closedAt?:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'};
 export type Rules = {mode:Mode; maxLeverage:number; maxRiskPct:number; maxDailyLossPct:number; maxTrades:number; requirePlan:boolean};
 const positive=(x:number)=>Number.isFinite(x)&&x>0;
 export function validatePlan(p:Plan):string[]{
