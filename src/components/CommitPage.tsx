@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
@@ -58,6 +58,7 @@ export function CommitPage({
   const [filter, setFilter] = useState<'all' | 'committed' | 'draft' | 'history'>('all');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const moreSettings = useRef<HTMLDetailsElement>(null);
 
   const candidate: Plan = useMemo(() => {
     const eMin = Number(form.entryMin);
@@ -107,7 +108,8 @@ export function CommitPage({
       return;
     }
     if (!asDraft && !form.rationale.trim()) {
-      setError('Enter your trade rationale before committing.');
+      setError('Add your trade rationale under More settings before committing.');
+      if (moreSettings.current) moreSettings.current.open = true;
       return;
     }
     setSaving(true);
@@ -178,19 +180,22 @@ export function CommitPage({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Split Planning Studio */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Commit</h1>
+          <p>Set your entry, stop, and target.</p>
+        </div>
+      </header>
+
+      <div className="ledger-detail-split">
         {/* Left: Planning Controls */}
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+        <section className="ledger-detail-panel space-y-5">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="text-sm font-semibold">
-                {supersedes ? 'Revise Commitment Blueprint' : 'Commit Planning Studio'}
+                {supersedes ? 'Revise Commitment Blueprint' : 'Trade plan'}
               </h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Define boundaries before risk is taken. Revisions retain full immutable lineage.
-              </p>
             </div>
             {supersedes && (
               <button
@@ -324,93 +329,98 @@ export function CommitPage({
             </label>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Position Size</span>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={form.size}
-                onChange={(e) => setForm({ ...form, size: e.target.value })}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Leverage (x)</span>
-              <input
-                type="number"
-                min="1"
-                step="any"
-                value={form.leverage}
-                onChange={(e) => setForm({ ...form, leverage: e.target.value })}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Max Risk Limit</span>
-              <input
-                type="number"
-                min="0"
-                step="any"
-                value={form.riskLimit}
-                onChange={(e) => setForm({ ...form, riskLimit: e.target.value })}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Valid For (hrs)</span>
-              <input
-                type="number"
-                min="0"
-                step="1"
-                value={form.expiresHours}
-                onChange={(e) => setForm({ ...form, expiresHours: e.target.value })}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-              />
-            </label>
-          </div>
+          <details ref={moreSettings} className="ledger-more">
+            <summary>More settings</summary>
+            <div className="space-y-4 pb-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Position Size</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={form.size}
+                    onChange={(e) => setForm({ ...form, size: e.target.value })}
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Leverage (x)</span>
+                  <input
+                    type="number"
+                    min="1"
+                    step="any"
+                    value={form.leverage}
+                    onChange={(e) => setForm({ ...form, leverage: e.target.value })}
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Max Risk Limit</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={form.riskLimit}
+                    onChange={(e) => setForm({ ...form, riskLimit: e.target.value })}
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Valid For (hrs)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={form.expiresHours}
+                    onChange={(e) => setForm({ ...form, expiresHours: e.target.value })}
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                  />
+                </label>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Setup Tag (optional)</span>
-              <input
-                type="text"
-                maxLength={100}
-                value={form.setup}
-                onChange={(e) => setForm({ ...form, setup: e.target.value })}
-                placeholder="Range reclaim / Pullback"
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2"
-              />
-            </label>
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Pre-Trade Check-In</span>
-              <select
-                value={form.mood}
-                onChange={(e) => setForm({ ...form, mood: e.target.value as Mood | '' })}
-                className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2"
-              >
-                <option value="focused">Focused</option>
-                <option value="calm">Calm</option>
-                <option value="anxious">Anxious</option>
-                <option value="frustrated">Frustrated</option>
-                <option value="excited">Excited</option>
-                <option value="tired">Tired</option>
-              </select>
-            </label>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Setup Tag (optional)</span>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={form.setup}
+                    onChange={(e) => setForm({ ...form, setup: e.target.value })}
+                    placeholder="Range reclaim / Pullback"
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Pre-Trade Check-In</span>
+                  <select
+                    value={form.mood}
+                    onChange={(e) => setForm({ ...form, mood: e.target.value as Mood | '' })}
+                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2"
+                  >
+                    <option value="focused">Focused</option>
+                    <option value="calm">Calm</option>
+                    <option value="anxious">Anxious</option>
+                    <option value="frustrated">Frustrated</option>
+                    <option value="excited">Excited</option>
+                    <option value="tired">Tired</option>
+                  </select>
+                </label>
+              </div>
 
-          <label className="block space-y-1 text-xs">
-            <span className="text-[11px] text-[var(--muted)]">Setup Rationale &amp; Invalidation Thesis</span>
-            <textarea
-              rows={3}
-              maxLength={800}
-              value={form.rationale}
-              onChange={(e) => setForm({ ...form, rationale: e.target.value })}
-              placeholder="Document what confirms this setup and what price action invalidates it."
-              className="w-full border border-[var(--border-strong)] bg-[var(--bg)] p-2.5 text-xs"
-            />
-          </label>
+              <label className="block space-y-1 text-xs">
+                <span className="text-[11px] text-[var(--muted)]">Setup Rationale &amp; Invalidation Thesis</span>
+                <textarea
+                  rows={3}
+                  maxLength={800}
+                  value={form.rationale}
+                  onChange={(e) => setForm({ ...form, rationale: e.target.value })}
+                  placeholder="Document what confirms this setup and what price action invalidates it."
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] p-2.5 text-xs"
+                />
+              </label>
+            </div>
+          </details>
 
           {issues.length > 0 && (
             <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 text-xs text-[var(--fin-warn)] font-mono">
@@ -444,7 +454,7 @@ export function CommitPage({
           </div>
         </section>
 
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+        <section className="ledger-detail-panel space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="text-sm font-semibold">Trade blueprint</h2>
@@ -454,7 +464,7 @@ export function CommitPage({
             </div>
           </div>
 
-          <div className="h-[320px] border border-[var(--border)] bg-[var(--bg)] p-4 flex items-center justify-center">
+          <div className="ledger-price-plot">
             {levels ? (
               <svg viewBox="0 0 460 220" className="w-full h-full" role="img" aria-label="Planned stop, entry, and target prices">
                 {(() => {
@@ -574,13 +584,9 @@ export function CommitPage({
         </section>
       </div>
 
-      {/* Saved Commitments & Lifecycle Archive */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-          <div>
-            <h2 className="text-sm font-semibold">Saved Commitments &amp; Revisions ({plans.length})</h2>
-            <p className="text-[11px] text-[var(--muted)]">Immutable plan ledger synchronized across sessions</p>
-          </div>
+      <details className="ledger-detail-panel ledger-more">
+        <summary>Saved plans ({plans.length})</summary>
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5">
             {([
               ['all', 'All'],
@@ -592,6 +598,7 @@ export function CommitPage({
                 key={k}
                 type="button"
                 onClick={() => setFilter(k)}
+                aria-pressed={filter === k}
                 className={`px-3 py-1 text-[11px] cursor-pointer ${
                   filter === k ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-medium' : 'text-[var(--muted)]'
                 }`}
@@ -668,7 +675,7 @@ export function CommitPage({
             })}
           </div>
         )}
-      </section>
+      </details>
     </div>
   );
 }

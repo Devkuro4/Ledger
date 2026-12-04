@@ -92,64 +92,25 @@ export function LanternPage({
     }
   };
 
+  const currentTopic = TOPICS.find((item) => item.id === topic) ?? TOPICS[0];
+  const visibleDimensions = a.dimensions.filter((dimension) =>
+    topic === 'entry' ? dimension.name === 'Entry' || dimension.name === 'Size'
+      : topic === 'risk' ? dimension.name === 'Leverage'
+        : topic === 'exit' ? dimension.name === 'Exit'
+          : true
+  );
+
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <section className="xl:col-span-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Lantern Intelligence</h2>
-              <p className="text-[11px] text-[var(--muted)]">Evidence-grounded discipline coach</p>
-            </div>
-          </div>
+    <div className="ledger-detail-page ledger-lantern-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Lantern</h1>
+          <p>Take a moment to review one trading habit.</p>
+        </div>
+      </header>
 
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-3.5 text-xs space-y-2">
-            <div className="font-semibold">Adaptive Evidence Focus</div>
-            <p className="text-[var(--fg-secondary)] leading-relaxed">
-              {a.focus
-                ? `Primary focus: ${a.focus}. Recent records show deviations relative to original commitments.`
-                : 'No recurring weakness established yet (minimum 3 observations per dimension required).'}
-            </p>
-          </div>
-
-          {/* Grounded Evidence Cards */}
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {a.dimensions.map((d) => (
-              <div key={d.name} className="border border-[var(--border)] bg-[var(--bg)] p-2.5">
-                <div className="text-[11px] text-[var(--muted)]">{d.name}</div>
-                <div className="font-mono text-sm font-semibold mt-0.5">
-                  {d.score === null ? '—' : `${d.score}%`}
-                </div>
-                <div className="text-[10px] font-mono text-[var(--muted)]">{d.count} obs.</div>
-              </div>
-            ))}
-          </div>
-
-          <p className="text-[11px] text-[var(--muted)] leading-relaxed">
-            Lantern never generates trade signals, price predictions, or autonomous orders. AI requests transmit aggregate counts and scores only after explicit consent.
-          </p>
-        </section>
-
-        {/* Right: Conversational Coaching Workspace */}
-        <section className="xl:col-span-8 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Coaching Session</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Select a topic prompt to review your recorded adherence evidence
-              </p>
-            </div>
-            {historyEntries.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void onSaveCoaching(undefined, w.coaching)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] border border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" /> Clear coaching memory
-              </button>
-            )}
-          </div>
-
+      <section className="ledger-detail-panel ledger-calm-panel space-y-5">
+        <h2 className="text-sm font-semibold">Coaching topic</h2>
           {/* Topic Selector & Suggested Prompts */}
           <div className="flex flex-wrap gap-1.5">
             {TOPICS.map((t) => (
@@ -158,33 +119,28 @@ export function LanternPage({
                 type="button"
                 onClick={() => setTopic(t.id)}
                 aria-pressed={topic === t.id}
-                className={`px-3 py-1.5 text-xs border cursor-pointer transition-colors ${
-                  topic === t.id
-                    ? 'border-[var(--fg)] bg-[var(--accent)] text-[var(--accent-fg)] font-medium'
-                    : 'border-[var(--border)] bg-[var(--bg)] text-[var(--muted)] hover:text-[var(--fg)]'
-                }`}
+                className="ledger-button ledger-coaching-topic"
               >
                 {t.label}
               </button>
             ))}
           </div>
 
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-4">
-            <div className="text-xs font-mono text-[var(--muted)]">
-              PROMPT · {TOPICS.find((t) => t.id === topic)?.prompt}
-            </div>
+        <div className="ledger-calm-grid">
+          <article className="ledger-reading-panel space-y-4">
+            <h2 className="ledger-reflection-prompt">{currentTopic.prompt}</h2>
 
             {cached ? (
               <div className="border-t border-[var(--border)] pt-4 space-y-2">
                 <div className="flex items-center justify-between text-[11px] font-mono text-[var(--muted)]">
-                  <span>Cached AI Reflection · {TOPICS.find((t) => t.id === topic)?.label ?? topic}</span>
+                  <span>{currentTopic.label} review</span>
                   <span>{new Date(cached.at).toLocaleString()}</span>
                 </div>
                 <p className="text-sm text-[var(--fg)] leading-relaxed whitespace-pre-wrap">{cached.text}</p>
               </div>
             ) : (
               <div className="border-t border-[var(--border)] pt-4 text-xs text-[var(--muted)]">
-                No AI reflection cached for this evidence snapshot and topic yet. Request an AI review below or rely on the deterministic audit below.
+                {hasAnyEvidence ? 'Generate an AI review for this topic, or open the execution evidence below.' : 'Record or import trades with plan evidence to unlock AI reviews.'}
               </div>
             )}
 
@@ -195,7 +151,7 @@ export function LanternPage({
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
                 />
-                <span>Consent to transmit aggregate check counts &amp; scores for this review</span>
+                <span>Share aggregate counts and scores for this AI review</span>
               </label>
 
               <button
@@ -205,7 +161,7 @@ export function LanternPage({
                 className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium disabled:opacity-40 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
-                {busy ? 'Analyzing evidence…' : 'Generate AI reflection'}
+                {busy ? 'Analyzing evidence…' : 'Generate review'}
               </button>
             </div>
 
@@ -214,16 +170,31 @@ export function LanternPage({
                 {statusMsg}
               </div>
             )}
-          </div>
-
-          {/* Deterministic Evidence Review (Always Available) */}
-          <div className="border-t border-[var(--border)] pt-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wider font-mono text-[var(--muted)]">
-                Deterministic Evidence Review
-              </h3>
-              <span className="text-[11px] text-[var(--muted)]">Offline &amp; provider-independent</span>
+          </article>
+          <aside className="ledger-evidence-panel space-y-4" aria-label="Evidence for the selected coaching topic">
+            <h2 className="text-sm font-semibold">Recent evidence</h2>
+            {a.focus && <p className="text-xs text-[var(--fg-secondary)]">Current focus · {a.focus}</p>}
+            <div key={topic} className="space-y-3 ledger-reveal">
+              {visibleDimensions.map((dimension) => (
+                <div key={dimension.name} className="text-xs">
+                  <div className="flex justify-between gap-2 font-medium">
+                    <span>{dimension.name}</span>
+                    <span>{dimension.score === null ? 'No score' : `${dimension.score}%`}</span>
+                  </div>
+                  {dimension.score !== null && (
+                    <div className="ledger-diagram-track" aria-hidden="true">
+                      <span style={{ width: `${dimension.score}%` }} />
+                    </div>
+                  )}
+                  <p className="mt-1 text-[var(--muted)]">{dimension.count} observations</p>
+                </div>
+              ))}
             </div>
+          </aside>
+        </div>
+
+          <details className="ledger-more text-xs">
+            <summary>Execution evidence</summary>
 
             {allReports.length > 0 ? (
               <div className="divide-y divide-[var(--border)] border border-[var(--border)] bg-[var(--bg)]">
@@ -267,14 +238,19 @@ export function LanternPage({
                 Complete a paper execution or import external records to inspect deterministic coaching feedback.
               </p>
             )}
-          </div>
+          </details>
 
           {/* Saved Coaching History */}
           {historyEntries.length > 0 && (
-            <details className="border-t border-[var(--border)] pt-3 text-xs">
-              <summary className="cursor-pointer font-medium">
-                Coaching Memory ({historyEntries.length} saved entries)
-              </summary>
+            <details className="ledger-more text-xs">
+              <summary>Previous reviews ({historyEntries.length})</summary>
+              <button
+                type="button"
+                onClick={() => void onSaveCoaching(undefined, w.coaching)}
+                className="ledger-button"
+              >
+                <Trash2 className="w-3 h-3" /> Clear coaching memory
+              </button>
               <div className="mt-3 space-y-2">
                 {historyEntries
                   .slice()
@@ -291,8 +267,7 @@ export function LanternPage({
               </div>
             </details>
           )}
-        </section>
-      </div>
+      </section>
     </div>
   );
 }

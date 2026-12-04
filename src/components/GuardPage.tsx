@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { ShieldCheck, Lock } from 'lucide-react';
+import React, { useState } from 'react';
+import { Lock } from 'lucide-react';
 import type { GuardRules, GuardState } from '../guard-model';
-type RuleKey = 'maxRiskPct' | 'maxLeverage' | 'maxDailyLossPct' | 'maxTrades' | 'cooldownMinutes' | 'restDays' | 'commitment';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -14,7 +13,6 @@ export function GuardPage({
   busy: boolean;
   onSave: (rules: GuardRules, version: number, lockHours: number) => Promise<void>;
 }) {
-  const [selectedKey, setSelectedKey] = useState<RuleKey>('maxRiskPct');
   const [draft, setDraft] = useState<GuardRules>(state.rules);
   const [lockHours, setLockHours] = useState(0);
   const [error, setError] = useState('');
@@ -26,49 +24,6 @@ export function GuardPage({
 
   const locked = state.lockedUntil > Date.now();
   const recentDecisions = state.decisions.slice(-20).reverse();
-
-  const segments = useMemo<{ key: RuleKey; label: string; value: string }[]>(() => {
-
-    return [
-      {
-        key: 'maxRiskPct',
-        label: 'Max Risk / Trade',
-        value: `${draft.maxRiskPct}%`,
-      },
-      {
-        key: 'maxLeverage',
-        label: 'Max Leverage',
-        value: `${draft.maxLeverage}x`,
-      },
-      {
-        key: 'maxDailyLossPct',
-        label: 'Daily Loss Limit',
-        value: `${draft.maxDailyLossPct}%`,
-      },
-      {
-        key: 'maxTrades',
-        label: 'Daily Trade Limit',
-        value: `${draft.maxTrades} / day`,
-      },
-      {
-        key: 'cooldownMinutes',
-        label: 'Post-Exit Cooldown',
-        value: `${draft.cooldownMinutes} min`,
-      },
-      {
-        key: 'restDays',
-        label: 'Rest Days (UTC)',
-        value: draft.restDays.length ? draft.restDays.map((d) => DAYS[d]).join(', ') : 'None',
-      },
-      {
-        key: 'commitment',
-        label: 'Commitment Lock',
-        value: locked ? 'Active' : 'Unlocked',
-      },
-    ];
-  }, [draft, locked]);
-
-  const activeSeg = segments.find((s) => s.key === selectedKey) ?? segments[0];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,250 +46,211 @@ export function GuardPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <section className="xl:col-span-5 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Risk controls</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Select a rule to see its current setting.
-              </p>
-            </div>
-            <span className="font-mono text-[11px] text-[var(--muted)]">v{state.version}</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-            {segments.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() => setSelectedKey(s.key)}
-                aria-pressed={selectedKey === s.key}
-                className={`px-2.5 py-2 border text-left flex items-center justify-between cursor-pointer ${
-                  selectedKey === s.key
-                    ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold'
-                    : 'border-[var(--border)] text-[var(--muted)]'
-                }`}
-              >
-                <span className="truncate">{s.label}</span>
-                <span className="font-mono ml-2">{s.value}</span>
-              </button>
-            ))}
-          </div>
-
-          {/* Selected Segment Evidence */}
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-4 space-y-2 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
-                {activeSeg.label}
-              </span>
-              <span className="font-mono font-semibold">{activeSeg.value}</span>
-            </div>
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Guard</h1>
+          <p>Set the limits for your paper trades.</p>
+        </div>
+      </header>
+      <section className="ledger-detail-panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+          <div>
+            <h2 className="text-sm font-semibold">Risk rules</h2>
             <p className="text-[11px] text-[var(--muted)]">
-              {selectedKey === 'commitment'
-                ? locked
-                  ? `Strict commitment locked until ${new Date(state.lockedUntil).toLocaleString()}. Loosening rules is blocked until expiry.`
-                  : 'No active time lock. Set a Strict commitment duration (1–168h) to prevent impulsive loosening.'
-                : `Configured under ${draft.mode.toUpperCase()} accountability. ${state.decisions.length} historical entry evaluations logged.`}
+              Version {state.version} ·{' '}
+              {locked ? `Strict lock until ${new Date(state.lockedUntil).toLocaleString()}` : 'No active lock'}
             </p>
           </div>
-        </section>
+          {locked && (
+            <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--fin-warn)]">
+              <Lock className="w-3.5 h-3.5" /> Commitment Locked
+            </span>
+          )}
+        </div>
 
-        {/* Right: Constitution Editor */}
-        <section className="xl:col-span-7 border border-[var(--border)] bg-[var(--bg-elevated)] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Personal Risk Constitution</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Version {state.version} ·{' '}
-                {locked ? `Strict lock until ${new Date(state.lockedUntil).toLocaleString()}` : 'No active lock'}
-              </p>
+        <form onSubmit={handleSubmit}
+          onInvalid={(event) => (event.target as HTMLElement).closest('details')?.setAttribute('open', '')} className="mt-5 space-y-6 text-xs">
+          {/* 01 Accountability Mode */}
+          <div>
+            <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
+              Accountability mode
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {([
+                ['observer', 'Observer', 'Log warnings without blocking'],
+                ['coach', 'Coach', 'Require explicit warning acknowledgement'],
+                ['strict', 'Strict', 'Reject non-compliant simulated entries'],
+              ] as const).map(([mode, title, desc]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setDraft({ ...draft, mode })}
+                  aria-pressed={draft.mode === mode}
+                  className={`p-3 border text-left transition-colors cursor-pointer ${
+                    draft.mode === mode
+                      ? 'border-[var(--fg)] bg-[var(--bg-muted)]'
+                      : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)]'
+                  }`}
+                >
+                  <div className="font-semibold text-[var(--fg)]">{title}</div>
+                  <div className="text-[11px] text-[var(--muted)] mt-1">{desc}</div>
+                </button>
+              ))}
             </div>
-            {locked && (
-              <span className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--fin-warn)]">
-                <Lock className="w-3.5 h-3.5" /> Commitment Locked
-              </span>
-            )}
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-6 text-xs">
-            {/* 01 Accountability Mode */}
-            <div>
-              <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
-                01. Accountability Mode
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {([
-                  ['observer', 'Observer', 'Log warnings without blocking'],
-                  ['coach', 'Coach', 'Require explicit warning acknowledgement'],
-                  ['strict', 'Strict', 'Reject non-compliant simulated entries'],
-                ] as const).map(([mode, title, desc]) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => setDraft({ ...draft, mode })}
-                    className={`p-3 border text-left transition-colors cursor-pointer ${
-                      draft.mode === mode
-                        ? 'border-[var(--fg)] bg-[var(--bg-muted)]'
-                        : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)]'
-                    }`}
-                  >
-                    <div className="font-semibold text-[var(--fg)]">{title}</div>
-                    <div className="text-[11px] text-[var(--muted)] mt-1">{desc}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* 02 Exposure Limits */}
-            <div>
-              <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
-                02. Exposure &amp; Frequency Limits
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Max Risk per Trade (%)</span>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    required
-                    value={draft.maxRiskPct}
-                    onChange={(e) => setDraft({ ...draft, maxRiskPct: Number(e.target.value) })}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Max Leverage (x)</span>
-                  <input
-                    type="number"
-                    min="1"
-                    step="any"
-                    required
-                    value={draft.maxLeverage}
-                    onChange={(e) => setDraft({ ...draft, maxLeverage: Number(e.target.value) })}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Daily Loss Limit (%)</span>
-                  <input
-                    type="number"
-                    min="0.01"
-                    step="any"
-                    required
-                    value={draft.maxDailyLossPct}
-                    onChange={(e) => setDraft({ ...draft, maxDailyLossPct: Number(e.target.value) })}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Max Trades / UTC Day</span>
-                  <input
-                    type="number"
-                    min="1"
-                    step="1"
-                    required
-                    value={draft.maxTrades}
-                    onChange={(e) => setDraft({ ...draft, maxTrades: Number(e.target.value) })}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Cooldown After Exit (min)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="1440"
-                    step="1"
-                    required
-                    value={draft.cooldownMinutes}
-                    onChange={(e) => setDraft({ ...draft, cooldownMinutes: Number(e.target.value) })}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Strict Lock Duration (hrs)</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="168"
-                    step="1"
-                    required
-                    value={lockHours}
-                    onChange={(e) => setLockHours(Number(e.target.value))}
-                    className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
-                  />
-                </label>
-              </div>
-              <label className="flex items-center gap-2 mt-3 cursor-pointer">
+          {/* 02 Exposure Limits */}
+          <div>
+            <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
+              Risk limits
+            </h3>
+            <div className="ledger-form-grid">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Max Risk per Trade (%)</span>
                 <input
-                  type="checkbox"
-                  checked={draft.requirePlan}
-                  onChange={(e) => setDraft({ ...draft, requirePlan: e.target.checked })}
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  required
+                  value={draft.maxRiskPct}
+                  onChange={(e) => setDraft({ ...draft, maxRiskPct: Number(e.target.value) })}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
                 />
-                <span>Require an active committed blueprint before simulated entry</span>
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Max Leverage (x)</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="any"
+                  required
+                  value={draft.maxLeverage}
+                  onChange={(e) => setDraft({ ...draft, maxLeverage: Number(e.target.value) })}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Daily Loss Limit (%)</span>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  required
+                  value={draft.maxDailyLossPct}
+                  onChange={(e) => setDraft({ ...draft, maxDailyLossPct: Number(e.target.value) })}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Max Trades / UTC Day</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  value={draft.maxTrades}
+                  onChange={(e) => setDraft({ ...draft, maxTrades: Number(e.target.value) })}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                />
               </label>
             </div>
+            <label className="flex items-center gap-2 mt-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={draft.requirePlan}
+                onChange={(e) => setDraft({ ...draft, requirePlan: e.target.checked })}
+              />
+              <span>Require an active committed blueprint before simulated entry</span>
+            </label>
+          </div>
 
-            {/* 03 Scheduled Rest Days */}
-            <div>
-              <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
-                03. Scheduled Rest Days (UTC)
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {DAYS.map((day, idx) => {
-                  const active = draft.restDays.includes(idx);
-                  return (
-                    <button
-                      key={day}
-                      type="button"
-                      onClick={() => toggleDay(idx)}
-                      className={`px-3 py-1.5 border font-mono text-xs cursor-pointer ${
-                        active
-                          ? 'border-[var(--fg)] bg-[var(--accent)] text-[var(--accent-fg)] font-semibold'
-                          : 'border-[var(--border)] bg-[var(--bg)] text-[var(--muted)]'
-                      }`}
-                    >
-                      {day}
-                    </button>
-                  );
-                })}
+          <details className="ledger-more">
+            <summary>Trading schedule</summary>
+            <div className="space-y-4 pb-4">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Cooldown After Exit (min)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1440"
+                  step="1"
+                  required
+                  value={draft.cooldownMinutes}
+                  onChange={(e) => setDraft({ ...draft, cooldownMinutes: Number(e.target.value) })}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                />
+              </label>
+              <div>
+                <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
+                  Rest days (UTC)
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {DAYS.map((day, idx) => {
+                    const active = draft.restDays.includes(idx);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleDay(idx)}
+                        aria-pressed={active}
+                        className={`px-3 py-1.5 border font-mono text-xs cursor-pointer ${
+                          active
+                            ? 'border-[var(--fg)] bg-[var(--accent)] text-[var(--accent-fg)] font-semibold'
+                            : 'border-[var(--border)] bg-[var(--bg)] text-[var(--muted)]'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
-
-            {error && (
-              <div role="status" className="border border-[var(--fin-down)] bg-[var(--bg)] p-3 font-mono text-[var(--fin-down)]">
-                {error}
-              </div>
-            )}
-
-            <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-4">
-              <p className="text-[11px] text-[var(--muted)] max-w-md">
-                Reducing or closing existing positions is never blocked by Guard, cooldowns, or rest days.
-              </p>
-              <button
-                type="submit"
-                disabled={busy}
-                className="px-5 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
-              >
-                Save constitution
-              </button>
+          </details>
+          <details className="ledger-more">
+            <summary>Commitment lock</summary>
+            <div className="max-w-xs pb-4">
+              <label className="space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Strict Lock Duration (hrs)</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="168"
+                  step="1"
+                  required
+                  value={lockHours}
+                  onChange={(e) => setLockHours(Number(e.target.value))}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                />
+              </label>
             </div>
-          </form>
-        </section>
-      </div>
+          </details>
 
-      {/* Decision & Revision History */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-          <h2 className="text-sm font-semibold">Guard Decision Log ({state.decisions.length})</h2>
-          <span className="font-mono text-[11px] text-[var(--muted)]">
-            {state.history.length} constitution revisions
-          </span>
-        </div>
+          {error && (
+            <div role="status" className="border border-[var(--fin-down)] bg-[var(--bg)] p-3 font-mono text-[var(--fin-down)]">
+              {error}
+            </div>
+          )}
+
+          <div className="pt-2 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-4">
+            <p className="text-[11px] text-[var(--muted)] max-w-md">
+              Reducing or closing existing positions is never blocked by Guard, cooldowns, or rest days.
+            </p>
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-5 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+            >
+              Save rules
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <details className="ledger-detail-panel ledger-more">
+        <summary>Decision log ({state.decisions.length})</summary>
+        <p className="mb-3 text-xs text-[var(--muted)]">{state.history.length} rule revisions</p>
 
         {!recentDecisions.length ? (
           <p className="text-xs text-[var(--muted)]">No evaluated entry attempts logged yet.</p>
@@ -365,7 +281,7 @@ export function GuardPage({
             ))}
           </div>
         )}
-      </section>
+      </details>
     </div>
   );
 }

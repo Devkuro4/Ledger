@@ -13,7 +13,7 @@ export function ProgressPage({ w }: { w: Workspace }) {
   const stats = summary(w);
   const allDays = dailyProgress(w);
 
-  const [windowDays, setWindowDays] = useState<7 | 14>(14);
+  const [windowDays, setWindowDays] = useState<7 | 14>(7);
   const [selectedDate, setSelectedDate] = useState<string>(allDays.at(-1)?.at ?? '');
 
   const visibleDays = allDays.slice(-windowDays);
@@ -23,8 +23,10 @@ export function ProgressPage({ w }: { w: Workspace }) {
   const failedRisk = visibleDays.reduce((n, d) => n + d.riskFailed, 0);
 
   return (
-    <div className="space-y-6">
-      {/* Top Discipline Trajectory KPIs */}
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div><h1>Progress</h1><p>Track adherence and review individual trading days.</p></div>
+      </header>
       <div className="grid grid-cols-2 lg:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]">
         {[
           ['Eligible Execution Streak', String(a.streak)],
@@ -39,7 +41,7 @@ export function ProgressPage({ w }: { w: Workspace }) {
         ))}
       </div>
 
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+      <section className="ledger-detail-panel space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
           <div>
             <h2 className="text-sm font-semibold">Discipline calendar</h2>
@@ -59,14 +61,14 @@ export function ProgressPage({ w }: { w: Workspace }) {
                     windowDays === d ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
                   }`}
                 >
-                  {d}D
+                  {d} days
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-7 gap-2">
+        <div className="ledger-calendar" role="group" aria-label="Trading days">
           {visibleDays.map((d) => {
             const active = selectedDay?.at === d.at;
             return (
@@ -75,14 +77,13 @@ export function ProgressPage({ w }: { w: Workspace }) {
                 type="button"
                 onClick={() => setSelectedDate(d.at)}
                 aria-pressed={active}
-                className={`p-3 border text-left cursor-pointer ${
-                  active ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] bg-[var(--bg)]'
-                }`}
+                className="ledger-day"
               >
-                <div className="font-mono text-[10px] text-[var(--muted)]">{d.at.slice(5)}</div>
-                <div className="font-mono text-sm font-semibold mt-1">{d.count}</div>
-                <div className="text-[10px] text-[var(--muted)] mt-0.5">
-                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? 'Recorded' : 'No activity'}
+                <time dateTime={d.at} className="text-xs">
+                  {new Date(d.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}
+                </time>
+                <div className="text-[11px] text-[var(--muted)] mt-1">
+                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}` : 'No activity'}
                 </div>
               </button>
             );
@@ -90,7 +91,7 @@ export function ProgressPage({ w }: { w: Workspace }) {
         </div>
 
         {selectedDay && (
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-3.5 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+          <div key={selectedDay.at} role="status" className="ledger-selection-strip ledger-reveal">
             <div>
               <strong>{selectedDay.at}</strong>
               {selectedDay.rest && <span className="ml-2 text-[var(--muted)]">· Scheduled rest day</span>}
@@ -105,10 +106,10 @@ export function ProgressPage({ w }: { w: Workspace }) {
         )}
       </section>
 
-      {/* Weekly Comparison & Milestone */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3 text-xs">
-          <h3 className="text-sm font-semibold border-b border-[var(--border)] pb-3">Weekly Adherence Comparison</h3>
+      <details className="ledger-detail-panel ledger-more text-xs">
+        <summary>Weekly comparison</summary>
+        <div className="ledger-detail-split py-3">
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 font-mono">
             <div className="border border-[var(--border)] bg-[var(--bg)] p-3">
               <div className="font-sans text-[11px] text-[var(--muted)]">Recent 7 Days</div>
@@ -124,9 +125,9 @@ export function ProgressPage({ w }: { w: Workspace }) {
           <p className="text-[11px] text-[var(--muted)]">
             Unmatched records ({b.unmatched}), ambiguous matches ({b.ambiguous}), and historical external Guard violations ({b.violations}) remain visible separately.
           </p>
-        </section>
+        </div>
 
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3 text-xs">
+        <section className="space-y-3">
           <h3 className="text-sm font-semibold border-b border-[var(--border)] pb-3">Milestones &amp; Risk Discipline</h3>
           <div className="border border-[var(--border)] bg-[var(--bg)] p-3 font-mono">
             {totalRisk - failedRisk} / {totalRisk} known risk checks respected your planned risk limit over the last {windowDays} days.
@@ -137,7 +138,8 @@ export function ProgressPage({ w }: { w: Workspace }) {
               : 'Next milestone: Five adherent executions in succession whenever you next choose to participate.'}
           </p>
         </section>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
@@ -187,22 +189,20 @@ export function EclipsePage({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6">
-        <div className="max-w-2xl space-y-4">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-xs uppercase tracking-[0.16em] text-[var(--muted)]">
-              Recovery Environment
-            </span>
-            <span className="font-mono text-xs text-[var(--fg)]">
-              {r.active ? 'PAUSE ACTIVE' : 'STANDBY'}
-            </span>
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div><h1>Eclipse</h1><p>Take a pause before your next paper trade.</p></div>
+      </header>
+      <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid">
+        <div className="ledger-reading-panel space-y-4">
+          <div role="status" className="ledger-calm-status">
+            <span aria-hidden="true" /> {r.active ? 'Paper entries paused' : 'Paper entries open'}
           </div>
           <h2 className="text-2xl font-bold text-[var(--fg)]">
             Trading pause
           </h2>
           <p className="text-sm text-[var(--fg-secondary)] leading-relaxed">
-            Eclipse is a voluntary space to reset after emotional execution or consecutive deviations. Entering a pause halts new simulated entries while keeping all risk-reducing reductions and exits immediately accessible.
+            Pause new paper entries whenever you need a break. You can still reduce or close open positions.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -214,7 +214,7 @@ export function EclipsePage({
                 className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
               >
                 <PauseCircle className="w-4 h-4" />
-                Enter Eclipse pause
+                Start trading pause
               </button>
             ) : (
               <button
@@ -227,32 +227,33 @@ export function EclipsePage({
                 Complete return-to-trading review
               </button>
             )}
-            <span className="font-mono text-xs text-[var(--muted)]">
-              Recovery progress: {completedCount}/{recoverySteps.length} ({progressPct}%)
-            </span>
           </div>
           {r.startedAt && r.active && (
             <div className="font-mono text-[11px] text-[var(--muted)]">
               Paused since {new Date(r.startedAt).toLocaleString()}
             </div>
           )}
+          {msg && <p role="status" className="text-xs text-[var(--muted)]">{msg}</p>}
         </div>
+        <BreathingGuide />
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="space-y-4">
         {/* Structured Return-to-Trading Checklist */}
-        <section className="lg:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+        <section className="ledger-detail-panel space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <h3 className="text-sm font-semibold">Return-to-Trading Checklist</h3>
-            <span className="font-mono text-xs">{progressPct}%</span>
+            <span className="font-mono text-xs">{completedCount}/{recoverySteps.length} complete</span>
           </div>
-          <div className="space-y-2.5">
+          <progress className="ledger-recovery-progress" max={100} value={progressPct} aria-label="Return checklist progress" />
+          <div className="ledger-form-grid">
             {recoverySteps.map((step, i) => {
               const checked = completed.includes(i);
               return (
                 <button
                   key={step}
                   type="button"
+                  aria-pressed={checked}
                   onClick={() =>
                     setCompleted((old) => (old.includes(i) ? old.filter((v) => v !== i) : [...old, i]))
                   }
@@ -282,13 +283,9 @@ export function EclipsePage({
         </section>
 
         {/* Private Reflection Journal */}
-        <section className="lg:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-          <div className="border-b border-[var(--border)] pb-3">
-            <h3 className="text-sm font-semibold">Private Reflection Journal</h3>
-            <p className="text-[11px] text-[var(--muted)]">
-              Private notes stay in your workspace and are never sent to AI coaching
-            </p>
-          </div>
+        <details className="ledger-detail-panel ledger-more">
+          <summary>Private reflection</summary>
+          <p className="mb-3 text-xs text-[var(--muted)]">Private notes stay in your workspace and are never sent to AI coaching.</p>
 
           <textarea
             rows={8}
@@ -310,13 +307,32 @@ export function EclipsePage({
               Save reflection
             </button>
           </div>
-          {msg && (
-            <div role="status" className="text-xs font-mono text-[var(--muted)]">
-              {msg}
-            </div>
-          )}
-        </section>
+        </details>
       </div>
+    </div>
+  );
+}
+
+
+function BreathingGuide() {
+  const [phase, setPhase] = useState<'rest' | 'in' | 'out'>('rest');
+
+  React.useEffect(() => {
+    if (phase === 'rest') return;
+    const timer = window.setTimeout(() => setPhase(phase === 'in' ? 'out' : 'in'), phase === 'in' ? 4000 : 6000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  return (
+    <div className="ledger-breathing">
+      <h2 className="text-sm font-semibold">A quiet moment</h2>
+      <span className="ledger-breathe-ring" data-phase={phase} aria-hidden="true" />
+      <p className="text-sm" role="status">
+        {phase === 'in' ? 'Breathe in gently' : phase === 'out' ? 'Breathe out slowly' : 'Breathe at a comfortable pace.'}
+      </p>
+      <button className="ledger-button" type="button" onClick={() => setPhase(phase === 'rest' ? 'in' : 'rest')}>
+        {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
+      </button>
     </div>
   );
 }

@@ -15,7 +15,7 @@ import {
   decodeReviewSettings,
   editMatch,
 } from '../review-model';
-import { replayEvents, planLevels } from '../visual-model';
+import { replayEvents, planLevels, priceScale } from '../visual-model';
 import { bounds } from '../commit-model';
 import { replayWindow } from '../pro-chart-model';
 import { apiPost } from '../api';
@@ -120,8 +120,14 @@ export function MirrorPage({
   const activeRecord = filteredJournal.find((r) => r.execution.id === activeId) ?? filteredJournal[0] ?? null;
 
   return (
-    <div className="space-y-6">
-      {/* KPI Strip */}
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Mirror</h1>
+          <p>See which trades followed your plans.</p>
+        </div>
+      </header>
+
       <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
         {[
           ['Discipline Score', stats.score === null ? '—' : `${stats.score} / 100`],
@@ -136,8 +142,8 @@ export function MirrorPage({
         ))}
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
+      <div className="ledger-detail-split ledger-mirror-split">
+        <section className="ledger-detail-panel space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="text-sm font-semibold">Discipline by dimension</h2>
@@ -192,12 +198,12 @@ export function MirrorPage({
           </div>
         </section>
 
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-5">
+        <section className="ledger-detail-panel space-y-5">
           <div>
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <div>
                 <h2 className="text-sm font-semibold">
-                  Evidence Behind: {axes.find((a) => a.key === selectedAxis)?.label ?? selectedAxis}
+                  Evidence for {axes.find((a) => a.key === selectedAxis)?.label ?? selectedAxis}
                 </h2>
                 <p className="text-[11px] text-[var(--muted)]">
                   Never fabricated when evidence is incomplete or unmatched
@@ -207,7 +213,7 @@ export function MirrorPage({
             </div>
 
             {evidenceForAxis.length ? (
-              <div className="divide-y divide-[var(--border)] mt-2 max-h-60 overflow-y-auto">
+              <div className="divide-y divide-[var(--border)] mt-2 max-h-72 overflow-y-auto">
                 {evidenceForAxis.slice(-8).reverse().map(({ execution: e, result: r }) => {
                   const chk = r?.checks.find((c) => c.name === selectedAxis);
                   return (
@@ -242,9 +248,8 @@ export function MirrorPage({
             )}
           </div>
 
-          {/* Observed Behavior Summary */}
-          <div className="border-t border-[var(--border)] pt-4 space-y-2 text-xs">
-            <h3 className="font-semibold">Observed Behavioral Patterns</h3>
+          <details className="ledger-more text-xs">
+            <summary>Behavior patterns</summary>
             <p className="text-[11px] text-[var(--muted)]">
               Describes recorded executions only—not psychological diagnoses or inferred motives.
             </p>
@@ -268,7 +273,7 @@ export function MirrorPage({
                 </span>
               </div>
             </div>
-          </div>
+          </details>
 
           {/* Entry Tolerance Control */}
           <div className="border-t border-[var(--border)] pt-4 flex flex-wrap items-end justify-between gap-3 text-xs">
@@ -445,11 +450,18 @@ export function ReplayPage({
   const currentEvent = events[Math.min(cursor, Math.max(0, events.length - 1))];
 
   return (
-    <div className="space-y-6">
-      {/* Execution Selector Bar */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3 text-xs">
+    <div className="ledger-detail-page space-y-6">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Replay</h1>
+          <p>Step through a recorded execution.</p>
+        </div>
+      </header>
+
+      <section className="ledger-detail-panel flex flex-wrap items-center justify-between gap-4">
+        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs">
           <select
+            aria-label="Execution source"
             value={sourceFilter}
             onChange={(e) => {
               setSourceFilter(e.target.value);
@@ -464,9 +476,10 @@ export function ReplayPage({
           </select>
 
           <select
+            aria-label="Execution"
             value={execution.id}
             onChange={(e) => setActiveId(e.target.value)}
-            className="border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 font-mono"
+            className="max-w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 font-mono"
           >
             {filtered.map(({ execution: e, match: m }) => (
               <option key={e.id} value={e.id}>
@@ -478,249 +491,262 @@ export function ReplayPage({
 
       </section>
 
-      {/* Playback Controls & Event Scrubbing */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-          <div>
-            <h2 className="text-sm font-semibold">Step-by-Step Execution Playback</h2>
-            <p className="text-[11px] text-[var(--muted)]">
-              {execution.source === 'simulation'
-                ? 'Recorded paper simulation events'
-                : 'User-reported external execution (numerical sequence only)'}
-            </p>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs font-mono">
-            {[
-              [1400, '0.5x'],
-              [850, '1x'],
-              [420, '2x'],
-            ].map(([ms, label]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setSpeedMs(Number(ms))}
-                className={`px-2 py-1 border cursor-pointer ${
-                  speedMs === ms ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold' : 'border-[var(--border)] text-[var(--muted)]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={cursor === 0}
-            onClick={() => {
-              setPlaying(false);
-              setCursor((c) => Math.max(0, c - 1));
-            }}
-            className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
-            aria-label="Previous event"
-          >
-            <SkipBack className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            disabled={events.length < 2}
-            onClick={() => {
-              if (cursor >= events.length - 1) setCursor(0);
-              setPlaying((p) => !p);
-            }}
-            className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-          >
-            {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            {playing ? 'Pause' : 'Play'}
-          </button>
-          <button
-            type="button"
-            disabled={cursor >= events.length - 1}
-            onClick={() => {
-              setPlaying(false);
-              setCursor((c) => Math.min(events.length - 1, c + 1));
-            }}
-            className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
-            aria-label="Next event"
-          >
-            <SkipForward className="w-4 h-4" />
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={Math.max(0, events.length - 1)}
-            value={cursor}
-            onChange={(e) => {
-              setPlaying(false);
-              setCursor(Number(e.target.value));
-            }}
-            aria-label="Scrub execution event"
-            className="flex-1 min-w-[160px] accent-[var(--fg)]"
-          />
-        </div>
-
-        {events.length > 1 && (
-          <ol className="flex flex-wrap gap-2" aria-label="Execution timeline">
-            {events.map((event, index) => (
-              <li key={`${event.at}-${index}`}>
-                <button
-                  type="button"
-                  aria-current={cursor === index ? 'step' : undefined}
-                  onClick={() => {
-                    setPlaying(false);
-                    setCursor(index);
-                  }}
-                  className={`ledger-button ${cursor === index ? 'ledger-button-primary' : ''}`}
-                >
-                  {index + 1}. {event.label}
-                </button>
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {currentEvent && (
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-3 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+      <div className="ledger-detail-split ledger-replay-split">
+        <section className="ledger-detail-panel space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
-              <strong className="font-sans text-sm">{currentEvent.label}</strong>
-              <span className="ml-3 text-[var(--muted)]">{new Date(currentEvent.at).toLocaleString()}</span>
+              <h2 className="text-sm font-semibold">Execution timeline</h2>
+              <p className="text-[11px] text-[var(--muted)]">
+                {execution.source === 'simulation'
+                  ? 'Recorded paper simulation events'
+                  : 'User-reported external execution (numerical sequence only)'}
+              </p>
             </div>
-            <div>
-              {currentEvent.price !== undefined && <span>Price {fmt(currentEvent.price)}</span>}
-              {currentEvent.size !== undefined && <span className="ml-3">Size {fmt(currentEvent.size)}</span>}
+            <div className="flex items-center gap-1.5 text-xs font-mono">
+              {[
+                [1400, '0.5x'],
+                [850, '1x'],
+                [420, '2x'],
+              ].map(([ms, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setSpeedMs(Number(ms))}
+                  className={`px-2 py-1 border cursor-pointer ${
+                    speedMs === ms ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold' : 'border-[var(--border)] text-[var(--muted)]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-        )}
 
-        {/* Historical Spot Candle Context (when supported) */}
-        <div className="border-t border-[var(--border)] pt-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium">Historical Spot Candle Context (Coinbase Exchange)</span>
-            {spotSupported ? (
-              !candlesLoaded && (
-                <button
-                  type="button"
-                  disabled={candleBusy}
-                  onClick={() => void loadHistoricalCandles()}
-                  className="px-3 py-1.5 border border-[var(--border-strong)] text-xs cursor-pointer"
-                >
-                  {candleBusy ? 'Loading spot candles…' : 'Load historical candles'}
-                </button>
-              )
-            ) : (
-              <span className="text-[11px] text-[var(--muted)]">
-                Historical spot playback unavailable for this source or time window
-              </span>
-            )}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={cursor === 0}
+              onClick={() => {
+                setPlaying(false);
+                setCursor((c) => Math.max(0, c - 1));
+              }}
+              className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
+              aria-label="Previous event"
+            >
+              <SkipBack className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              disabled={events.length < 2}
+              onClick={() => {
+                if (cursor >= events.length - 1) setCursor(0);
+                setPlaying((p) => !p);
+              }}
+              className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+            >
+              {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              {playing ? 'Pause' : 'Play'}
+            </button>
+            <button
+              type="button"
+              disabled={cursor >= events.length - 1}
+              onClick={() => {
+                setPlaying(false);
+                setCursor((c) => Math.min(events.length - 1, c + 1));
+              }}
+              className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
+              aria-label="Next event"
+            >
+              <SkipForward className="w-4 h-4" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, events.length - 1)}
+              value={cursor}
+              onChange={(e) => {
+                setPlaying(false);
+                setCursor(Number(e.target.value));
+              }}
+              aria-label="Scrub execution event"
+              aria-valuetext={currentEvent?.label}
+              className="flex-1 min-w-[95px] accent-[var(--fg)]"
+            />
           </div>
 
-          {candleError && <p className="text-xs text-[var(--fin-warn)]">{candleError}</p>}
+          {events.length > 1 && (
+            <ol className="flex flex-wrap gap-2" aria-label="Execution timeline">
+              {events.map((event, index) => (
+                <li key={`${event.at}-${index}`}>
+                  <button
+                    type="button"
+                    aria-current={cursor === index ? 'step' : undefined}
+                    onClick={() => {
+                      setPlaying(false);
+                      setCursor(index);
+                    }}
+                    className={`ledger-button ${cursor === index ? 'ledger-button-primary' : ''}`}
+                  >
+                    {index + 1}. {event.label}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
 
-          {candlesLoaded && candles.length > 0 && windowRange && (
-            <div className="space-y-3">
-              {(() => {
-                const visible = candles.slice(0, candleCursor + 1);
-                const allLevels = matchedPlan
-                  ? [
-                      { price: bounds(matchedPlan)[0], label: 'Entry low' },
-                      { price: bounds(matchedPlan)[1], label: 'Entry high' },
-                      { price: matchedPlan.stop, label: 'Stop' },
-                      { price: matchedPlan.target, label: 'Target' },
-                    ]
-                  : [];
-                const lo = Math.min(
-                  ...candles.map((c) => c.low),
-                  ...allLevels.map((l) => l.price),
-                  ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
-                );
-                const hi = Math.max(
-                  ...candles.map((c) => c.high),
-                  ...allLevels.map((l) => l.price),
-                  ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
-                );
-                const pad = Math.max((hi - lo) * 0.06, hi * 0.0001);
-                const cy = (v: number) => 20 + ((hi + pad - v) / (hi - lo + 2 * pad)) * 170;
-                const cx = (t: number) =>
-                  20 + ((t - windowRange.start) / Math.max(1, windowRange.end - windowRange.start)) * 440;
-                const cw = (440 * windowRange.seconds) / Math.max(1, windowRange.end - windowRange.start);
-
-                return (
-                  <svg viewBox="0 0 560 225" className="w-full h-56 border border-[var(--border)] bg-[var(--chart-bg)]">
-                    {allLevels.map((l, i) => (
-                      <g key={i}>
-                        <line x1="20" x2="460" y1={cy(l.price)} y2={cy(l.price)} stroke="var(--muted)" strokeDasharray="4 4" />
-                        <text x="466" y={cy(l.price) + 4} fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                          {l.label} {l.price}
-                        </text>
-                      </g>
-                    ))}
-                    {visible.map((c) => (
-                      <g key={c.time}>
-                        <line
-                          x1={cx(c.time) + cw / 2}
-                          x2={cx(c.time) + cw / 2}
-                          y1={cy(c.high)}
-                          y2={cy(c.low)}
-                          stroke="var(--fg)"
-                        />
-                        <rect
-                          x={cx(c.time) + cw * 0.18}
-                          width={Math.max(1.5, cw * 0.64)}
-                          y={Math.min(cy(c.open), cy(c.close))}
-                          height={Math.max(1.5, Math.abs(cy(c.open) - cy(c.close)))}
-                          fill={c.close >= c.open ? 'var(--chart-bull)' : 'var(--chart-bear)'}
-                        />
-                      </g>
-                    ))}
-                    {events
-                      .filter((ev) => ev.price && Date.parse(ev.at) / 1000 >= windowRange.start)
-                      .map((ev, i) => (
-                        <circle
-                          key={i}
-                          cx={cx(Date.parse(ev.at) / 1000)}
-                          cy={cy(ev.price!)}
-                          r="4.5"
-                          fill="var(--fg)"
-                          stroke="var(--bg)"
-                          strokeWidth="1.5"
-                        >
-                          <title>{`${ev.label} · ${ev.price}`}</title>
-                        </circle>
-                      ))}
-                  </svg>
-                );
-              })()}
-              <div className="flex items-center gap-3 text-xs font-mono">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (candleCursor >= candles.length - 1) setCandleCursor(0);
-                    setCandlePlay((p) => !p);
-                  }}
-                  className="px-3 py-1 border border-[var(--border-strong)] cursor-pointer"
-                >
-                  {candlePlay ? 'Pause candles' : 'Play candles'}
-                </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={candles.length - 1}
-                  value={candleCursor}
-                  onChange={(e) => {
-                    setCandlePlay(false);
-                    setCandleCursor(Number(e.target.value));
-                  }}
-                  className="flex-1 accent-[var(--fg)]"
-                />
-                <span>
-                  {candleCursor + 1}/{candles.length}
-                </span>
+          {currentEvent && (
+            <div key={cursor} className="ledger-selection-strip ledger-reveal">
+              <div>
+                <strong className="font-sans text-sm">{currentEvent.label}</strong>
+                <span className="ml-3 text-[var(--muted)]">{new Date(currentEvent.at).toLocaleString()}</span>
+              </div>
+              <div>
+                {currentEvent.price !== undefined && <span>Price {fmt(currentEvent.price)}</span>}
+                {currentEvent.size !== undefined && <span className="ml-3">Size {fmt(currentEvent.size)}</span>}
               </div>
             </div>
           )}
-        </div>
-      </section>
+
+        </section>
+
+        <section className="ledger-detail-panel space-y-4">
+          <h2 className="text-sm font-semibold">Execution prices</h2>
+          <ReplayPricePlot events={events} cursor={cursor} onSelect={(index) => {
+            setPlaying(false);
+            setCursor(index);
+          }} />
+
+          {/* Historical Spot Candle Context (when supported) */}
+          <div className="border-t border-[var(--border)] pt-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium">Historical Spot Candle Context (Coinbase Exchange)</span>
+              {spotSupported ? (
+                !candlesLoaded && (
+                  <button
+                    type="button"
+                    disabled={candleBusy}
+                    onClick={() => void loadHistoricalCandles()}
+                    className="px-3 py-1.5 border border-[var(--border-strong)] text-xs cursor-pointer"
+                  >
+                    {candleBusy ? 'Loading spot candles…' : 'Load historical candles'}
+                  </button>
+                )
+              ) : (
+                <span className="text-[11px] text-[var(--muted)]">
+                  Historical spot playback unavailable for this source or time window
+                </span>
+              )}
+            </div>
+
+            {candleError && <p className="text-xs text-[var(--fin-warn)]">{candleError}</p>}
+
+            {candlesLoaded && candles.length > 0 && windowRange && (
+              <div className="space-y-3">
+                {(() => {
+                  const visible = candles.slice(0, candleCursor + 1);
+                  const allLevels = matchedPlan
+                    ? [
+                        { price: bounds(matchedPlan)[0], label: 'Entry low' },
+                        { price: bounds(matchedPlan)[1], label: 'Entry high' },
+                        { price: matchedPlan.stop, label: 'Stop' },
+                        { price: matchedPlan.target, label: 'Target' },
+                      ]
+                    : [];
+                  const lo = Math.min(
+                    ...candles.map((c) => c.low),
+                    ...allLevels.map((l) => l.price),
+                    ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
+                  );
+                  const hi = Math.max(
+                    ...candles.map((c) => c.high),
+                    ...allLevels.map((l) => l.price),
+                    ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
+                  );
+                  const pad = Math.max((hi - lo) * 0.06, hi * 0.0001);
+                  const cy = (v: number) => 20 + ((hi + pad - v) / (hi - lo + 2 * pad)) * 170;
+                  const cx = (t: number) =>
+                    20 + ((t - windowRange.start) / Math.max(1, windowRange.end - windowRange.start)) * 440;
+                  const cw = (440 * windowRange.seconds) / Math.max(1, windowRange.end - windowRange.start);
+
+                  return (
+                    <svg viewBox="0 0 560 225" className="w-full h-56 border border-[var(--border)] bg-[var(--chart-bg)]">
+                      {allLevels.map((l, i) => (
+                        <g key={i}>
+                          <line x1="20" x2="460" y1={cy(l.price)} y2={cy(l.price)} stroke="var(--muted)" strokeDasharray="4 4" />
+                          <text x="466" y={cy(l.price) + 4} fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
+                            {l.label} {l.price}
+                          </text>
+                        </g>
+                      ))}
+                      {visible.map((c) => (
+                        <g key={c.time}>
+                          <line
+                            x1={cx(c.time) + cw / 2}
+                            x2={cx(c.time) + cw / 2}
+                            y1={cy(c.high)}
+                            y2={cy(c.low)}
+                            stroke="var(--fg)"
+                          />
+                          <rect
+                            x={cx(c.time) + cw * 0.18}
+                            width={Math.max(1.5, cw * 0.64)}
+                            y={Math.min(cy(c.open), cy(c.close))}
+                            height={Math.max(1.5, Math.abs(cy(c.open) - cy(c.close)))}
+                            fill={c.close >= c.open ? 'var(--chart-bull)' : 'var(--chart-bear)'}
+                          />
+                        </g>
+                      ))}
+                      {events
+                        .filter((ev) => ev.price && Date.parse(ev.at) / 1000 >= windowRange.start)
+                        .map((ev, i) => (
+                          <circle
+                            key={i}
+                            cx={cx(Date.parse(ev.at) / 1000)}
+                            cy={cy(ev.price!)}
+                            r="4.5"
+                            fill="var(--fg)"
+                            stroke="var(--bg)"
+                            strokeWidth="1.5"
+                          >
+                            <title>{`${ev.label} · ${ev.price}`}</title>
+                          </circle>
+                        ))}
+                    </svg>
+                  );
+                })()}
+                <div className="flex items-center gap-3 text-xs font-mono">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (candleCursor >= candles.length - 1) setCandleCursor(0);
+                      setCandlePlay((p) => !p);
+                    }}
+                    className="px-3 py-1 border border-[var(--border-strong)] cursor-pointer"
+                  >
+                    {candlePlay ? 'Pause candles' : 'Play candles'}
+                  </button>
+                  <input
+                    type="range"
+                    min={0}
+                    max={candles.length - 1}
+                    value={candleCursor}
+                    onChange={(e) => {
+                      setCandlePlay(false);
+                      setCandleCursor(Number(e.target.value));
+                    }}
+                    aria-label="Scrub historical candles"
+                    className="flex-1 accent-[var(--fg)]"
+                  />
+                  <span>
+                    {candleCursor + 1}/{candles.length}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+      </div>
 
       {/* Split-Screen Plan vs. Actual Comparison */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -794,6 +820,48 @@ export function ReplayPage({
         onGoConnections={onGoConnections}
       />
     </div>
+  );
+}
+
+function ReplayPricePlot({
+  events, cursor, onSelect,
+}: {
+  events: ReturnType<typeof replayEvents>;
+  cursor: number;
+  onSelect: (index: number) => void;
+}) {
+  const fills = events.flatMap((event, index) =>
+    event.price !== undefined && Number.isFinite(event.price) && event.price > 0 ? [{ ...event, price: event.price, index }] : []
+  );
+  const scale = priceScale(fills.map((fill) => fill.price));
+  if (!scale) return <p className="ledger-empty">No recorded prices for this execution.</p>;
+
+  const first = Date.parse(fills[0].at);
+  const duration = Date.parse(fills[fills.length - 1].at) - first;
+  const x = (at: string, position: number) => 44 + 420 * (duration > 0 ? (Date.parse(at) - first) / duration : position / Math.max(1, fills.length - 1));
+  const y = (price: number) => 20 + 160 * (scale.hi - price) / (scale.hi - scale.lo);
+
+  return (
+    <>
+      <svg viewBox="0 0 510 200" className="ledger-replay-plot" role="img" aria-label="Recorded execution prices by time">
+        {[scale.hi, (scale.hi + scale.lo) / 2, scale.lo].map((price) => (
+          <g key={price}>
+            <text x="4" y={y(price) + 4} fill="var(--muted)" fontSize="10">{fmt(price, 2)}</text>
+            <line x1="44" x2="493" y1={y(price)} y2={y(price)} stroke="var(--border-strong)" />
+          </g>
+        ))}
+        {fills.map((fill, position) => (
+          <circle key={fill.index} cx={x(fill.at, position)} cy={y(fill.price)}
+            r={fill.index === cursor ? 7 : 4}
+            fill={fill.index === cursor ? 'var(--ledger-chart-focus)' : 'var(--muted)'}
+            className="ledger-plot-point"
+            onClick={() => onSelect(fill.index)}>
+            <title>{fill.label} · {fmt(fill.price)}</title>
+          </circle>
+        ))}
+      </svg>
+      <p className="text-xs text-[var(--muted)]">Select a price point or use the timeline to inspect an event.</p>
+    </>
   );
 }
 
