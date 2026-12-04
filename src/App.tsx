@@ -6,7 +6,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { supabase } from './auth';
-import DesignMirror from './design/DesignMirror';
 import { PreviewJournal, type AccountController } from './preview-journal';
 import {
   appendPlan,
@@ -18,6 +17,7 @@ import {
 } from './account-transactions';
 import { importExternal } from './intelligence';
 import { initial, type Profile, type Workspace } from './workspace';
+import { createPreviewSeed } from './preview-seed';
 import type { Plan } from './engine';
 import { freshPaper, type Paper } from './paper';
 import { readSession, writeSession, sessionKey } from './paper-persistence';
@@ -66,10 +66,12 @@ const PAGES = [
   'Privacy & Trust',
 ];
 
+const DEFAULT_SEED = createPreviewSeed();
+
 function readLocalWorkspace(): Workspace {
   try {
-    const saved: Workspace =
-      JSON.parse(sessionStorage.getItem('ledger-preview') || 'null') || initial();
+    const raw = sessionStorage.getItem('ledger-preview');
+    const saved: Workspace = raw ? JSON.parse(raw) : DEFAULT_SEED.workspace;
     if (!saved.guardState) {
       const defaults = freshGuard();
       const rules = { ...defaults.rules, ...saved.rules };
@@ -82,20 +84,21 @@ function readLocalWorkspace(): Workspace {
     }
     return saved;
   } catch {
-    return initial();
+    return DEFAULT_SEED.workspace;
   }
 }
 
 function readLocalPaper(): Paper {
   try {
-    return JSON.parse(sessionStorage.getItem('ledger-paper') || 'null') || freshPaper();
+    const raw = sessionStorage.getItem('ledger-paper');
+    return raw ? JSON.parse(raw) : DEFAULT_SEED.paper;
   } catch {
-    return freshPaper();
+    return DEFAULT_SEED.paper;
   }
 }
 
 export default function App() {
-  const [landing, setLanding] = useState(true);
+  const [landing, setLanding] = useState(Boolean(supabase));
   const [paper, setPaper] = useState<Paper>(() =>
     supabase ? freshPaper() : readLocalPaper()
   );
@@ -401,11 +404,6 @@ export default function App() {
     return <TrustCenterView />;
   }
 
-  // Design concept routes (standalone, no session required)
-  if (typeof window !== 'undefined' && window.location.pathname === '/design/mirror') {
-    return <DesignMirror />;
-  }
-
   // Session Hydration Gate
   if (
     !ready ||
@@ -423,8 +421,8 @@ export default function App() {
     );
   }
 
-  // Landing Page (shown on initial entry before session or local onboarding)
-  if (landing && !session && !w.profile) {
+  // Landing Page (shown when requested or on initial entry in cloud mode)
+  if (landing && !session) {
     return (
       <LandingPage
         onStart={() => {
@@ -446,7 +444,10 @@ export default function App() {
           setLanding(false);
         }}
         onPreview={() => {
-          setW(initial());
+          if (!w.profile) {
+            setW(DEFAULT_SEED.workspace);
+            setPaper(DEFAULT_SEED.paper);
+          }
           setLocal(true);
           setLanding(false);
         }}
@@ -694,10 +695,11 @@ export default function App() {
       page={page}
       pages={PAGES}
       onPage={handlePage}
-      userName={w.profile.display_name}
+      name={w.profile.display_name}
       modeLabel={modeLabel}
       notice={notice}
       onSignOut={handleSignOut}
+      onOpenLanding={() => setLanding(true)}
       isSignedIn={Boolean(session && !local)}
       recoveryActive={w.recovery.active}
     >
@@ -892,6 +894,7 @@ export default function App() {
       {page === 'Eclipse' && (
         <EclipsePage
           w={w}
+          onReturnWorkspace={() => handlePage('Home')}
           onSaveRecovery={async (r, expected) => {
             await commit((j) => {
               const prior = j.recovery ?? emptyRecovery();

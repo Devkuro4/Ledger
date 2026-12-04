@@ -1,20 +1,21 @@
 @import "tailwindcss";
+
 @custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --bg: #f6f6f7;
+  --bg: #f3f2f5;
   --bg-elevated: #ffffff;
-  --bg-muted: #ededef;
-  --bg-subtle: #e5e5e8;
-  --fg: #0b0b0c;
+  --bg-muted: #e9e8ec;
+  --bg-subtle: #dfdee4;
+  --fg: #111113;
   --fg-secondary: #3f3f46;
   --muted: #6c6c75;
-  --border: #dfdfe3;
-  --border-strong: #c5c5cc;
-  --accent: #0b0b0c;
+  --border: rgba(17, 17, 19, 0.12);
+  --border-strong: rgba(17, 17, 19, 0.22);
+  --accent: #111113;
   --accent-fg: #ffffff;
   --chart-bg: #ffffff;
-  --chart-area: rgba(11, 11, 12, 0.06);
+  --chart-area: rgba(17, 17, 19, 0.06);
   --chart-bull: #15803d;
   --chart-bear: #b91c1c;
   --fin-up: #15803d;
@@ -25,19 +26,19 @@
 
 [data-theme="dark"],
 .dark {
-  --bg: #080809;
-  --bg-elevated: #101012;
-  --bg-muted: #161619;
-  --bg-subtle: #1e1e22;
-  --fg: #f4f4f5;
+  --bg: #050505;
+  --bg-elevated: #0e0e10;
+  --bg-muted: #18181b;
+  --bg-subtle: #242429;
+  --fg: #fafafa;
   --fg-secondary: #c4c4ca;
-  --muted: #84848e;
-  --border: #202025;
-  --border-strong: #32323a;
-  --accent: #f4f4f5;
-  --accent-fg: #080809;
-  --chart-bg: #0b0b0d;
-  --chart-area: rgba(244, 244, 245, 0.08);
+  --muted: #a1a1aa;
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --accent: #fafafa;
+  --accent-fg: #050505;
+  --chart-bg: #080809;
+  --chart-area: rgba(255, 255, 255, 0.08);
   --chart-bull: #22c55e;
   --chart-bear: #ef4444;
   --fin-up: #22c55e;
@@ -49,16 +50,17 @@
 @layer base {
   html,
   body {
+    margin: 0;
     background-color: var(--bg);
     color: var(--fg);
-    font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .font-mono,
+  .cx-m,
   code,
   pre,
   kbd,
@@ -83,7 +85,6 @@
   }
 }
 
-/* Custom thin monochrome scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -93,6 +94,7 @@
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
+  border-radius: 99px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);

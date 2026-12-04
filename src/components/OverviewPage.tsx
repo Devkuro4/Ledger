@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, ArrowUpRight, ChevronDown, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
-import { summary } from '../workspace';
+import { reports, summary } from '../workspace';
 import { useLivePrices } from '../live-prices';
 import { valuation, freshQuote, positionValue } from '../valuation';
 import { equitySeries } from '../appearance-model';
@@ -10,25 +10,92 @@ import { intelligence } from '../intelligence';
 import { freshGuard } from '../guard-model';
 import { spotChange } from '../market-ribbon-model';
 import { planState } from '../commit-model';
-type AllocationNode = {
-  id: string;
-  label: string;
-  value: number;
-  sharePct: number;
-  detail: string;
-};
 
 const MARKETS = [
-  { id: 'SOL-PERP', symbol: 'SOL', name: 'Solana', tone: 'sol' },
-  { id: 'BTC-PERP', symbol: 'BTC', name: 'Bitcoin', tone: 'btc' },
-  { id: 'ETH-PERP', symbol: 'ETH', name: 'Ethereum', tone: 'eth' },
+  { id: 'SOL-PERP', symbol: 'SOL', name: 'Solana', fallbackPrice: 152.4, fallbackPct: 1.2 },
+  { id: 'BTC-PERP', symbol: 'BTC', name: 'Bitcoin', fallbackPrice: 97310, fallbackPct: 0.4 },
+  { id: 'ETH-PERP', symbol: 'ETH', name: 'Ethereum', fallbackPrice: 3640, fallbackPct: -0.8 },
 ];
 
-const VIEWS = ['Markets', 'Plans', 'Executions'] as const;
-const moneyFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const money = (value?: number | null) => value == null ? '—' : moneyFormat.format(value);
-const changeColor = (value?: number | null) =>
-  value == null ? '' : value > 0 ? 'text-[var(--fin-up)]' : value < 0 ? 'text-[var(--fin-down)]' : '';
+const RANGES = [
+  { id: '1W', label: '1W', count: 7 },
+  { id: '1D', label: '1D', count: 2 },
+  { id: '1M', label: '1M', count: 30 },
+  { id: 'All', label: 'All', count: 0 },
+] as const;
+
+const moneyFmt = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+const compactPrice = (n: number) =>
+  n >= 1000
+    ? n.toLocaleString('en-US', { maximumFractionDigits: 0 })
+    : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const compactLevel = (n: number) =>
+  n >= 10000
+    ? `${(n / 1000).toFixed(1)}k`
+    : n >= 1000
+      ? n.toLocaleString('en-US', { maximumFractionDigits: 0 })
+      : String(Number(n.toFixed(2)));
+
+function buildSmoothCurve(points: { value: number }[]): { area: string; line: string; lastY: number } {
+  if (!points.length) {
+    return {
+      area: 'M0 250C120 240 180 190 300 205S470 150 560 160S760 90 860 105S1000 45 1100 30V300H0Z',
+      line: 'M0 250C120 240 180 190 300 205S470 150 560 160S760 90 860 105S1000 45 1100 30',
+      lastY: 30,
+    };
+  }
+  if (points.length === 1) {
+    return {
+      area: 'M0 160 L1100 160 V300 H0 Z',
+      line: 'M0 160 L1100 160',
+      lastY: 160,
+    };
+  }
+  const vals = points.map((p) => p.value);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = Math.max(max - min, 1);
+  const coords = vals.map((val, i) => ({
+    x: (i * 1100) / Math.max(1, vals.length - 1),
+    y: 30 + ((max - val) / span) * 220,
+  }));
+
+  let line = `M${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
+  for (let i = 0; i < coords.length - 1; i++) {
+    const p0 = coords[Math.max(0, i - 1)];
+    const p1 = coords[i];
+    const p2 = coords[i + 1];
+    const p3 = coords[Math.min(coords.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    line += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)} ${cp2x.toFixed(1)} ${cp2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  const lastY = coords[coords.length - 1].y;
+  const area = `${line} V300 H0 Z`;
+  return { area, line, lastY };
+}
+
+function relativeDayLabel(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return 'Recent';
+  const now = new Date();
+  const d = new Date(ts);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((todayStart - dayStart) / 86400000);
+  if (diffDays <= 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  return d.toLocaleDateString('en-US', { weekday: 'short' });
+}
 
 export function OverviewPage({
   w,
@@ -46,302 +113,369 @@ export function OverviewPage({
   const stats = summary(w);
   const intel = intelligence(w);
   const guard = w.guardState ?? freshGuard();
+  const [activeRange, setActiveRange] = useState<'1W' | '1D' | '1M' | 'All'>('1W');
 
-  const [view, setView] = useState<(typeof VIEWS)[number]>('Markets');
-  const [rangeCount, setRangeCount] = useState(0);
-  const [selectedAllocId, setSelectedAllocId] = useState<string | null>(null);
+  const allPoints = useMemo(() => equitySeries(paper), [paper]);
+  const selectedRangeObj = RANGES.find((r) => r.id === activeRange) ?? RANGES[0];
+  const points = selectedRangeObj.count ? allPoints.slice(-selectedRangeObj.count - 1) : allPoints;
+  const curve = useMemo(() => buildSmoothCurve(points), [points]);
 
-  const allPoints = equitySeries(paper);
-  const points = rangeCount ? allPoints.slice(-rangeCount - 1) : allPoints;
-  const min = Math.min(...points.map((p) => p.value));
-  const max = Math.max(...points.map((p) => p.value));
-  const range = Math.max(max - min, 1);
-  const y = (n: number) => 20 + ((max - n) / range) * 168;
-  const path = points
-    .map((p, i) => `${i ? 'L' : 'M'}${48 + (i * 680) / Math.max(1, points.length - 1)} ${y(p.value)}`)
-    .join(' ');
+  const currentEquity = v.equity ?? v.balance;
+  const startVal = points[0]?.value ?? currentEquity;
+  const deltaVal = currentEquity - startVal;
+  const deltaSign = deltaVal >= 0 ? '+' : '−';
+  const deltaPeriodLabel =
+    activeRange === '1D' ? 'today' : activeRange === '1W' ? 'this week' : activeRange === '1M' ? 'this month' : 'overall';
 
-  const activeCommitments = w.plans.filter(
-    (p) => planState(p, w.plans, w.executions, paper.positions) === 'committed'
-  );
-  const recentExecutions = w.executions.slice(-5).reverse();
+  const disciplineScore = stats.score ?? 0;
+  const ringCircumference = 251;
+  const ringDash = Math.round((disciplineScore / 100) * ringCircumference);
 
-  const allocationNodes: AllocationNode[] = useMemo(() => {
-    const nodes: AllocationNode[] = [];
-    const avail = Math.max(0, v.available ?? v.balance);
-    if (avail > 0) {
-      nodes.push({
-        id: 'available',
-        label: 'Available Margin',
-        value: avail,
-        sharePct: 0,
-        detail: 'Unallocated paper capital ready for committed setups',
-      });
+  const exposureSpheres = useMemo(() => {
+    const openPositions = paper.positions.filter((p) => p.status === 'open');
+    const bySymbol = new Map<string, number>();
+    for (const pos of openPositions) {
+      const sym = pos.plan.market.replace(/-PERP$/i, '').toUpperCase();
+      const pv = positionValue(pos, live.quotes, live.now);
+      const notional = Math.max(1, (pv?.mark ?? pos.entry) * pos.remaining);
+      bySymbol.set(sym, (bySymbol.get(sym) ?? 0) + notional);
     }
-    paper.positions.filter((p) => p.status === 'open').forEach((p) => {
-      const margin = (p.entry * p.remaining) / Math.max(1, p.plan.leverage);
-      const pv = positionValue(p, live.quotes, live.now);
-      nodes.push({
-        id: p.id,
-        label: `${p.plan.market} (${p.plan.side})`,
-        value: margin,
-        sharePct: 0,
-        detail: `Size ${p.remaining} @ ${p.entry} · ${p.plan.leverage}x · uPnL ${money(pv?.pnl ?? null)}`,
+    const entries = Array.from(bySymbol.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (!entries.length) {
+      return [
+        { symbol: 'SOL', pct: 0, market: 'SOL-PERP' },
+        { symbol: 'BTC', pct: 0, market: 'BTC-PERP' },
+        { symbol: 'ETH', pct: 0, market: 'ETH-PERP' },
+      ];
+    }
+    const total = entries.reduce((acc, [, val]) => acc + val, 0) || 1;
+    return entries.map(([sym, val]) => ({
+      symbol: sym,
+      pct: Math.round((val / total) * 100),
+      market: `${sym}-PERP`,
+    }));
+  }, [paper.positions, live.quotes, live.now]);
+
+  const commitmentRows = useMemo(() => {
+    return w.plans
+      .slice()
+      .reverse()
+      .slice(0, 3)
+      .map((plan) => {
+        const st = planState(plan, w.plans, w.executions, paper.positions);
+        let badge = 'Open';
+        if (st === 'committed') {
+          if (plan.expiresAt) {
+            const hrs = Math.max(1, Math.round((Date.parse(plan.expiresAt) - live.now) / 3600000));
+            badge = `Locked ${hrs}h`;
+          } else {
+            badge = 'Locked';
+          }
+        } else if (st === 'matched') {
+          badge = 'Open';
+        } else if (st === 'completed') {
+          badge = 'Closed';
+        } else if (st === 'draft') {
+          badge = 'Draft';
+        } else {
+          badge = st.charAt(0).toUpperCase() + st.slice(1);
+        }
+        return { plan, badge };
       });
-    });
-    const total = nodes.reduce((s, n) => s + n.value, 0) || 1;
-    return nodes.map((n) => ({ ...n, sharePct: (n.value / total) * 100 }));
-  }, [v.available, v.balance, paper.positions, live.quotes, live.now]);
+  }, [w.plans, w.executions, paper.positions, live.now]);
 
-  const activeAlloc = allocationNodes.find((n) => n.id === selectedAllocId) ?? allocationNodes[0] ?? null;
+  const recentReports = useMemo(() => reports(w).slice(-3).reverse(), [w]);
 
-  function openMarket(market: string) {
-    onSelectMarket?.(market);
+  const openMarket = (marketId: string) => {
+    onSelectMarket?.(marketId);
     onPage('Trade');
-  }
+  };
+
+  const guardLocked = guard.lockedUntil > live.now;
+  const guardModeText = guard.rules.mode.charAt(0).toUpperCase() + guard.rules.mode.slice(1);
 
   return (
-    <div className="ledger-overview">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Overview</h1>
-          <p>Markets, trade plans, and execution history</p>
+    <>
+      <div className="cx-stage">
+        {/* Top Ticker Row (left:48, top:8 relative to 66px topbar) */}
+        <div className="cx-abs cx-k cx-m flex flex-wrap gap-x-[26px] gap-y-1.5" style={{ left: 48, top: 8, textTransform: 'none', letterSpacing: 0 }}>
+          {MARKETS.map(({ id, symbol, fallbackPrice, fallbackPct }) => {
+            const quote = freshQuote(live.quotes[id], live.now);
+            const price = quote?.price ?? fallbackPrice;
+            const chg = quote ? spotChange(quote.price, quote.stats?.open) : fallbackPct;
+            const pctStr = chg == null ? '' : ` ${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => openMarket(id)}
+                className="cx-m bg-transparent border-0 p-0 text-left cursor-pointer text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors"
+                style={{ fontSize: 11 }}
+              >
+                {symbol} <b className="text-[var(--cx-text)] font-semibold">{compactPrice(price)}</b>
+                {pctStr}
+              </button>
+            );
+          })}
         </div>
-        <button className="ledger-button ledger-button-primary" type="button" onClick={() => onPage('Commit')}>
-          <Plus size={15} aria-hidden="true" /> Create plan
-        </button>
-      </header>
 
-      <dl className="ledger-account-strip" aria-label="Paper account summary">
-        {[
-          ['Simulated equity', money(v.equity)],
-          ['Available margin', money(v.available)],
-          ['Unrealized P&L', money(v.pnl)],
-          ['Discipline score', stats.score === null ? '—' : `${stats.score} / 100`],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className={label === 'Unrealized P&L' ? changeColor(v.pnl) : undefined}>{value}</dd>
+        {/* Left Hero Equity Metric (left:48, top:38) */}
+        <div className="cx-abs" style={{ left: 48, top: 38 }}>
+          <div className="cx-k">Paper equity</div>
+          <div
+            className="tabular-nums"
+            style={{ fontSize: 'clamp(42px, 5vw, 64px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.05, marginTop: 2 }}
+          >
+            {moneyFmt.format(currentEquity)}
           </div>
-        ))}
-      </dl>
+          <div className="cx-m" style={{ fontSize: 14, color: 'var(--cx-subtle)', marginTop: 2 }}>
+            {deltaSign}
+            {moneyFmt.format(Math.abs(deltaVal))} {deltaPeriodLabel}
+          </div>
+          <div style={{ marginTop: 14, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {RANGES.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                aria-pressed={activeRange === r.id}
+                onClick={() => setActiveRange(r.id)}
+                className={`cx-pill cx-pill-btn ${activeRange === r.id ? 'on' : ''}`}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
-      <div className="ledger-overview-grid">
-        <section className="ledger-data-panel" aria-label={view}>
-          <div className="ledger-data-toolbar">
-            <div className="ledger-switch" role="group" aria-label="Overview views">
-              {VIEWS.map((item) => (
-                <button key={item} type="button" aria-pressed={view === item} onClick={() => setView(item)}>{item}</button>
-              ))}
+        {/* Top-Right Discipline Avg Card (left:724, top:30, width:328, height:128) */}
+        <div
+          className="cx-g cx-abs"
+          style={{ left: 724, top: 30, width: 328, minHeight: 128, display: 'flex', gap: 18, alignItems: 'center' }}
+        >
+          <svg
+            width="92"
+            height="92"
+            viewBox="0 0 96 96"
+            role="img"
+            aria-label={`Discipline ${stats.score ?? 0} of 100`}
+            className="shrink-0"
+          >
+            <circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="9" />
+            <circle
+              cx="48"
+              cy="48"
+              r="40"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="9"
+              strokeLinecap="round"
+              strokeDasharray={`${ringDash} ${ringCircumference}`}
+              transform="rotate(-90 48 48)"
+            />
+            <text x="48" y="55" textAnchor="middle" fontSize="22" fontWeight="700" fill="currentColor">
+              {stats.score ?? '—'}
+            </text>
+          </svg>
+          <div>
+            <div className="cx-k">Discipline avg</div>
+            <div style={{ fontSize: 15, margin: '6px 0 8px' }}>
+              Streak <b>{intel.streak} trades</b>
             </div>
-            {view === 'Markets' && <span className="ledger-feed"><i data-connected={live.status === 'Connected'} aria-hidden="true" />{live.status}</span>}
+            <button
+              type="button"
+              onClick={() => onPage('Guard')}
+              className="cx-k bg-transparent border-0 p-0 cursor-pointer hover:underline"
+              style={{ color: 'var(--cx-text)' }}
+            >
+              Guard · {guardModeText} · {guardLocked ? 'locked' : 'open'}
+            </button>
           </div>
-          {view === 'Markets' && (
-            <>
-              <p className="ledger-data-caption">Coinbase spot reference prices · USD</p>
-              <div className="ledger-table-wrap">
-                <table className="ledger-data-table ledger-markets-table" aria-label="Market watchlist">
-                  <thead><tr>
-                    <th scope="col">Market</th><th scope="col">Last price</th><th scope="col">24h</th>
-                    <th scope="col" className="ledger-market-range">24h range</th><th scope="col"><span className="sr-only">Open market</span></th>
-                  </tr></thead>
-                  <tbody>
-                    {MARKETS.map(({ id, symbol, name, tone }) => {
-                      const quote = freshQuote(live.quotes[id], live.now);
-                      const change = quote ? spotChange(quote.price, quote.stats?.open) : null;
-                      return (
-                        <tr key={id}>
-                          <th scope="row">
-                            <div className="ledger-market">
-                              <span className="ledger-market-icon" data-tone={tone} aria-hidden="true">{symbol[0]}</span>
-                              <span><strong>{symbol} / USD</strong><small>{name}</small></span>
-                            </div>
-                          </th>
-                          <td className="tabular-nums">{money(quote?.price)}</td>
-                          <td className={`tabular-nums ${changeColor(change)}`}>{change === null ? '—' : `${change > 0 ? '+' : ''}${change.toFixed(2)}%`}</td>
-                          <td className="ledger-market-range tabular-nums">
-                            {quote?.stats?.low != null && quote.stats.high != null ? `${money(quote.stats.low)} – ${money(quote.stats.high)}` : '—'}
-                          </td>
-                          <td><button className="ledger-button ledger-button-primary ledger-table-action" type="button" aria-label={`Open ${name} in Terminal`} onClick={() => openMarket(id)}>Open <ArrowUpRight size={12} /></button></td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-          {view === 'Plans' && (
-            <>
-              <div className="ledger-data-caption"><span>{activeCommitments.length} active</span><button type="button" onClick={() => onPage('Commit')}>All plans <ArrowRight size={13} /></button></div>
-              {activeCommitments.length ? (
-                <div className="ledger-table-wrap">
-                  <table className="ledger-data-table" aria-label="Active trading plans">
-                    <thead><tr><th scope="col">Market</th><th scope="col">Side</th><th scope="col">Entry</th><th scope="col">Stop</th><th scope="col">Target</th><th scope="col">Leverage</th></tr></thead>
-                    <tbody>
-                      {activeCommitments.slice(-4).reverse().map((plan) => (
-                        <tr key={plan.id}>
-                          <th scope="row">{plan.market}</th><td className="capitalize">{plan.side}</td>
-                          <td className="tabular-nums">{money(plan.entry)}</td><td className="tabular-nums">{money(plan.stop)}</td>
-                          <td className="tabular-nums">{money(plan.target)}</td><td>{plan.leverage}×</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : <p className="ledger-empty">Committed plans appear here once you create a setup.</p>}
-            </>
-          )}
-          {view === 'Executions' && (
-            <>
-              <div className="ledger-data-caption"><span>{stats.count} journal records</span><button type="button" onClick={() => onPage('Replay')}>Open Replay <ArrowRight size={13} /></button></div>
-              {recentExecutions.length ? (
-                <div className="ledger-table-wrap">
-                  <table className="ledger-data-table" aria-label="Recent executions">
-                    <thead><tr><th scope="col">Market</th><th scope="col">Side</th><th scope="col">Source</th><th scope="col">Entry</th><th scope="col">Exit</th><th scope="col">P&L</th></tr></thead>
-                    <tbody>
-                      {recentExecutions.map((execution) => (
-                        <tr key={execution.id}>
-                          <th scope="row">{execution.market}</th><td className="capitalize">{execution.side}</td><td className="capitalize">{execution.source}</td>
-                          <td className="tabular-nums">{execution.entry.toLocaleString('en-US')}</td>
-                          <td className="tabular-nums">{execution.exit?.toLocaleString('en-US') ?? '—'}</td>
-                          <td className={`tabular-nums ${changeColor(execution.pnl)}`}>{execution.pnl?.toLocaleString('en-US', { maximumFractionDigits: 2 }) ?? '—'}{execution.pnl != null && execution.currency ? ` ${execution.currency}` : ''}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : <p className="ledger-empty">Completed paper trades and imported journal records appear here.</p>}
-            </>
-          )}
-        </section>
+        </div>
 
-        <aside className="ledger-insights" aria-label="Discipline tools">
-          <section className="ledger-card ledger-guard-card">
-            <span className="ledger-insight-icon"><ShieldCheck size={18} strokeWidth={1.7} /></span>
-            <h2>Risk controls</h2>
-            <dl>
-              <div><dt>Guard mode</dt><dd className="capitalize">{guard.rules.mode}</dd></div>
-              <div><dt>Risk per trade</dt><dd>{guard.rules.maxRiskPct}% max</dd></div>
-              <div><dt>Leverage</dt><dd>{guard.rules.maxLeverage}× max</dd></div>
-              <div><dt>Daily trade limit</dt><dd>{guard.rules.maxTrades}</dd></div>
-              <div><dt>Strict lock</dt><dd>{guard.lockedUntil > live.now ? 'Active' : 'Unlocked'}</dd></div>
-            </dl>
-            <button className="ledger-card-link" type="button" onClick={() => onPage('Guard')}>Manage Guard <ArrowRight size={14} /></button>
-          </section>
-          <section className="ledger-card">
-            <span className="ledger-insight-icon"><Sparkles size={17} strokeWidth={1.7} /></span>
-            <h2>Coaching focus</h2>
-            <p>{intel.focus ? `Current focus: ${intel.focus}.` : 'Lantern looks for recurring patterns as you record executions.'}</p>
-            <button className="ledger-card-link" type="button" onClick={() => onPage('Lantern')}>Open Lantern <ArrowRight size={14} /></button>
-          </section>
-        </aside>
+        {/* Full-Width Glowing Area Equity Curve (left:0, top:144, 1100x300) */}
+        <svg
+          className="cx-abs w-full"
+          style={{ left: 0, top: 144, height: 300 }}
+          viewBox="0 0 1100 300"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="ov-stroke" x1="0" x2="1">
+              <stop offset="0" stopColor="#71717a" />
+              <stop offset="1" stopColor="#ffffff" />
+            </linearGradient>
+            <linearGradient id="ov-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".22" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <filter id="ov-blur" x="-5%" y="-30%" width="110%" height="160%">
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+          </defs>
+          <path d={curve.area} fill="url(#ov-fill)" />
+          <path d={curve.line} fill="none" stroke="#fff" strokeWidth="8" opacity=".5" filter="url(#ov-blur)" />
+          <path d={curve.line} fill="none" stroke="url(#ov-stroke)" strokeWidth="3" />
+          <circle cx="1096" cy={curve.lastY} r="6" fill="#fff" />
+        </svg>
+
+        {/* Bottom 3-Card Row (top: 390, height: 150) */}
+        <div className="cx-g cx-abs" style={{ left: 48, top: 390, width: 320, minHeight: 150 }}>
+          <div className="cx-k">Exposure</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 14 }}>
+            {exposureSpheres.map((s, idx) => {
+              const styles = [
+                {
+                  size: 78,
+                  bg: 'radial-gradient(circle at 35% 30%, #fff, #a1a1aa)',
+                  shadow: '0 0 30px #a1a1aa',
+                },
+                {
+                  size: 56,
+                  bg: 'radial-gradient(circle at 35% 30%, #e4e4e7, #71717a)',
+                  shadow: '0 0 30px #71717a',
+                },
+                {
+                  size: 44,
+                  bg: 'radial-gradient(circle at 35% 30%, #a1a1aa, #52525b)',
+                  shadow: '0 0 30px #52525b',
+                },
+              ][idx] ?? {
+                size: 44,
+                bg: 'radial-gradient(circle at 35% 30%, #a1a1aa, #52525b)',
+                shadow: '0 0 30px #52525b',
+              };
+              return (
+                <button
+                  key={s.symbol}
+                  type="button"
+                  onClick={() => openMarket(s.market)}
+                  title={`Open ${s.market} in Terminal`}
+                  style={{
+                    display: 'grid',
+                    placeContent: 'center',
+                    textAlign: 'center',
+                    width: styles.size,
+                    height: styles.size,
+                    borderRadius: '50%',
+                    border: 0,
+                    cursor: 'pointer',
+                    background: styles.bg,
+                    boxShadow: styles.shadow,
+                  }}
+                >
+                  <div className="cx-m" style={{ fontSize: 12, fontWeight: 500, color: '#050505', lineHeight: 1.15 }}>
+                    {s.symbol} {s.pct}%
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="cx-g cx-abs" style={{ left: 390, top: 390, width: 320, minHeight: 150, padding: '14px 18px' }}>
+          <div className="cx-k" style={{ marginBottom: 4 }}>
+            Active commitments
+          </div>
+          {commitmentRows.length > 0 ? (
+            commitmentRows.map(({ plan, badge }) => (
+              <div
+                key={plan.id}
+                className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
+                onClick={() => onPage('Commit')}
+              >
+                <span className="truncate">
+                  {plan.market} {plan.side === 'long' ? 'Long' : 'Short'}
+                  <span className="cx-m" style={{ color: 'var(--cx-muted)' }}>
+                    {' '}
+                    {compactLevel(plan.entry)}→{compactLevel(plan.target)}
+                  </span>
+                </span>
+                <span className="cx-pill" style={{ padding: '3px 10px' }}>
+                  {badge}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="py-5 text-xs text-[var(--cx-muted)]">
+              No commitments yet.{' '}
+              <button type="button" onClick={() => onPage('Commit')} className="underline text-[var(--cx-text)] cursor-pointer">
+                Create plan
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="cx-g cx-abs" style={{ left: 732, top: 390, width: 320, minHeight: 150, padding: '14px 18px' }}>
+          <div className="cx-k" style={{ marginBottom: 4 }}>
+            Recent executions · checks passed
+          </div>
+          {recentReports.length > 0 ? (
+            recentReports.map(({ execution, result }) => {
+              const checks = result?.checks ?? [];
+              const passed = checks.filter((c) => c.status === 'pass').length;
+              const total = checks.length || 4;
+              return (
+                <div
+                  key={execution.id}
+                  className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
+                  onClick={() => onPage('Mirror')}
+                >
+                  <span>
+                    {execution.market}
+                    <span className="cx-m" style={{ color: 'var(--cx-muted)' }}>
+                      {' '}
+                      {relativeDayLabel(execution.openedAt)}
+                    </span>
+                  </span>
+                  <span className="cx-m" style={{ color: passed >= 3 ? 'var(--cx-text)' : 'var(--cx-muted)' }}>
+                    {passed} / {total}
+                  </span>
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-5 text-xs text-[var(--cx-muted)]">
+              No executions recorded yet.{' '}
+              <button type="button" onClick={() => onPage('Trade')} className="underline text-[var(--cx-text)] cursor-pointer">
+                Open Terminal
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
-      <details className="ledger-portfolio">
-        <summary><span>Portfolio details</span><ChevronDown size={16} aria-hidden="true" /></summary>
-        <div className="ledger-portfolio-grid">
-          <section className="ledger-card min-w-0">
-            <h2>Realized balance</h2>
-            <p>{money(v.balance)} · {money(v.used)} reserved margin</p>
-              <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-                <span className="text-[var(--muted)]">Realized balance curve · Paper fills only</span>
-                <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5" role="group" aria-label="Balance history range">
-                  {[
-                    [10, '10 fills'],
-                    [30, '30 fills'],
-                    [0, 'All'],
-                  ].map(([n, label]) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={rangeCount === n}
-                      onClick={() => setRangeCount(Number(n))}
-                      className={`px-2.5 py-1 text-[11px] font-mono transition-colors cursor-pointer ${
-                        rangeCount === n
-                          ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                          : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {points.length > 1 ? (
-                <svg
-                  className="w-full h-56"
-                  viewBox="0 0 760 216"
-                  role="img"
-                  aria-label="Realized paper balance by recorded close event"
-                >
-                  {[20, 62, 104, 146, 188].map((posY, i) => (
-                    <g key={posY}>
-                      <line x1="48" x2="736" y1={posY} y2={posY} stroke="var(--border)" strokeWidth="1" />
-                      <text x="0" y={posY + 4} fontSize="10" fontFamily="JetBrains Mono" fill="var(--muted)">
-                        {(max - (range * i) / 4).toFixed(0)}
-                      </text>
-                    </g>
-                  ))}
-                  <path d={`${path} L736 192 L48 192 Z`} fill="var(--chart-area)" />
-                  <path d={path} fill="none" stroke="var(--fg)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
-                  <text x="48" y="210" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                    Start of window
-                  </text>
-                  <text x="736" y="210" textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                    Latest close
-                  </text>
-                </svg>
-              ) : (
-                <div className="min-h-36 border border-dashed border-[var(--border)] flex flex-col items-center justify-center text-center p-6">
-                  <div className="text-sm font-medium text-[var(--fg)]">No realized balance history yet</div>
-                  <p className="text-xs text-[var(--muted)] mt-1 max-w-sm">
-                    Commit a setup and close a simulated position in the Terminal to plot realized balance progression.
-                  </p>
-                </div>
-              )}
-            </section>
-            <section className="ledger-card min-w-0 flex flex-col justify-between">
-              <div>
-                <div className="pb-3 border-b border-[var(--border)]">
-                  <h2>Portfolio allocation</h2>
-                </div>
-                {allocationNodes.length ? (
-                  <div className="mt-3 space-y-2" role="group" aria-label="Margin allocation">
-                    {allocationNodes.map((node) => (
-                      <button
-                        key={node.id}
-                        type="button"
-                        aria-pressed={activeAlloc?.id === node.id}
-                        onClick={() => setSelectedAllocId(node.id)}
-                        className="ledger-diagram-row"
-                      >
-                        <span className="flex justify-between gap-2">
-                          <span className="font-medium">{node.label}</span>
-                          <span className="tabular-nums">{node.sharePct.toFixed(1)}%</span>
-                        </span>
-                        <span className="ledger-diagram-track" aria-hidden="true">
-                          <span style={{ width: `${node.sharePct}%` }} />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : <p>No margin allocation to display.</p>}
-              </div>
-
-              {activeAlloc && (
-                <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
-                    <span>{activeAlloc.label}</span>
-                    <span className="font-mono">{money(activeAlloc.value)} · {activeAlloc.sharePct.toFixed(1)}%</span>
-                  </div>
-                  <p className="text-[11px] text-[var(--muted)] mt-1">{activeAlloc.detail}</p>
-                </div>
-              )}
-            </section>
-        </div>
-      </details>
-    </div>
+      {/* Below-the-fold quick workspace actions */}
+      <div className="cx-below-fold">
+        <details className="cx-details">
+          <summary>
+            <span>Workspace details · markets, positions &amp; quick actions</span>
+            <span className="cx-k">{paper.positions.filter((p) => p.status === 'open').length} open · {w.executions.length} executions</span>
+          </summary>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2.5">
+              <button type="button" className="cx-btn" onClick={() => onPage('Commit')}>
+                <Plus size={14} /> New commitment
+              </button>
+              <button type="button" className="cx-pill cx-pill-btn" onClick={() => onPage('Trade')}>
+                Open Terminal <ArrowUpRight size={13} className="ml-1" />
+              </button>
+              <button type="button" className="cx-pill cx-pill-btn" onClick={() => onPage('Guard')}>
+                Manage Guard <ArrowRight size={13} className="ml-1" />
+              </button>
+              <button type="button" className="cx-pill cx-pill-btn" onClick={() => onPage('Journal')}>
+                Full Journal
+              </button>
+              <button type="button" className="cx-pill cx-pill-btn" onClick={() => onPage('Connections')}>
+                Import / Connections
+              </button>
+            </div>
+            <div className="cx-m text-xs text-[var(--cx-muted)]">
+              Balance {moneyFmt.format(v.balance)} · Available {moneyFmt.format(v.available ?? v.balance)} · Reserved {moneyFmt.format(v.used ?? 0)}
+            </div>
+          </div>
+        </details>
+      </div>
+    </>
   );
 }

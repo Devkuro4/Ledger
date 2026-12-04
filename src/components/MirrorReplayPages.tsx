@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Play, Pause, SkipBack, SkipForward, GitCompare } from 'lucide-react';
+import { GitCompare } from 'lucide-react';
 import type { Workspace } from '../workspace';
-import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
 import { matchPlans } from '../engine';
 import { summary, reports } from '../workspace';
@@ -15,11 +14,16 @@ import {
   decodeReviewSettings,
   editMatch,
 } from '../review-model';
-import { replayEvents, planLevels } from '../visual-model';
+import { replayEvents } from '../visual-model';
 import { ReplayChart } from './ReplayChart';
 
-const fmt = (n: number | null | undefined, dp = 4) =>
-  n === null || n === undefined || !Number.isFinite(n) ? 'Unknown' : String(Number(n.toFixed(dp)));
+const fmt = (n: number | null | undefined, dp = 2) =>
+  n === null || n === undefined || !Number.isFinite(n)
+    ? '—'
+    : n.toLocaleString('en-US', { minimumFractionDigits: n < 1000 ? dp : 0, maximumFractionDigits: dp });
+
+const RING_COLORS = ['#ffffff', '#d4d4d8', '#a1a1aa', '#71717a'] as const;
+const RING_OFFSETS = [0, -235.6, -471.2, -706.9] as const;
 
 export function MirrorPage({
   w,
@@ -33,10 +37,8 @@ export function MirrorPage({
   onGoConnections: () => void;
 }) {
   const intel = intelligence(w);
-  const stats = summary(w);
   const pat = behavior(w);
   const allReports = reports(w);
-
   const currentTol = (w.reviewSettings ?? defaultReviewSettings()).tolerancePct;
   const [tol, setTol] = useState(currentTol);
   const [tolMsg, setTolMsg] = useState('');
@@ -49,231 +51,297 @@ export function MirrorPage({
     setTol(currentTol);
   }, [currentTol]);
 
-  // Compute prior-window comparison strictly from recorded reports when >= 4 eligible trades exist
+  const filteredJournal = useMemo(
+    () => allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter).slice().reverse(),
+    [allReports, sourceFilter]
+  );
+
+  const activeRecord = filteredJournal.find((r) => r.execution.id === activeId) ?? filteredJournal[0] ?? null;
+  const execution = activeRecord?.execution;
+  const matchedPlan =
+    activeRecord?.match.status === 'matched'
+      ? w.plans.find((p) => p.id === activeRecord.match.candidates[0])
+      : undefined;
+
+  const checks = activeRecord?.result?.checks ?? [];
+  const checkByName = (name: string) => checks.find((c) => c.name === name);
+  const passed = checks.filter((c) => c.status === 'pass').length;
+  const totalChecks = checks.length || 4;
+  const stats = summary(w);
+  const displayScore =
+    activeRecord?.result?.score != null ? Math.round(activeRecord.result.score) : stats.score ?? 0;
+
+  const statusText = useMemo(() => {
+    if (!activeRecord?.result) return 'Awaiting evidence';
+    if (activeRecord.result.coverage < 1) return `Provisional · ${passed} of ${totalChecks}`;
+    return `Verified · ${passed} of ${totalChecks}`;
+  }, [activeRecord, passed, totalChecks]);
+
+  const entryDeltaPct =
+    execution && matchedPlan && matchedPlan.entry
+      ? ((execution.entry - matchedPlan.entry) / matchedPlan.entry) * 100
+      : null;
+
+  const checkCards = [
+    {
+      name: 'Entry',
+      color: '#ffffff',
+      value: execution ? fmt(execution.entry) : '—',
+      sub:
+        matchedPlan && entryDeltaPct != null
+          ? `Plan ${fmt(matchedPlan.entry)} · ${entryDeltaPct >= 0 ? '+' : '−'}${Math.abs(entryDeltaPct).toFixed(2)}%`
+          : checkByName('Entry')?.status === 'pass'
+            ? 'Within planned entry zone'
+            : 'Plan entry reference',
+      passed: checkByName('Entry')?.status === 'pass',
+      pos: { left: 48, top: 254 },
+    },
+    {
+      name: 'Size',
+      color: '#d4d4d8',
+      value: execution ? fmt(execution.size, 2) : '—',
+      sub: matchedPlan
+        ? `Plan ${fmt(matchedPlan.size, 2)} · ${execution && Math.abs(execution.size - matchedPlan.size) < 0.001 ? 'exact' : checkByName('Size')?.status ?? 'checked'}`
+        : 'Plan position size',
+      passed: checkByName('Size')?.status === 'pass',
+      pos: { left: 48, top: 384 },
+    },
+    {
+      name: 'Leverage',
+      color: '#a1a1aa',
+      value: execution?.leverage != null ? `${execution.leverage}×` : '—',
+      sub: matchedPlan
+        ? `Plan ${matchedPlan.leverage}× · ${checkByName('Leverage')?.status === 'pass' ? 'on plan' : checkByName('Leverage')?.status ?? 'checked'}`
+        : 'Plan leverage cap',
+      passed: checkByName('Leverage')?.status === 'pass',
+      pos: { left: 792, top: 84 },
+    },
+    {
+      name: 'Exit',
+      color: '#71717a',
+      value: execution?.exit != null ? fmt(execution.exit) : '—',
+      sub: (() => {
+        const c = checkByName('Exit');
+        if (!execution) return 'No exit recorded';
+        if (execution.exitEvidence === 'unknown' || c?.status === 'unknown') {
+          return matchedPlan
+            ? `Manual close. Plan stop ${fmt(matchedPlan.stop)}. Unverified`
+            : 'Manual close. Unverified';
+        }
+        return matchedPlan
+          ? `Plan ${execution.exitEvidence === 'target' ? 'target' : 'stop'} ${fmt(execution.exitEvidence === 'target' ? matchedPlan.target : matchedPlan.stop)} · ${c?.status ?? 'verified'}`
+          : 'Verified exit';
+      })(),
+      passed: checkByName('Exit')?.status === 'pass',
+      pos: { left: 792, top: 214 },
+    },
+  ];
+
+  // Prior-window comparison
   const prevScores = useMemo(() => {
     const half = Math.floor(allReports.length / 2);
     if (half < 2) return null;
     const prevRows = allReports.slice(0, half).filter((r) => r.result);
     const avg = (name: string) => {
-      const checks = prevRows
+      const chks = prevRows
         .map((r) => r.result?.checks.find((c) => c.name === name))
         .filter((c) => c && c.status !== 'unknown');
-      if (!checks.length) return null;
-      return Math.round((checks.filter((c) => c?.status === 'pass').length / checks.length) * 100);
+      if (!chks.length) return null;
+      return Math.round((chks.filter((c) => c?.status === 'pass').length / chks.length) * 100);
     };
-    return {
-      Entry: avg('Entry'),
-      Size: avg('Size'),
-      Leverage: avg('Leverage'),
-      Exit: avg('Exit'),
-    };
+    return { Entry: avg('Entry'), Size: avg('Size'), Leverage: avg('Leverage'), Exit: avg('Exit') };
   }, [allReports]);
 
-  const axes = useMemo(() => {
-    const completeRows = allReports.filter((r) => r.result?.coverage === 1);
-    const adherenceScore =
-      completeRows.length > 0
-        ? Math.round(
-            (completeRows.filter((r) => r.result?.verdict === 'adherent').length / completeRows.length) * 100
-          )
-        : null;
-    const consistencyScore =
-      allReports.length > 0
-        ? Math.round((completeRows.length / allReports.length) * 100)
-        : null;
-
-    return [
-      ...intel.dimensions.map((d) => ({
-        key: d.name,
-        label: d.name === 'Entry' ? 'Entry Discipline' : d.name === 'Size' ? 'Position Sizing' : d.name === 'Leverage' ? 'Leverage Discipline' : 'Exit Discipline',
-        score: d.score,
-        previousScore: prevScores ? prevScores[d.name as keyof typeof prevScores] ?? null : null,
-        count: d.count,
-      })),
-      {
-        key: 'Adherence',
-        label: 'Plan Adherence',
-        score: adherenceScore,
-        previousScore: null,
-        count: completeRows.length,
-      },
-      {
-        key: 'Consistency',
-        label: 'Evidence Coverage',
-        score: consistencyScore,
-        previousScore: null,
-        count: allReports.length,
-      },
-    ];
-  }, [intel.dimensions, allReports, prevScores]);
-
-  const evidenceForAxis = useMemo(() => {
-    return allReports.filter((r) => {
-      if (selectedAxis === 'Adherence' || selectedAxis === 'Consistency') return true;
-      return r.result?.checks.some((c) => c.name === selectedAxis && c.status !== 'unknown');
-    });
-  }, [allReports, selectedAxis]);
-
-  const filteredJournal = allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter);
-  const activeRecord = filteredJournal.find((r) => r.execution.id === activeId) ?? filteredJournal[0] ?? null;
+  const evidenceForAxis = useMemo(
+    () =>
+      allReports.filter((r) =>
+        r.result?.checks.some((c) => c.name === selectedAxis && c.status !== 'unknown')
+      ),
+    [allReports, selectedAxis]
+  );
 
   return (
-    <div className="ledger-detail-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Mirror</h1>
-          <p>See which trades followed your plans.</p>
+    <>
+      <div className="cx-stage">
+        {/* Top-Left Title (left:48, top:26 relative to 66px topbar) */}
+        <div className="cx-abs" style={{ left: 48, top: 26 }}>
+          <div className="cx-k">Mirror · You vs. You</div>
+          <div
+            style={{
+              fontSize: 34,
+              fontWeight: 700,
+              letterSpacing: '-0.02em',
+              marginTop: 6,
+              width: 300,
+              lineHeight: 1.1,
+            }}
+          >
+            {checks.length ? `You followed ${passed} of ${totalChecks} commitments` : 'Your commitment review'}
+          </div>
         </div>
-      </header>
 
-      <dl className="ledger-stat-rack" aria-label="Discipline overview">
-        {[
-          ['Discipline Score', stats.score === null ? '—' : `${stats.score} / 100`],
-          ['Adherent Trades', String(stats.adherent)],
-          ['Complete Evidence', `${Math.round(stats.coverage * 100)}%`],
-          ['Discipline Gap', intel.gapCount ? `$${intel.gap.toFixed(2)}` : '—'],
-        ].map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-        ))}
-      </dl>
-
-      <div className="ledger-detail-split ledger-mirror-split ledger-activity-surface">
-        <section className="ledger-detail-panel space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Discipline by dimension</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                Select a score to see the records behind it.
-              </p>
-            </div>
-            <button
-              type="button"
-              disabled={!prevScores}
-              onClick={() => setShowCompare((c) => !c)}
-              aria-pressed={showCompare}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] border cursor-pointer disabled:opacity-40 ${
-                showCompare ? 'border-[var(--fg)] bg-[var(--bg-muted)]' : 'border-[var(--border)] text-[var(--muted)]'
-              }`}
-              title={prevScores ? 'Show the earlier execution window' : 'Requires at least 4 reviewed executions to compare'}
-            >
-              <GitCompare className="w-3.5 h-3.5" />
-              Compare prior
-            </button>
-          </div>
-
-          <div className="space-y-2" role="group" aria-label="Discipline scores">
-            {axes.map((axis) => (
-              <button
-                key={axis.key}
-                type="button"
-                aria-pressed={selectedAxis === axis.key}
-                onClick={() => setSelectedAxis(axis.key)}
-                className="ledger-diagram-row"
-              >
-                <span className="flex flex-wrap justify-between gap-x-3">
-                  <span className="font-medium">{axis.label}</span>
-                  <span className="tabular-nums">{axis.score === null ? 'No score' : `${axis.score}%`}</span>
-                </span>
-                {axis.score !== null && (
-                  <span className="ledger-diagram-track" aria-hidden="true">
-                    <span style={{ width: `${axis.score}%` }} />
-                  </span>
-                )}
-                {showCompare && axis.previousScore !== null && (
-                  <>
-                    <span className="block text-[11px] text-[var(--muted)]">Earlier {axis.previousScore}%</span>
-                    <span className="ledger-diagram-track ledger-diagram-earlier" aria-hidden="true">
-                      <span style={{ width: `${axis.previousScore}%` }} />
-                    </span>
-                  </>
-                )}
-                <span className="block text-[11px] text-[var(--muted)]">{axis.count} observations</span>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="ledger-detail-panel space-y-5">
-          <div>
-            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-              <div>
-                <h2 className="text-sm font-semibold">
-                  Evidence for {axes.find((a) => a.key === selectedAxis)?.label ?? selectedAxis}
-                </h2>
-                <p className="text-[11px] text-[var(--muted)]">
-                  Most recent records for this dimension
-                </p>
-              </div>
-              <span className="font-mono text-xs" aria-live="polite">{evidenceForAxis.length} records</span>
-            </div>
-
-            {evidenceForAxis.length ? (
-              <div key={selectedAxis} className="divide-y divide-[var(--border)] mt-2 max-h-72 overflow-y-auto ledger-reveal">
-                {evidenceForAxis.slice(-8).reverse().map(({ execution: e, result: r }) => {
-                  const chk = r?.checks.find((c) => c.name === selectedAxis);
-                  return (
-                    <div key={e.id} className="py-2.5 flex items-center justify-between text-xs">
-                      <div>
-                        <div className="font-semibold">
-                          {e.market} · <span className="uppercase">{e.side}</span>
-                        </div>
-                        <div className="font-mono text-[11px] text-[var(--muted)]">
-                          {e.source} · {new Date(e.openedAt).toLocaleDateString()}
-                        </div>
-                      </div>
-                      <span
-                        className={`font-mono font-semibold uppercase ${
-                          chk?.status === 'fail' || r?.verdict === 'deviation'
-                            ? 'text-[var(--fin-down)]'
-                            : chk?.status === 'pass' || r?.verdict === 'adherent'
-                              ? 'text-[var(--fin-up)]'
-                              : 'text-[var(--muted)]'
-                        }`}
-                      >
-                        {chk?.status ?? r?.verdict ?? 'unknown'}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-[var(--muted)] py-5">
-                No matched execution evidence recorded for this dimension yet.
-              </p>
+        {/* Center Segmented Ring SVG (left:360, top:74, 380x380) */}
+        <svg
+          className="cx-abs"
+          style={{ left: 360, top: 74, width: 380, height: 380, maxWidth: '100%' }}
+          viewBox="0 0 380 380"
+          role="img"
+          aria-label={`Four checks, ${passed} passed`}
+        >
+          <defs>
+            <filter id="mr-b" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="9" />
+            </filter>
+          </defs>
+          <circle cx="190" cy="190" r="150" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="16" />
+          <g filter="url(#mr-b)" opacity=".8">
+            {checkCards.map((card, i) =>
+              card.passed ? (
+                <circle
+                  key={`glow-${card.name}`}
+                  cx="190"
+                  cy="190"
+                  r="150"
+                  fill="none"
+                  stroke={RING_COLORS[i]}
+                  strokeWidth="16"
+                  strokeLinecap="round"
+                  strokeDasharray="200 842.5"
+                  strokeDashoffset={RING_OFFSETS[i]}
+                  transform="rotate(-90 190 190)"
+                />
+              ) : null
             )}
-          </div>
+          </g>
+          {checkCards.map((card, i) => (
+            <circle
+              key={card.name}
+              cx="190"
+              cy="190"
+              r="150"
+              fill="none"
+              stroke={RING_COLORS[i]}
+              strokeWidth="16"
+              strokeLinecap="round"
+              strokeDasharray={`${card.passed ? 200 : 90} 842.5`}
+              strokeDashoffset={RING_OFFSETS[i]}
+              transform="rotate(-90 190 190)"
+              style={{ cursor: 'pointer', opacity: selectedAxis === card.name ? 1 : 0.88 }}
+              onClick={() => setSelectedAxis(card.name)}
+            />
+          ))}
+        </svg>
 
-          <details className="ledger-more text-xs">
-            <summary>Behavior patterns</summary>
-            <p className="text-[11px] text-[var(--muted)]">
-              Describes recorded executions only—not psychological diagnoses or inferred motives.
-            </p>
-            <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
-              <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 flex justify-between">
-                <span className="font-sans text-[var(--muted)]">Unmatched</span>
-                <span>{pat.unmatched}</span>
-              </div>
-              <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 flex justify-between">
-                <span className="font-sans text-[var(--muted)]">Ambiguous</span>
-                <span>{pat.ambiguous}</span>
-              </div>
-              <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 flex justify-between">
-                <span className="font-sans text-[var(--muted)]">Leverage Over Plan</span>
-                <span>{pat.leverage}</span>
-              </div>
-              <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 flex justify-between">
-                <span className="font-sans text-[var(--muted)]">Re-entry &lt;15m</span>
-                <span>
-                  {pat.rapid} / {pat.lossOpportunities}
-                </span>
+        {/* Center Score Overlay (left:360, top:194, width:380) */}
+        <div className="cx-abs" style={{ left: 360, top: 194, width: 380, textAlign: 'center', pointerEvents: 'none' }}>
+          <div className="cx-t" style={{ fontSize: 92, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}>
+            {activeRecord ? displayScore : '—'}
+          </div>
+          <div className="cx-k">{statusText}</div>
+        </div>
+
+        {/* 4 Floating Check Cards */}
+        {checkCards.map((card) => (
+          <button
+            key={card.name}
+            type="button"
+            onClick={() => setSelectedAxis(card.name)}
+            className="cx-g cx-abs text-left cursor-pointer transition-transform hover:scale-[1.01]"
+            style={{
+              left: card.pos.left,
+              top: card.pos.top,
+              width: 260,
+              padding: '16px 18px',
+              borderColor: selectedAxis === card.name ? 'rgba(255,255,255,0.34)' : undefined,
+            }}
+          >
+            <div className="cx-k" style={{ color: card.color }}>
+              {card.name}
+            </div>
+            <div className="cx-m" style={{ fontSize: 20, margin: '6px 0 4px', color: 'var(--cx-text)' }}>
+              {card.value}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--cx-muted)', lineHeight: 1.4 }}>{card.sub}</div>
+          </button>
+        ))}
+      </div>
+
+      {/* Below-the-fold Mirror Evidence, Tolerance & Execution Journal */}
+      <div className="cx-below-fold">
+        <section className="cx-g space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="cx-k">Evidence for {selectedAxis}</div>
+              <div className="text-xs text-[var(--cx-muted)] mt-0.5">
+                {evidenceForAxis.length} records evaluated · Entry tolerance {tol}%
               </div>
             </div>
-          </details>
+            <div className="flex flex-wrap items-center gap-2">
+              {prevScores && (
+                <button
+                  type="button"
+                  onClick={() => setShowCompare((v) => !v)}
+                  aria-pressed={showCompare}
+                  className={`cx-pill cx-pill-btn inline-flex items-center gap-1.5 ${showCompare ? 'on' : ''}`}
+                >
+                  <GitCompare size={13} /> Compare earlier
+                </button>
+              )}
+              <select
+                aria-label="Filter execution source"
+                value={sourceFilter}
+                onChange={(e) => {
+                  setSourceFilter(e.target.value);
+                  setActiveId('');
+                }}
+                className="cx-select !w-auto text-xs"
+              >
+                <option value="all">All sources</option>
+                <option value="simulation">Paper simulation</option>
+                <option value="solana">Solana</option>
+                <option value="metatrader">MetaTrader</option>
+              </select>
+            </div>
+          </div>
 
-          {/* Entry Tolerance Control */}
-          <div className="border-t border-[var(--border)] pt-4 flex flex-wrap items-end justify-between gap-3 text-xs">
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Entry Price Tolerance (%)</span>
+          {showCompare && prevScores && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              {intel.dimensions.map((d) => (
+                <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">{d.name}</div>
+                  <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
+                  <div className="text-[11px] text-[var(--cx-muted)]">
+                    Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
+              <span>{pat.unmatched}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
+              <span>{pat.ambiguous}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
+              <span>{pat.leverage}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
+              <span>
+                {pat.rapid} / {pat.lossOpportunities}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--cx-line)] text-xs">
+            <div className="flex items-center gap-2">
+              <span className="text-[var(--cx-muted)]">Entry tolerance (%)</span>
               <input
                 type="number"
                 min="0"
@@ -281,45 +349,44 @@ export function MirrorPage({
                 step="0.05"
                 value={tol}
                 onChange={(e) => setTol(Number(e.target.value))}
-                className="block w-32 border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 font-mono"
+                className="cx-input cx-m !w-24 !py-1"
               />
-            </label>
-            <button
-              type="button"
-              onClick={async () => {
-                setTolMsg('');
-                try {
-                  decodeReviewSettings({ tolerancePct: tol });
-                  await onSaveTolerance(tol, currentTol);
-                  setTolMsg('Tolerance saved.');
-                } catch (err) {
-                  setTolMsg(err instanceof Error ? err.message : String(err));
-                }
-              }}
-              className="px-4 py-2 border border-[var(--border-strong)] hover:border-[var(--fg)] cursor-pointer"
-            >
-              Update tolerance
-            </button>
-            {tolMsg && <span className="font-mono text-[11px] text-[var(--muted)]">{tolMsg}</span>}
+              <button
+                type="button"
+                onClick={async () => {
+                  setTolMsg('');
+                  try {
+                    decodeReviewSettings({ tolerancePct: tol });
+                    await onSaveTolerance(tol, currentTol);
+                    setTolMsg('Saved.');
+                  } catch (err) {
+                    setTolMsg(err instanceof Error ? err.message : String(err));
+                  }
+                }}
+                className="cx-pill cx-pill-btn"
+              >
+                Update
+              </button>
+              {tolMsg && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{tolMsg}</span>}
+            </div>
           </div>
         </section>
-      </div>
 
-      {/* Execution Journal & Audited Plan Match Correction */}
-      <ExecutionJournalPanel
-        w={w}
-        rows={filteredJournal}
-        activeRecord={activeRecord}
-        sourceFilter={sourceFilter}
-        onSourceFilter={(s) => {
-          setSourceFilter(s);
-          setActiveId('');
-        }}
-        onSelectId={setActiveId}
-        onEditMatch={onEditMatch}
-        onGoConnections={onGoConnections}
-      />
-    </div>
+        <ExecutionJournalPanel
+          w={w}
+          rows={filteredJournal}
+          activeRecord={activeRecord}
+          sourceFilter={sourceFilter}
+          onSourceFilter={(s) => {
+            setSourceFilter(s);
+            setActiveId('');
+          }}
+          onSelectId={setActiveId}
+          onEditMatch={onEditMatch}
+          onGoConnections={onGoConnections}
+        />
+      </div>
+    </>
   );
 }
 
@@ -339,311 +406,323 @@ export function ReplayPage({
   const allReports = reports(w);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [activeId, setActiveId] = useState(initialExecution ?? '');
-  const [cursor, setCursor] = useState(0);
+  const [cursor, setCursor] = useState(3);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);
 
-  const filtered = allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter);
+  const filtered = useMemo(
+    () => allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter).slice().reverse(),
+    [allReports, sourceFilter]
+  );
   const active = filtered.find((r) => r.execution.id === activeId) ?? filtered[0] ?? null;
-
   const execution = active?.execution;
   const matchedPlan =
     active?.match.status === 'matched' ? w.plans.find((x) => x.id === active.match.candidates[0]) : undefined;
+
   const events = useMemo(
     () => (execution ? replayEvents(execution, matchedPlan, paper) : []),
     [execution, matchedPlan, paper]
   );
 
-  const entryIndex = Math.max(0, events.findIndex((event) => event.label.endsWith('entry')));
+  // Build 5-step storyboard matching sample (step 4 of 5 = exit landed)
+  const totalSteps = Math.max(5, events.length);
+  const clampedCursor = Math.min(cursor, totalSteps - 1);
 
   useEffect(() => {
-    setCursor(entryIndex);
+    setCursor(Math.min(3, totalSteps - 1));
     setPlaying(false);
-  }, [execution?.id, entryIndex]);
+  }, [execution?.id, totalSteps]);
 
   useEffect(() => {
     if (!playing) return;
-    if (cursor >= events.length - 1) {
+    if (clampedCursor >= totalSteps - 1) {
       setPlaying(false);
       return;
     }
-    const id = window.setTimeout(() => setCursor((c) => c + 1), speedMs);
+    const id = window.setTimeout(() => setCursor((c) => Math.min(totalSteps - 1, c + 1)), speedMs);
     return () => window.clearTimeout(id);
-  }, [playing, cursor, events.length, speedMs]);
+  }, [playing, clampedCursor, totalSteps, speedMs]);
 
-  if (!active || !execution) {
-    return (
-      <div className="ledger-detail-page space-y-6">
-        <header className="ledger-overview-heading"><h1>Replay</h1></header>
-        <section className="ledger-detail-panel min-h-56 grid content-center justify-items-center gap-3 text-center">
-          <h2 className="text-base font-semibold">No executions available to replay</h2>
-          <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
-            Complete a simulated trade in the Terminal or import a closed execution in Connections to reconstruct it here.
-          </p>
-          <button
-            type="button"
-            onClick={onGoConnections}
-            className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
-          >
-            Open Connections
-          </button>
-        </section>
-      </div>
-    );
-  }
+  const targetPrice = matchedPlan?.target ?? (execution ? execution.entry * 1.06 : 159);
+  const entryPrice = matchedPlan?.entry ?? execution?.entry ?? 150;
+  const stopPrice = matchedPlan?.stop ?? (execution ? execution.entry * 0.98 : 147);
+  const exitPrice = execution?.exit ?? stopPrice;
 
-  const d = replayDetails(matchedPlan, execution);
-  const risk = riskCheck(execution, matchedPlan);
-  const gap = matchedPlan ? disciplineGap(matchedPlan, execution) : null;
-  const levels = matchedPlan ? planLevels(matchedPlan) : null;
-  const currentEvent = events[Math.min(cursor, Math.max(0, events.length - 1))];
+  // Map step index (0..4) to scrub X across the 1100px SVG
+  const stepXs = [40, 320, 590, 850, 1060];
+  const scrubX = stepXs[Math.min(clampedCursor, stepXs.length - 1)] ?? 850;
+  const timelineXs = [40, 230, 420, 600, 790];
+  const lineEndX = timelineXs[Math.min(clampedCursor, timelineXs.length - 1)] ?? 600;
+
+  // Dynamic polyline shaped around entry -> peak -> exit/stop
+  const exitY = useMemo(() => {
+    const span = Math.max(Math.abs(targetPrice - stopPrice), 0.0001);
+    const ratio = (targetPrice - exitPrice) / span;
+    return Math.max(60, Math.min(350, Math.round(60 + ratio * 270)));
+  }, [targetPrice, stopPrice, exitPrice]);
+
+  const polylinePoints = `40,260 130,240 220,255 320,210 410,185 500,150 590,165 680,205 770,260 850,${exitY} 930,${Math.min(360, exitY + 15)} 1060,${Math.min(365, exitY + 20)}`;
+
+  const entryDeltaPct =
+    execution && matchedPlan && matchedPlan.entry
+      ? ((execution.entry - matchedPlan.entry) / matchedPlan.entry) * 100
+      : 0.08;
+
+  const exitDistancePct =
+    execution?.exit != null && stopPrice
+      ? Math.abs(((execution.exit - stopPrice) / stopPrice) * 100)
+      : 0.3;
+
+  const headline = useMemo(() => {
+    if (!execution) return { lead: 'Execution', accent: 'replay' };
+    if (clampedCursor === 0) return { lead: 'Plan committed', accent: `${execution.market}` };
+    if (clampedCursor === 1) return { lead: 'Entry filled', accent: 'on plan' };
+    if (clampedCursor === 2) return { lead: 'Position held', accent: 'within rules' };
+    if (clampedCursor === 3) {
+      if (execution.exitEvidence === 'target') return { lead: 'Exit landed', accent: 'on your target' };
+      if (execution.exitEvidence === 'stop') return { lead: 'Exit landed', accent: 'on your stop' };
+      return { lead: 'Position closed', accent: execution.exit != null ? `at ${fmt(execution.exit)}` : 'recorded' };
+    }
+    const r = active?.result;
+    return {
+      lead: 'Review complete ·',
+      accent: r ? `${r.score ?? '—'}/100` : 'audited',
+    };
+  }, [execution, clampedCursor, active?.result]);
+
+  const d = execution ? replayDetails(matchedPlan, execution) : null;
+  const risk = execution ? riskCheck(execution, matchedPlan) : null;
+  const gap = execution && matchedPlan ? disciplineGap(matchedPlan, execution) : null;
 
   return (
-    <div className="ledger-detail-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Replay</h1>
-          <p>Step through a recorded execution.</p>
+    <>
+      <div className="cx-stage">
+        {/* Top-Left Title (left:48, top:26 relative to 66px topbar) */}
+        <div className="cx-abs" style={{ left: 48, top: 26 }}>
+          <div className="cx-k">
+            Replay · step {clampedCursor + 1} of {totalSteps}
+          </div>
+          <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 6 }}>
+            {headline.lead} <span className="cx-t">{headline.accent}</span>
+          </div>
         </div>
-      </header>
 
-      <section className="ledger-detail-panel flex flex-wrap items-center justify-between gap-4">
-        <div className="ledger-replay-filters">
-          <select
-            aria-label="Execution source"
-            value={sourceFilter}
-            onChange={(e) => {
-              setSourceFilter(e.target.value);
-              setActiveId('');
+        {/* Full-Width Price + Plan Reference Chart (left:0, top:84, 1100x380) */}
+        <svg
+          className="cx-abs w-full"
+          style={{ left: 0, top: 84, height: 380 }}
+          viewBox="0 0 1100 380"
+          role="img"
+          aria-label="Price with plan lines and execution markers"
+        >
+          <defs>
+            <linearGradient id="rp-s" x1="0" x2="1">
+              <stop offset="0" stopColor="#71717a" />
+              <stop offset="1" stopColor="#ffffff" />
+            </linearGradient>
+            <linearGradient id="rp-f" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#fff" stopOpacity=".22" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <filter id="rp-b" x="-5%" y="-30%" width="110%" height="160%">
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+          </defs>
+          <g strokeWidth="1.2" strokeDasharray="6 5">
+            <line x1="0" y1="60" x2="1100" y2="60" stroke="#e4e4e7" opacity=".7" />
+            <line x1="0" y1="210" x2="1100" y2="210" stroke="#a1a1aa" />
+            <line x1="0" y1="330" x2="1100" y2="330" stroke="#71717a" />
+          </g>
+          <g fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#a1a1aa">
+            <text x="48" y="52">PLAN TARGET {fmt(targetPrice)}</text>
+            <text x="48" y="202">PLAN ENTRY {fmt(entryPrice)}</text>
+            <text x="48" y="322">PLAN STOP {fmt(stopPrice)}</text>
+          </g>
+          <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="7" opacity=".45" filter="url(#rp-b)" />
+          <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="2.5" />
+          {scrubX < 1100 && <rect x={scrubX} y="0" width={1100 - scrubX} height="380" fill="var(--cx-shroud, #050505)" opacity=".72" />}
+          <line x1={scrubX} y1="0" x2={scrubX} y2="380" stroke="#fff" strokeWidth="1.5" />
+          {scrubX >= 320 && <path d="M320 196l11 18h-22z" fill="#fff" />}
+          {scrubX >= 850 && <circle cx="850" cy={exitY} r="9" fill="#050505" stroke="#fff" strokeWidth="2.5" />}
+        </svg>
+
+        {/* Floating Entry & Exit Callouts */}
+        <div className="cx-g cx-abs" style={{ left: 300, top: 342, width: 190, padding: '10px 14px' }}>
+          <div className="cx-k">Entry</div>
+          <div className="cx-m" style={{ fontSize: 16 }}>
+            {fmt(execution?.entry ?? 150.12)} · {entryDeltaPct >= 0 ? '+' : '−'}
+            {Math.abs(entryDeltaPct).toFixed(2)}%
+          </div>
+        </div>
+
+        <div className="cx-g cx-abs" style={{ left: 600, top: 404, width: 230, padding: '10px 14px' }}>
+          <div className="cx-k">Exit</div>
+          <div className="cx-m" style={{ fontSize: 16 }}>
+            {execution?.exit != null ? fmt(execution.exit) : '—'} ·{' '}
+            {execution?.exitEvidence === 'unknown' ? 'manual' : `within ${Math.max(0.1, exitDistancePct).toFixed(1)}%`}
+          </div>
+        </div>
+
+        {/* Bottom Scrub Bar (left:48, top:482, width:1004, height:58) */}
+        <div
+          className="cx-g cx-abs"
+          style={{
+            left: 48,
+            top: 482,
+            width: 1004,
+            height: 58,
+            padding: '0 18px',
+            borderRadius: 99,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 18,
+          }}
+        >
+          <button
+            type="button"
+            className="cx-btn"
+            aria-label={playing ? 'Pause replay' : 'Play replay'}
+            onClick={() => {
+              if (clampedCursor >= totalSteps - 1) setCursor(0);
+              setPlaying((p) => !p);
             }}
-            className="border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5"
           >
-            <option value="all">All sources</option>
-            <option value="simulation">Paper simulation</option>
-            <option value="solana">Solana</option>
-            <option value="metatrader">MetaTrader</option>
-          </select>
-
-          <select
-            aria-label="Execution"
-            value={execution.id}
-            onChange={(e) => setActiveId(e.target.value)}
-            className="max-w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 font-mono"
-          >
-            {filtered.map(({ execution: e, match: m }) => (
-              <option key={e.id} value={e.id}>
-                {e.market} · {e.side.toUpperCase()} · {new Date(e.openedAt).toLocaleString()} ({m.status})
-              </option>
-            ))}
-          </select>
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <svg width="100%" height="24" viewBox="0 0 800 24" className="cursor-pointer" aria-label="Replay timeline">
+            <line x1="0" y1="12" x2="800" y2="12" stroke="rgba(255,255,255,.2)" strokeWidth="2" />
+            <line x1="0" y1="12" x2={lineEndX} y2="12" stroke="#fff" strokeWidth="2" />
+            {timelineXs.map((cx, i) => {
+              const activeNode = i === clampedCursor;
+              const done = i <= clampedCursor;
+              return (
+                <circle
+                  key={cx}
+                  cx={cx}
+                  cy="12"
+                  r={activeNode ? 8 : 5}
+                  fill={done ? '#fff' : '#52525b'}
+                  onClick={() => {
+                    setPlaying(false);
+                    setCursor(i);
+                  }}
+                />
+              );
+            })}
+          </svg>
         </div>
+      </div>
 
-      </section>
-
-      <div className="ledger-detail-split ledger-replay-split ledger-activity-surface">
-        <section className="ledger-detail-panel space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Execution timeline</h2>
-              <p className="text-[11px] text-[var(--muted)]">
-                {execution.source === 'simulation'
-                  ? 'Recorded paper simulation events'
-                  : 'User-reported external execution (numerical sequence only)'}
-              </p>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-mono">
-              {[
-                [1400, '0.5x'],
-                [850, '1x'],
-                [420, '2x'],
-              ].map(([ms, label]) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => setSpeedMs(Number(ms))}
-                  aria-pressed={speedMs === ms}
-                  className={`px-2 py-1 border cursor-pointer ${
-                    speedMs === ms ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold' : 'border-[var(--border)] text-[var(--muted)]'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={cursor === 0}
-              onClick={() => {
-                setPlaying(false);
-                setCursor((c) => Math.max(0, c - 1));
-              }}
-              className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
-              aria-label="Previous event"
-            >
-              <SkipBack className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              disabled={events.length < 2}
-              onClick={() => {
-                if (cursor >= events.length - 1) setCursor(entryIndex);
-                setPlaying((p) => !p);
-              }}
-              className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
-            >
-              {playing ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {playing ? 'Pause' : 'Play'}
-            </button>
-            <button
-              type="button"
-              disabled={cursor >= events.length - 1}
-              onClick={() => {
-                setPlaying(false);
-                setCursor((c) => Math.min(events.length - 1, c + 1));
-              }}
-              className="p-2 border border-[var(--border)] disabled:opacity-30 cursor-pointer"
-              aria-label="Next event"
-            >
-              <SkipForward className="w-4 h-4" />
-            </button>
-            <input
-              type="range"
-              min={0}
-              max={Math.max(0, events.length - 1)}
-              value={cursor}
+      {/* Below-the-fold Execution Selector, Historical Candles & Gap Audit */}
+      <div className="cx-below-fold">
+        <section className="cx-g flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <select
+              aria-label="Execution source"
+              value={sourceFilter}
               onChange={(e) => {
-                setPlaying(false);
-                setCursor(Number(e.target.value));
+                setSourceFilter(e.target.value);
+                setActiveId('');
               }}
-              aria-label="Scrub execution event"
-              aria-valuetext={currentEvent?.label}
-              className="flex-1 min-w-[95px] accent-[var(--fg)]"
-            />
+              className="cx-select !w-auto"
+            >
+              <option value="all">All sources</option>
+              <option value="simulation">Paper simulation</option>
+              <option value="solana">Solana</option>
+              <option value="metatrader">MetaTrader</option>
+            </select>
+            {execution && (
+              <select
+                aria-label="Execution"
+                value={execution.id}
+                onChange={(e) => setActiveId(e.target.value)}
+                className="cx-select cx-m !w-auto max-w-full"
+              >
+                {filtered.map(({ execution: e, match: m }) => (
+                  <option key={e.id} value={e.id}>
+                    {e.market} · {e.side.toUpperCase()} · {new Date(e.openedAt).toLocaleDateString()} ({m.status})
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-
-          {events.length > 1 && (
-            <ol className="flex flex-wrap gap-2" aria-label="Execution timeline">
-              {events.map((event, index) => (
-                <li key={`${event.at}-${index}`}>
-                  <button
-                    type="button"
-                    aria-current={cursor === index ? 'step' : undefined}
-                    onClick={() => {
-                      setPlaying(false);
-                      setCursor(index);
-                    }}
-                    className={`ledger-button ${cursor === index ? 'ledger-button-primary' : ''}`}
-                  >
-                    {index + 1}. {event.label}
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          {currentEvent && (
-            <div key={cursor} className="ledger-selection-strip ledger-reveal">
-              <div>
-                <strong className="font-sans text-sm">{currentEvent.label}</strong>
-                <span className="ml-3 text-[var(--muted)]">{new Date(currentEvent.at).toLocaleString()}</span>
-              </div>
-              <div>
-                {currentEvent.price !== undefined && <span>Price {fmt(currentEvent.price)}</span>}
-                {currentEvent.size !== undefined && <span className="ml-3">Size {fmt(currentEvent.size)}</span>}
-              </div>
-            </div>
-          )}
-
+          <div className="flex items-center gap-1.5 text-xs cx-m">
+            {[
+              [1400, '0.5x'],
+              [850, '1x'],
+              [420, '2x'],
+            ].map(([ms, label]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setSpeedMs(Number(ms))}
+                aria-pressed={speedMs === ms}
+                className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${speedMs === ms ? 'on' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </section>
 
-        <ReplayChart
-          key={JSON.stringify([execution.id, execution.source, execution.market, execution.openedAt, execution.closedAt])}
-          execution={execution}
-          plan={matchedPlan}
-          events={events}
-          cursor={cursor}
-          onSelect={(index) => {
-            setPlaying(false);
-            setCursor(index);
+        {execution && (
+          <details className="cx-details">
+            <summary>
+              <span>Historical spot chart &amp; discipline gap audit</span>
+              <span className="cx-k">{execution.market} · {risk?.status ?? 'checked'}</span>
+            </summary>
+            <div className="space-y-4">
+              <ReplayChart
+                execution={execution}
+                plan={matchedPlan}
+                events={events}
+                cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
+                onSelect={(idx) => {
+                  setPlaying(false);
+                  setCursor(Math.min(totalSteps - 1, idx));
+                }}
+              />
+              {d && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs cx-m">
+                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                    <div className="cx-k">Planned Entry</div>
+                    <div className="mt-1">{fmt(d.plannedEntry)}</div>
+                  </div>
+                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                    <div className="cx-k">Actual Entry</div>
+                    <div className="mt-1">{fmt(d.actualEntry)}</div>
+                  </div>
+                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                    <div className="cx-k">Discipline Gap</div>
+                    <div className="mt-1">
+                      {gap ? `${gap.gap >= 0 ? '+' : '−'}$${Math.abs(gap.gap).toFixed(2)}` : 'Unmatched'}
+                    </div>
+                  </div>
+                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                    <div className="cx-k">Risk Check</div>
+                    <div className="mt-1 uppercase">{risk?.status ?? 'unknown'}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </details>
+        )}
+
+        <ExecutionJournalPanel
+          w={w}
+          rows={filtered}
+          activeRecord={active}
+          sourceFilter={sourceFilter}
+          onSourceFilter={(s) => {
+            setSourceFilter(s);
+            setActiveId('');
           }}
+          onSelectId={setActiveId}
+          onEditMatch={onEditMatch}
+          onGoConnections={onGoConnections}
         />
       </div>
-
-      {/* Split-Screen Plan vs. Actual Comparison */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3 text-xs">
-          <div className="border-b border-[var(--border)] pb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Committed Blueprint</h3>
-            <span className="font-mono text-[var(--muted)]">
-              {matchedPlan ? matchedPlan.setup || matchedPlan.id.slice(0, 8) : 'Unmatched'}
-            </span>
-          </div>
-          {matchedPlan && levels ? (
-            <dl className="divide-y divide-[var(--border)] font-mono">
-              {[
-                ['Entry Range', `${levels.lo} – ${levels.hi}`],
-                ['Planned Entry', fmt(d.plannedEntry)],
-                ['Stop Loss', fmt(matchedPlan.stop)],
-                ['Take Profit', fmt(matchedPlan.target)],
-                ['Planned Size', fmt(d.plannedSize)],
-                ['Planned Leverage', `${fmt(d.plannedLeverage)}x`],
-                ['Planned Gross Risk', fmt(d.plannedRisk)],
-              ].map(([k, val]) => (
-                <div key={k} className="py-2.5 flex justify-between">
-                  <dt className="font-sans text-[var(--muted)]">{k}</dt>
-                  <dd>{val}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : (
-            <p className="text-[var(--muted)] py-4">No unique plan matched to this execution.</p>
-          )}
-        </section>
-
-        <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-3 text-xs">
-          <div className="border-b border-[var(--border)] pb-3 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Actual Execution</h3>
-            <span className="font-mono text-[var(--muted)]">
-              {execution.source === 'simulation' ? 'Paper Fill' : `User-reported ${execution.source}`}
-            </span>
-          </div>
-          <dl className="divide-y divide-[var(--border)] font-mono">
-            {[
-              ['Actual Entry', fmt(d.actualEntry)],
-              ['Actual Exit', fmt(d.actualExit)],
-              ['Actual Size', fmt(d.actualSize)],
-              ['Actual Leverage', execution.leverage !== undefined ? `${fmt(d.actualLeverage)}x` : 'Unknown'],
-              ['Risk Adherence Check', risk.status.toUpperCase()],
-              ['Realized / Reported P&L', `${fmt(d.actualPnl, 2)} ${execution.source === 'simulation' ? 'USD' : execution.currency ?? ''}`],
-              ['Simulated Discipline Gap', gap ? `${fmt(gap.gap, 2)} USD (Planned ${fmt(gap.planned, 2)} vs Actual ${fmt(gap.actual, 2)})` : 'Unavailable'],
-            ].map(([k, val]) => (
-              <div key={k} className="py-2.5 flex justify-between gap-4">
-                <dt className="font-sans text-[var(--muted)]">{k}</dt>
-                <dd className="text-right">{val}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
-
-      {/* Audited Execution Journal */}
-      <ExecutionJournalPanel
-        w={w}
-        rows={filtered}
-        activeRecord={active}
-        sourceFilter={sourceFilter}
-        onSourceFilter={(s) => {
-          setSourceFilter(s);
-          setActiveId('');
-        }}
-        onSelectId={setActiveId}
-        onEditMatch={onEditMatch}
-        onGoConnections={onGoConnections}
-      />
-    </div>
+    </>
   );
 }
 
@@ -684,13 +763,13 @@ function ExecutionJournalPanel({
   }, [e?.id, matchedPlan?.id]);
 
   return (
-    <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
-        <h2 className="text-sm font-semibold">Audited Execution Journal ({rows.length})</h2>
+    <section className="cx-g space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="cx-k">Audited Execution Journal ({rows.length})</div>
         <select
           value={sourceFilter}
           onChange={(ev) => onSourceFilter(ev.target.value)}
-          className="border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-1.5 text-xs"
+          className="cx-select !w-auto text-xs"
         >
           <option value="all">All sources</option>
           <option value="simulation">Paper simulation</option>
@@ -700,35 +779,31 @@ function ExecutionJournalPanel({
       </div>
 
       {!rows.length ? (
-        <div className="py-6 text-center space-y-2 text-xs">
-          <p className="text-[var(--muted)]">No executions recorded for this filter.</p>
-          <button
-            type="button"
-            onClick={onGoConnections}
-            className="px-3 py-1.5 border border-[var(--border-strong)] cursor-pointer"
-          >
+        <div className="py-5 text-center space-y-2 text-xs">
+          <p className="text-[var(--cx-muted)]">No executions recorded for this filter.</p>
+          <button type="button" onClick={onGoConnections} className="cx-pill cx-pill-btn">
             Open Connections
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-5 divide-y divide-[var(--border)] border border-[var(--border)] max-h-80 overflow-y-auto">
+          <div className="lg:col-span-5 divide-y divide-[var(--cx-line)] border border-[var(--cx-line)] rounded-xl max-h-72 overflow-y-auto">
             {rows.map(({ execution: rowE, match: rowM }) => (
               <button
                 key={rowE.id}
                 type="button"
                 onClick={() => onSelectId(rowE.id)}
-                className={`w-full text-left px-3 py-2.5 text-xs cursor-pointer ${
-                  e?.id === rowE.id ? 'bg-[var(--bg-muted)] font-semibold' : 'hover:bg-[var(--bg)]'
+                className={`w-full text-left px-3 py-2.5 text-xs cursor-pointer transition-colors ${
+                  e?.id === rowE.id ? 'bg-white/10 font-semibold' : 'hover:bg-white/5'
                 }`}
               >
                 <div className="flex justify-between">
                   <span>
                     {rowE.market} · <span className="uppercase">{rowE.side}</span>
                   </span>
-                  <span className="font-mono text-[11px] text-[var(--muted)]">{rowM.status}</span>
+                  <span className="cx-m text-[11px] text-[var(--cx-muted)]">{rowM.status}</span>
                 </div>
-                <div className="font-mono text-[10px] text-[var(--muted)] mt-0.5">
+                <div className="cx-m text-[10px] text-[var(--cx-muted)] mt-0.5">
                   {rowE.source} · {new Date(rowE.openedAt).toLocaleString()}
                 </div>
               </button>
@@ -736,52 +811,40 @@ function ExecutionJournalPanel({
           </div>
 
           {e && (
-            <div className="lg:col-span-7 border border-[var(--border)] bg-[var(--bg)] p-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <div className="lg:col-span-7 border border-[var(--cx-line)] rounded-xl p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-[var(--cx-line)] pb-2">
                 <strong className="text-sm">
                   {e.market} · {activeRecord?.result?.verdict.replaceAll('_', ' ') || m?.status}
                 </strong>
-                <span className="font-mono text-[var(--muted)]">{e.source}</span>
+                <span className="cx-m text-[var(--cx-muted)]">{e.source}</span>
               </div>
 
               {activeRecord?.result && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 cx-m text-[11px]">
                   {activeRecord.result.checks.map((c) => (
-                    <div key={c.name} className="border border-[var(--border)] bg-[var(--bg-elevated)] p-2">
-                      <div className="text-[var(--muted)] font-sans">{c.name}</div>
-                      <div
-                        className={`mt-0.5 uppercase font-semibold ${
-                          c.status === 'pass'
-                            ? 'text-[var(--fin-up)]'
-                            : c.status === 'fail'
-                              ? 'text-[var(--fin-down)]'
-                              : 'text-[var(--muted)]'
-                        }`}
-                      >
-                        {c.status}
-                      </div>
+                    <div key={c.name} className="border border-[var(--cx-line)] rounded-lg p-2">
+                      <div className="text-[var(--cx-muted)] font-sans">{c.name}</div>
+                      <div className="mt-0.5 uppercase font-semibold">{c.status}</div>
                     </div>
                   ))}
                 </div>
               )}
 
               {g && (
-                <div className="text-[11px] text-[var(--muted)]">
+                <div className="text-[11px] text-[var(--cx-muted)]">
                   Historical Guard {g.version === null ? '' : `v${g.version}`}:{' '}
                   {g.violations.join(' · ') || 'No confirmed rule breaches'}
                 </div>
               )}
 
               {e.source !== 'simulation' && (
-                <details className="border-t border-[var(--border)] pt-3 space-y-2">
-                  <summary className="cursor-pointer font-medium">
-                    Audited plan association ({m?.status})
-                  </summary>
+                <details className="border-t border-[var(--cx-line)] pt-3 space-y-2">
+                  <summary className="cursor-pointer font-medium">Audited plan association ({m?.status})</summary>
                   <div className="mt-2 space-y-2">
                     <select
                       value={choice}
                       onChange={(ev) => setChoice(ev.target.value)}
-                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1.5 font-mono text-xs"
+                      className="cx-select cx-m text-xs"
                     >
                       <option value="">Mark unmatched</option>
                       {candidates.map((id: string) => {
@@ -798,7 +861,7 @@ function ExecutionJournalPanel({
                       maxLength={500}
                       onChange={(ev) => setReason(ev.target.value)}
                       placeholder="Audit reason for changing plan association"
-                      className="w-full border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 text-xs"
+                      className="cx-textarea text-xs"
                     />
                     <button
                       type="button"
@@ -815,11 +878,11 @@ function ExecutionJournalPanel({
                           setBusy(false);
                         }
                       }}
-                      className="px-3 py-1.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+                      className="cx-btn !py-2 !px-4 text-xs"
                     >
                       Save audited correction
                     </button>
-                    {msg && <p className="font-mono text-[11px]">{msg}</p>}
+                    {msg && <p className="cx-m text-[11px]">{msg}</p>}
                   </div>
                 </details>
               )}

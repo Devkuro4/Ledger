@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckSquare, Square, PauseCircle, PlayCircle } from 'lucide-react';
+import { Check, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
 import { summary } from '../workspace';
@@ -15,15 +15,17 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
   const stats = summary(w);
   const asOf = Date.now();
   const allDays = dailyProgress(w, asOf, 30);
-  const activityDates = new Set([
-    ...paper.events.map((event) => event.at),
-    ...w.executions.map((execution) => execution.openedAt),
-    ...w.plans.map((plan) => plan.committedAt),
-    ...(w.guardState?.decisions ?? []).map((decision) => decision.at),
-  ].flatMap((value) => {
-    const time = Date.parse(value);
-    return Number.isFinite(time) && time <= asOf ? [new Date(time).toISOString().slice(0, 10)] : [];
-  }));
+  const activityDates = new Set(
+    [
+      ...paper.events.map((event) => event.at),
+      ...w.executions.map((execution) => execution.openedAt),
+      ...w.plans.map((plan) => plan.committedAt),
+      ...(w.guardState?.decisions ?? []).map((decision) => decision.at),
+    ].flatMap((value) => {
+      const time = Date.parse(value);
+      return Number.isFinite(time) && time <= asOf ? [new Date(time).toISOString().slice(0, 10)] : [];
+    })
+  );
 
   const [windowDays, setWindowDays] = useState<7 | 14 | 30>(7);
   const [selectedDate, setSelectedDate] = useState<string>(allDays.at(-1)?.at ?? '');
@@ -37,7 +39,10 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
   return (
     <div className="ledger-detail-page space-y-6">
       <header className="ledger-overview-heading">
-        <div><h1>Progress</h1><p>Track adherence and review individual trading days.</p></div>
+        <div>
+          <h1>Progress</h1>
+          <p>Track adherence and review individual trading days.</p>
+        </div>
       </header>
       <dl className="ledger-stat-rack" aria-label="Progress overview">
         {[
@@ -46,7 +51,10 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
           ['Complete evidence', String(a.eligible)],
           ['Average Complete Score', stats.score === null ? '—' : `${stats.score} / 100`],
         ].map(([k, val]) => (
-          <div key={k}><dt>{k}</dt><dd>{val}</dd></div>
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{val}</dd>
+          </div>
         ))}
       </dl>
 
@@ -88,69 +96,112 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
                 aria-pressed={active}
                 aria-controls="daily-progress-report"
                 className="ledger-day"
-                data-day-state={d.riskFailed > 0 ? 'warning' : d.rest ? 'rest' : d.count || activityDates.has(d.at) ? 'recorded' : 'empty'}
+                data-day-state={
+                  d.riskFailed > 0
+                    ? 'warning'
+                    : d.rest
+                      ? 'rest'
+                      : d.count || activityDates.has(d.at)
+                        ? 'recorded'
+                        : 'empty'
+                }
               >
                 <time dateTime={d.at} className="text-xs">
-                  {new Date(d.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}
+                  {new Date(d.at).toLocaleDateString(undefined, {
+                    weekday: 'short',
+                    day: 'numeric',
+                    timeZone: 'UTC',
+                  })}
                 </time>
                 <div className="text-[11px] text-[var(--muted)] mt-1">
-                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}` : activityDates.has(d.at) ? 'Activity' : 'No activity'}
+                  {d.rest
+                    ? 'Rest day'
+                    : d.riskFailed > 0
+                      ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}`
+                      : d.count
+                        ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}`
+                        : activityDates.has(d.at)
+                          ? 'Activity'
+                          : 'No activity'}
                 </div>
               </button>
             );
           })}
         </div>
-        {selectedDay && <a className="ledger-button" href="#daily-progress-report">View selected day</a>}
+        {selectedDay && (
+          <a className="ledger-button" href="#daily-progress-report">
+            View selected day
+          </a>
+        )}
       </section>
 
       {selectedDay && (
-        <DailyProgressReport key={selectedDay.at} w={w} paper={paper} date={selectedDay.at} asOf={asOf} restDay={selectedDay.rest} />
+        <DailyProgressReport
+          key={selectedDay.at}
+          w={w}
+          paper={paper}
+          date={selectedDay.at}
+          asOf={asOf}
+          restDay={selectedDay.rest}
+        />
       )}
 
       <details className="ledger-detail-panel ledger-more text-xs">
         <summary>Weekly comparison</summary>
         <div className="ledger-detail-split py-3">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 font-mono">
-            <div className="border border-[var(--border)] bg-[var(--bg)] p-3">
-              <div className="font-sans text-[11px] text-[var(--muted)]">Recent 7 Days</div>
-              <div className="text-lg font-semibold mt-1">{weekly.recent.score ?? '—'} / 100</div>
-              <div className="text-[11px] text-[var(--muted)]">{weekly.recent.count} complete trades</div>
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3 font-mono">
+              <div className="border border-[var(--border)] bg-[var(--bg)] p-3">
+                <div className="font-sans text-[11px] text-[var(--muted)]">Recent 7 Days</div>
+                <div className="text-lg font-semibold mt-1">{weekly.recent.score ?? '—'} / 100</div>
+                <div className="text-[11px] text-[var(--muted)]">{weekly.recent.count} complete trades</div>
+              </div>
+              <div className="border border-[var(--border)] bg-[var(--bg)] p-3">
+                <div className="font-sans text-[11px] text-[var(--muted)]">Previous 7 Days</div>
+                <div className="text-lg font-semibold mt-1">{weekly.previous.score ?? '—'} / 100</div>
+                <div className="text-[11px] text-[var(--muted)]">{weekly.previous.count} complete trades</div>
+              </div>
             </div>
-            <div className="border border-[var(--border)] bg-[var(--bg)] p-3">
-              <div className="font-sans text-[11px] text-[var(--muted)]">Previous 7 Days</div>
-              <div className="text-lg font-semibold mt-1">{weekly.previous.score ?? '—'} / 100</div>
-              <div className="text-[11px] text-[var(--muted)]">{weekly.previous.count} complete trades</div>
-            </div>
+            <p className="text-[11px] text-[var(--muted)]">
+              Unmatched records ({b.unmatched}), ambiguous matches ({b.ambiguous}), and historical external Guard
+              violations ({b.violations}) remain visible separately.
+            </p>
           </div>
-          <p className="text-[11px] text-[var(--muted)]">
-            Unmatched records ({b.unmatched}), ambiguous matches ({b.ambiguous}), and historical external Guard violations ({b.violations}) remain visible separately.
-          </p>
-        </div>
 
-        <section className="space-y-3">
-          <h3 className="text-sm font-semibold border-b border-[var(--border)] pb-3">Milestones &amp; Risk Discipline</h3>
-          <div className="border border-[var(--border)] bg-[var(--bg)] p-3 font-mono">
-            {totalRisk - failedRisk} / {totalRisk} known risk checks respected your planned risk limit over the last {windowDays} days.
-          </div>
-          <p className="text-[var(--fg-secondary)] leading-relaxed">
-            {a.best >= 5
-              ? 'Milestone achieved: Five consecutive eligible adherent executions with zero recorded risk failures or Guard warnings.'
-              : 'Next milestone: Five adherent executions in succession whenever you next choose to participate.'}
-          </p>
-        </section>
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold border-b border-[var(--border)] pb-3">
+              Milestones &amp; Risk Discipline
+            </h3>
+            <div className="border border-[var(--border)] bg-[var(--bg)] p-3 font-mono">
+              {totalRisk - failedRisk} / {totalRisk} known risk checks respected your planned risk limit over the last{' '}
+              {windowDays} days.
+            </div>
+            <p className="text-[var(--fg-secondary)] leading-relaxed">
+              {a.best >= 5
+                ? 'Milestone achieved: Five consecutive eligible adherent executions with zero recorded risk failures or Guard warnings.'
+                : 'Next milestone: Five adherent executions in succession whenever you next choose to participate.'}
+            </p>
+          </section>
         </div>
       </details>
     </div>
   );
 }
 
+const PILL_STEPS = [
+  { idx: 0, label: 'Review today’s plan' },
+  { idx: 1, label: 'Note how you feel' },
+  { idx: 2, label: 'Confirm your stop level' },
+];
+
 export function EclipsePage({
   w,
   onSaveRecovery,
+  onReturnWorkspace,
 }: {
   w: Workspace;
   onSaveRecovery: (next: Recovery, expected: Recovery) => Promise<void>;
+  onReturnWorkspace?: () => void;
 }) {
   const r = w.recovery;
   const b = behavior(w);
@@ -158,14 +209,22 @@ export function EclipsePage({
   const [completed, setCompleted] = useState<number[]>(() => r.completed ?? []);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [phase, setPhase] = useState<'rest' | 'in' | 'out'>('rest');
 
   React.useEffect(() => {
     setNotes(r.notes);
     setCompleted(r.completed ?? []);
   }, [r]);
 
-  const completedCount = completed.length;
-  const progressPct = Math.round((completedCount / recoverySteps.length) * 100);
+  React.useEffect(() => {
+    if (phase === 'rest') return;
+    const timer = window.setTimeout(() => setPhase(phase === 'in' ? 'out' : 'in'), phase === 'in' ? 4000 : 6000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  const toggleStep = (idx: number) => {
+    setCompleted((old) => (old.includes(idx) ? old.filter((v) => v !== idx) : [...old, idx]));
+  };
 
   const saveState = async (activeState: boolean) => {
     setBusy(true);
@@ -181,7 +240,7 @@ export function EclipsePage({
         },
         r
       );
-      setMsg(activeState ? 'Eclipse pause active. Reflection saved.' : 'Returned to active workspace readiness.');
+      setMsg(activeState ? 'Eclipse pause active. Reflection saved.' : 'Returned to workspace readiness.');
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -189,147 +248,181 @@ export function EclipsePage({
     }
   };
 
-  return (
-    <div className="ledger-detail-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div><h1>Eclipse</h1><p>Take a pause before your next paper trade.</p></div>
-      </header>
-      <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid ledger-eclipse-surface">
-        <div className="ledger-reading-panel space-y-4">
-          <div role="status" className="ledger-calm-status">
-            <span aria-hidden="true" /> {r.active ? 'Paper entries paused' : 'Paper entries open'}
-          </div>
-          <h2 className="text-2xl font-bold text-[var(--fg)]">
-            Trading pause
-          </h2>
-          <p className="text-sm text-[var(--fg-secondary)] leading-relaxed">
-            Pause new paper entries whenever you need a break. You can still reduce or close open positions.
-          </p>
+  const handleReturn = async () => {
+    if (r.active) {
+      await saveState(false);
+    }
+    onReturnWorkspace?.();
+  };
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+  return (
+    <>
+      <div className="cx-stage">
+        {/* Centered Eclipse Disc (left:440, top:10 relative to 66px topbar, 220x220) */}
+        <div
+          className={`cx-abs ${phase !== 'rest' ? 'cx-eclipse-disc-breathe' : ''}`}
+          onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
+          title="Click to toggle breathing guide"
+          style={{
+            left: 440,
+            top: 10,
+            width: 220,
+            height: 220,
+            borderRadius: '50%',
+            background: '#000',
+            cursor: 'pointer',
+            boxShadow:
+              '0 0 0 2px #fff, 0 0 40px 6px rgba(255,255,255,.7), 0 0 120px 40px rgba(255,255,255,.28), inset 0 0 40px rgba(255,255,255,.12)',
+          }}
+        />
+
+        {/* Centered Headline Block (left:0, top:256, width:1100) */}
+        <div className="cx-abs" style={{ left: 0, top: 256, width: 1100, textAlign: 'center' }}>
+          <div className="cx-k">
+            Eclipse · {phase === 'in' ? 'breathe in gently' : phase === 'out' ? 'breathe out slowly' : r.active ? 'pause active' : 'voluntary pause'}
+          </div>
+          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', margin: '8px 0 8px' }}>
+            Take a pause before your <span className="cx-t">next trade</span>
+          </div>
+          <div style={{ fontSize: 15, color: 'var(--cx-muted)' }}>
+            Notes stay private and are never sent to AI coaching.
+          </div>
+        </div>
+
+        {/* 3 Interactive Pill Checklist Chips (left:0, top:392, width:1100) */}
+        <div
+          className="cx-abs"
+          style={{
+            left: 0,
+            top: 392,
+            width: 1100,
+            display: 'flex',
+            justifyContent: 'center',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          {PILL_STEPS.map(({ idx, label }) => {
+            const checked = completed.includes(idx);
+            return (
+              <button
+                key={idx}
+                type="button"
+                aria-pressed={checked}
+                onClick={() => toggleStep(idx)}
+                className="cx-g cursor-pointer transition-colors hover:border-white/30"
+                style={{
+                  position: 'static',
+                  padding: '14px 22px',
+                  borderRadius: 99,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  fontSize: 14,
+                  color: 'var(--cx-text)',
+                  borderColor: checked ? 'rgba(255,255,255,0.4)' : undefined,
+                }}
+              >
+                <span
+                  style={{
+                    width: 14,
+                    height: 14,
+                    border: '1.5px solid currentColor',
+                    borderRadius: '50%',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    background: checked ? '#fff' : 'transparent',
+                    color: '#050505',
+                  }}
+                >
+                  {checked && <Check size={10} strokeWidth={3} />}
+                </span>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Centered CTA Button (left:0, top:482, width:1100) */}
+        <div className="cx-abs" style={{ left: 0, top: 482, width: 1100, textAlign: 'center' }}>
+          <button type="button" disabled={busy} onClick={() => void handleReturn()} className="cx-btn">
+            Return to workspace
+          </button>
+        </div>
+      </div>
+
+      {/* Below-the-fold Private Reflection, Pause Toggle & Behavioral Summary */}
+      <div className="cx-below-fold">
+        <section className="cx-g flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="cx-k">Trading pause status</div>
+            <div className="text-sm font-medium">
+              {r.active ? 'New paper entries paused · Exits remain open' : 'Paper entries open'}
+            </div>
+            {msg && <p role="status" className="text-xs text-[var(--cx-muted)]">{msg}</p>}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
+              className="cx-pill cx-pill-btn"
+            >
+              {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
+            </button>
             {!r.active ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void saveState(true)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
+                className="cx-pill cx-pill-btn inline-flex items-center gap-1.5"
               >
-                <PauseCircle className="w-4 h-4" />
-                Start trading pause
+                <PauseCircle size={14} /> Activate pause
               </button>
             ) : (
               <button
                 type="button"
-                disabled={busy || completedCount < recoverySteps.length}
+                disabled={busy}
                 onClick={() => void saveState(false)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium disabled:opacity-40 cursor-pointer"
+                className="cx-pill cx-pill-btn on inline-flex items-center gap-1.5"
               >
-                <PlayCircle className="w-4 h-4" />
-                Complete return-to-trading review
+                <PlayCircle size={14} /> End pause
               </button>
             )}
           </div>
-          {r.startedAt && r.active && (
-            <div className="font-mono text-[11px] text-[var(--muted)]">
-              Paused since {new Date(r.startedAt).toLocaleString()}
-            </div>
-          )}
-          {msg && <p role="status" className="text-xs text-[var(--muted)]">{msg}</p>}
-        </div>
-        <BreathingGuide />
-      </section>
-
-      <div className="space-y-4">
-        {/* Structured Return-to-Trading Checklist */}
-        <section className="ledger-detail-panel space-y-4">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <h3 className="text-sm font-semibold">Return-to-Trading Checklist</h3>
-            <span className="font-mono text-xs">{completedCount}/{recoverySteps.length} complete</span>
-          </div>
-          <progress className="ledger-recovery-progress" max={100} value={progressPct} aria-label="Return checklist progress" />
-          <div className="ledger-form-grid">
-            {recoverySteps.map((step, i) => {
-              const checked = completed.includes(i);
-              return (
-                <button
-                  key={step}
-                  type="button"
-                  aria-pressed={checked}
-                  onClick={() =>
-                    setCompleted((old) => (old.includes(i) ? old.filter((v) => v !== i) : [...old, i]))
-                  }
-                  className="ledger-check-item"
-                >
-                  {checked ? (
-                    <CheckSquare className="w-4 h-4 shrink-0 mt-0.5" />
-                  ) : (
-                    <Square className="w-4 h-4 shrink-0 mt-0.5 text-[var(--muted)]" />
-                  )}
-                  <span>{step}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="border-t border-[var(--border)] pt-3 text-xs space-y-1.5">
-            <div className="font-semibold">Recent Behavioral Observations</div>
-            <div className="font-mono text-[11px] text-[var(--muted)]">
-              Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
-            </div>
-          </div>
         </section>
 
-        {/* Private Reflection Journal */}
-        <details className="ledger-detail-panel ledger-more">
-          <summary>Private reflection</summary>
-          <p className="mb-3 text-xs text-[var(--muted)]">Private notes stay in your workspace and are never sent to AI coaching.</p>
-
-          <textarea
-            rows={8}
-            maxLength={2000}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Write what triggered your recent deviation, what market context surrounded it, and what single boundary you will honor on your next session."
-            className="w-full border border-[var(--border-strong)] bg-[var(--bg)] p-3 text-xs leading-relaxed"
-          />
-
-          <div className="flex items-center justify-between gap-3">
-            <span className="font-mono text-[11px] text-[var(--muted)]">{notes.length} / 2000</span>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void saveState(r.active)}
-              className="px-4 py-2 border border-[var(--border-strong)] text-xs font-medium hover:border-[var(--fg)] cursor-pointer"
-            >
-              Save reflection
-            </button>
+        <details className="cx-details">
+          <summary>
+            <span>Private reflection journal &amp; behavioral summary</span>
+            <span className="cx-k">{completed.length} / {recoverySteps.length} steps</span>
+          </summary>
+          <div className="space-y-4">
+            <div className="cx-m text-xs text-[var(--cx-muted)]">
+              Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
+            </div>
+            <textarea
+              rows={6}
+              maxLength={2000}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Write what triggered your recent deviation, what market context surrounded it, and what single boundary you will honor on your next session."
+              className="cx-textarea text-xs leading-relaxed"
+            />
+            <div className="flex items-center justify-between gap-3">
+              <span className="cx-m text-[11px] text-[var(--cx-muted)]">{notes.length} / 2000</span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void saveState(r.active)}
+                className="cx-btn !py-2 !px-4 text-xs"
+              >
+                Save reflection
+              </button>
+            </div>
           </div>
         </details>
       </div>
-    </div>
-  );
-}
-
-
-function BreathingGuide() {
-  const [phase, setPhase] = useState<'rest' | 'in' | 'out'>('rest');
-
-  React.useEffect(() => {
-    if (phase === 'rest') return;
-    const timer = window.setTimeout(() => setPhase(phase === 'in' ? 'out' : 'in'), phase === 'in' ? 4000 : 6000);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
-
-  return (
-    <div className="ledger-breathing">
-      <h2 className="text-sm font-semibold">A quiet moment</h2>
-      <span className="ledger-breathe-ring" data-phase={phase} aria-hidden="true" />
-      <p className="text-sm" role="status">
-        {phase === 'in' ? 'Breathe in gently' : phase === 'out' ? 'Breathe out slowly' : 'Breathe at a comfortable pace.'}
-      </p>
-      <button className="ledger-button" type="button" onClick={() => setPhase(phase === 'rest' ? 'in' : 'rest')}>
-        {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
-      </button>
-    </div>
+    </>
   );
 }
