@@ -123,7 +123,6 @@ export function LandingPage({
   onPreview: () => void;
 }) {
   const [activeSystem, setActiveSystem] = useState<string>('commit');
-  const [previewMode, setPreviewMode] = useState<'overview' | 'terminal'>('overview');
   const [themeSample, setThemeSample] = useState<'dark' | 'light'>('dark');
 
   const currentSystem = SYSTEMS.find((s) => s.id === activeSystem) ?? SYSTEMS[0];
@@ -212,168 +211,14 @@ export function LandingPage({
 
         </section>
 
-        {/* Interactive Product Preview */}
-        <section id="preview" className="border-t border-[var(--border)] bg-[var(--bg-elevated)] py-20">
-          <div className="max-w-[1360px] mx-auto px-6">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
-              <div>
-                <p className="text-xs font-mono uppercase tracking-[0.16em] text-[var(--muted)]">
-                  Product Architecture
-                </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[var(--fg)]">
-                  Portfolio clarity meets execution precision.
-                </h2>
-              </div>
-              <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-1 self-start">
-                <button
-                  type="button"
-                  onClick={() => setPreviewMode('overview')}
-                  aria-pressed={previewMode === 'overview'}
-                  className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    previewMode === 'overview'
-                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  Portfolio Dashboard
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewMode('terminal')}
-                  aria-pressed={previewMode === 'terminal'}
-                  className={`px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    previewMode === 'terminal'
-                      ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                      : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                  }`}
-                >
-                  Trading Cockpit
-                </button>
-              </div>
-            </div>
-
-            <div className="border border-[var(--border-strong)] bg-[var(--bg)] grid grid-cols-1 lg:grid-cols-12">
-              <div className="hidden lg:block lg:col-span-2 border-r border-[var(--border)] p-4">
-                <div className="font-bold text-sm tracking-tight pb-3 border-b border-[var(--border)]">LEDGER</div>
-                <div className="mt-3 space-y-1 text-xs">
-                  {['Overview', 'Terminal', 'Commit', 'Guard', 'Mirror', 'Replay', 'Lantern'].map((item) => (
-                    <div
-                      key={item}
-                      className={`rounded px-2.5 py-2 ${
-                        item === (previewMode === 'overview' ? 'Overview' : 'Terminal')
-                          ? 'bg-[var(--bg-muted)] text-[var(--fg)] font-medium'
-                          : 'text-[var(--muted)]'
-                      }`}
-                    >
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Interactive Preview Canvas */}
-              <div className="min-w-0 lg:col-span-10 p-4 sm:p-6">
-                {previewMode === 'overview' ? (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-                      <h3 className="text-xl font-semibold">Overview</h3>
-                      <button type="button" onClick={onPreview} className="inline-flex items-center gap-1.5 rounded bg-[var(--accent)] text-[var(--accent-fg)] px-3 py-2 text-xs font-semibold cursor-pointer">
-                        Explore workspace <ArrowUpRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_170px] gap-4">
-                      <div>
-                        <h4 className="text-sm font-semibold mb-2">Markets</h4>
-                        <table className="w-full text-left text-xs">
-                          <thead className="border-y border-[var(--border)] text-[var(--muted)]">
-                            <tr><th className="py-2">Market</th><th>Reference</th><th className="text-right">Last price</th></tr>
-                          </thead>
-                          <tbody className="divide-y divide-[var(--border)]">
-                            {['SOL', 'BTC', 'ETH'].map((ticker) => (
-                              <tr key={ticker}>
-                                <th scope="row" className="py-3 font-semibold">{ticker} / USD</th>
-                                <td className="text-[var(--muted)]">Coinbase spot</td>
-                                <td className="text-right">—</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <div className="rounded-md border border-[var(--border)] bg-[var(--bg-muted)] p-4 text-xs self-start">
-                        <ShieldCheck className="w-4 h-4 mb-2" aria-hidden="true" />
-                        <h4 className="text-sm font-semibold">Risk controls</h4>
-                        <p className="text-[var(--muted)] mt-1">Set risk, leverage, and trade limits in Guard.</p>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-3 font-mono text-xs">
-                      <div className="flex items-center gap-4">
-                        <strong className="font-sans text-sm">SOL-PERP</strong>
-                        <span className="text-[var(--muted)]">Reference: Coinbase Spot</span>
-                      </div>
-                      <span className="text-[var(--muted)]">Plan-First Execution · Native Perpetuals on Hold</span>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-                      <div className="md:col-span-8 border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-                        <div className="text-[11px] font-mono text-[var(--muted)] mb-2">
-                          CANDLESTICK CHART · COMMITTED STOP / TARGET OVERLAYS
-                        </div>
-                        <svg viewBox="0 0 460 170" className="w-full h-40">
-                          <line x1="0" y1="32" x2="460" y2="32" stroke="var(--fin-up)" strokeDasharray="4 4" />
-                          <text x="8" y="26" fill="var(--fin-up)" fontSize="10" fontFamily="JetBrains Mono">TARGET</text>
-                          <line x1="0" y1="92" x2="460" y2="92" stroke="var(--fg)" strokeDasharray="3 3" />
-                          <text x="8" y="86" fill="var(--fg)" fontSize="10" fontFamily="JetBrains Mono">ENTRY ZONE</text>
-                          <line x1="0" y1="138" x2="460" y2="138" stroke="var(--fin-down)" strokeDasharray="4 4" />
-                          <text x="8" y="132" fill="var(--fin-down)" fontSize="10" fontFamily="JetBrains Mono">STOP</text>
-                          {[40, 75, 110, 145, 180, 215, 250, 285, 320, 355, 390, 425].map((cx, i) => {
-                            const bull = i % 3 !== 1;
-                            const top = 46 + ((i * 17) % 58);
-                            const h = 18 + ((i * 11) % 24);
-                            return (
-                              <g key={cx}>
-                                <line x1={cx} y1={top - 8} x2={cx} y2={top + h + 8} stroke="var(--fg)" strokeWidth="1" />
-                                <rect
-                                  x={cx - 5}
-                                  y={top}
-                                  width="10"
-                                  height={h}
-                                  fill={bull ? 'var(--chart-bull)' : 'var(--chart-bear)'}
-                                />
-                              </g>
-                            );
-                          })}
-                        </svg>
-                      </div>
-                      <div className="md:col-span-4 border border-[var(--border)] bg-[var(--bg-elevated)] p-4 space-y-3 text-xs">
-                        <div className="font-medium border-b border-[var(--border)] pb-2">Execution Ticket</div>
-                        <div className="flex justify-between font-mono">
-                          <span className="text-[var(--muted)]">Guard Check</span>
-                          <span className="text-[var(--fin-up)]">Allowed</span>
-                        </div>
-                        <div className="flex justify-between font-mono">
-                          <span className="text-[var(--muted)]">Planned R/R</span>
-                          <span>3.00R</span>
-                        </div>
-                        <div className="flex justify-between font-mono">
-                          <span className="text-[var(--muted)]">Leverage</span>
-                          <span>3x</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={onPreview}
-                          className="w-full py-2 bg-[var(--accent)] text-[var(--accent-fg)] font-medium cursor-pointer"
-                        >
-                          Launch Interactive Terminal
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
+        <section id="preview" aria-label="Ledger design preview">
+          <iframe
+            title="Explore the seven Ledger screens using sample data"
+            src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}
+            loading="lazy"
+            className="block w-full border-0 bg-black"
+            style={{ height: 'min(100svh, 76vw)', minHeight: 'min(740px, 90svh)' }}
+          />
         </section>
 
         {/* Seven Intelligence Systems */}

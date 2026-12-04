@@ -1,4 +1,3 @@
-import './concept.css';
 import React, { useState } from 'react';
 import { CheckSquare, Square, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -192,13 +191,8 @@ export function EclipsePage({
 
   return (
     <div className="ledger-detail-page space-y-6">
-      <header className="cx-eclipse-head">
-        <div className="cx-eclipse-disc cx-pulse" aria-hidden="true" />
-        <div className="cx-eyebrow">Eclipse · voluntary pause</div>
-        <h1 className="cx-eclipse-title">
-          {r.active ? <>You are taking a <span className="cx-grad-text">pause</span></> : <>Take a pause before your <span className="cx-grad-text">next trade</span></>}
-        </h1>
-        <p>Notes stay private and are never sent to AI coaching.</p>
+      <header className="ledger-overview-heading">
+        <div className="concept-eclipse"><div className="concept-eclipse-disc" aria-hidden="true" /><p className="concept-label">Eclipse · voluntary pause</p><h1>Take a pause before your next trade</h1></div>
       </header>
       <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid ledger-eclipse-surface">
         <div className="ledger-reading-panel space-y-4">
@@ -218,7 +212,7 @@ export function EclipsePage({
                 type="button"
                 disabled={busy}
                 onClick={() => void saveState(true)}
-                className="cx-pill-btn inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
               >
                 <PauseCircle className="w-4 h-4" />
                 Start trading pause
@@ -228,7 +222,7 @@ export function EclipsePage({
                 type="button"
                 disabled={busy || completedCount < recoverySteps.length}
                 onClick={() => void saveState(false)}
-                className="cx-pill-btn inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium disabled:opacity-40 cursor-pointer"
               >
                 <PlayCircle className="w-4 h-4" />
                 Complete return-to-trading review

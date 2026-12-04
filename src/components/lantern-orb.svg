@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+  <defs>
+    <radialGradient id="orb" cx=".38" cy=".32"><stop stop-color="#fff"/><stop offset=".35" stop-color="#fff"/><stop offset="1" stop-color="#a1a1aa"/></radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <g fill="none" stroke="#a1a1aa">
+    <circle cx="260" cy="260" r="250" stroke-opacity=".25" stroke-dasharray="2 8"/>
+    <circle cx="260" cy="260" r="200" stroke-opacity=".35"/>
+    <circle cx="260" cy="260" r="150" stroke-opacity=".5"/>
+  </g>
+  <circle cx="260" cy="260" r="110" fill="#a1a1aa" opacity=".7" filter="url(#glow)"/>
+  <circle cx="260" cy="260" r="88" fill="url(#orb)"/>
+</svg>

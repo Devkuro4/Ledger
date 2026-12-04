@@ -1,4 +1,3 @@
-import './concept.css';
 import React, { useMemo, useRef, useState } from 'react';
 import { Send, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -109,21 +108,11 @@ export function LanternPage({
 
   return (
     <div className="ledger-detail-page ledger-lantern-page space-y-6">
-      <header className="cx-hero-head">
-        <div className="cx-eyebrow">Lantern · this week’s focus</div>
-        <h1 className="cx-hero-title cx-hero-title-lg">
-          {a.focus
-            ? <>Review your <span className="cx-grad-text">{a.focus.toLowerCase()}</span> discipline</>
-            : <>Review one <span className="cx-grad-text">trading habit</span></>}
-        </h1>
-        <p>
-          {(() => {
-            const d = a.dimensions.find((x) => x.name === a.focus);
-            return d && d.score !== null
-              ? `${d.score}% of ${d.count} recorded ${d.name.toLowerCase()} checks passed.`
-              : 'Take a moment to review one trading habit.';
-          })()}
-        </p>
+      <header className="ledger-overview-heading">
+        <div>
+          <p className="concept-label">Lantern · this week’s focus</p>
+          <h1>{a.focus || 'Your trading habits'}</h1>
+        </div>
       </header>
 
       <section className="ledger-detail-panel ledger-calm-panel space-y-5">
@@ -175,7 +164,7 @@ export function LanternPage({
                 type="button"
                 disabled={busy || !consent || !hasAnyEvidence}
                 onClick={() => void requestCoaching()}
-                className="cx-pill-btn inline-flex items-center gap-2"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium disabled:opacity-40 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 {busy ? 'Analyzing evidence…' : 'Generate review'}
@@ -189,7 +178,7 @@ export function LanternPage({
             )}
           </article>
           <aside className="ledger-evidence-panel space-y-4" aria-label="Evidence for the selected coaching topic">
-            <h2 className="text-sm font-semibold">Recent evidence</h2>
+            <h2 className="text-sm font-semibold">Aggregate checks</h2>
             {a.focus && <p className="text-xs text-[var(--fg-secondary)]">Current focus · {a.focus}</p>}
             <div key={topic} className="space-y-3 ledger-reveal">
               {visibleDimensions.map((dimension) => (

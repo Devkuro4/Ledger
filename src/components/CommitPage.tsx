@@ -1,4 +1,3 @@
-import './concept.css';
 import React, { useMemo, useRef, useState } from 'react';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
 import type { Execution, Plan } from '../engine';
@@ -182,17 +181,15 @@ export function CommitPage({
 
   return (
     <div className="ledger-detail-page space-y-6">
-      <header className="cx-commit-head">
-        <div className="cx-eyebrow">Commit · price ladder</div>
-        <h1 className="cx-commit-title">
-          {candidate.market || 'Your plan'}{' '}
-          <span className="cx-grad-text capitalize">{candidate.side}</span>
-        </h1>
-        <p>Set your entry, stop, and target.</p>
+      <header className="ledger-overview-heading">
+        <div>
+          <p className="concept-label">Commit · price ladder</p>
+          <h1>{candidate.market} <span className="capitalize">{candidate.side}</span></h1>
+        </div>
       </header>
 
       <div className="ledger-detail-split ledger-activity-surface">
-        {/* Left: Planning Controls */}
+        
         <section className="ledger-detail-panel space-y-5">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
@@ -459,7 +456,7 @@ export function CommitPage({
         <section className="ledger-detail-panel space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-sm font-semibold">Trade blueprint</h2>
+              <h2 className="text-sm font-semibold">Price ladder</h2>
               <p className="text-[11px] text-[var(--muted)]">
                 Select a level to highlight it and inspect its details.
               </p>
@@ -475,31 +472,21 @@ export function CommitPage({
                   const edge = candidate.side === 'long' ? levels.hi : levels.lo;
                   return (
                     <>
-                      <defs>
-                        <linearGradient id="cx-reward" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0" style={{ stopColor: 'var(--fg)', stopOpacity: 0.22 }} />
-                          <stop offset="1" style={{ stopColor: 'var(--fg)', stopOpacity: 0 }} />
-                        </linearGradient>
-                        <pattern id="cx-risk" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                          <line x1="0" y1="0" x2="0" y2="8" style={{ stroke: 'var(--fg)', strokeOpacity: 0.22 }} strokeWidth="1" />
-                        </pattern>
-                        <filter id="cx-glow" x="-5%" y="-60%" width="110%" height="220%">
-                          <feGaussianBlur stdDeviation="3" />
-                        </filter>
-                      </defs>
                       <rect
                         x="28"
                         y={Math.min(y(edge), y(levels.target))}
                         width="270"
                         height={Math.abs(y(edge) - y(levels.target))}
-                        fill="url(#cx-reward)"
+                        fill="var(--fg)"
+                        opacity="0.14"
                       />
                       <rect
                         x="28"
                         y={Math.min(y(edge), y(levels.stop))}
                         width="270"
                         height={Math.abs(y(edge) - y(levels.stop))}
-                        fill="url(#cx-risk)"
+                        fill="var(--muted)"
+                        opacity="0.14"
                       />
                       <rect
                         x="28"
@@ -509,15 +496,6 @@ export function CommitPage({
                         fill="var(--fg)"
                         opacity="0.28"
                       />
-                      <line
-                        x1="28" x2="298" y1={y(levels.target)} y2={y(levels.target)}
-                        stroke="var(--fg)" strokeWidth="5" opacity="0.4" filter="url(#cx-glow)"
-                      />
-                      {metrics.ratio ? (
-                        <text x="288" y={(y(edge) + y(levels.target)) / 2 + 12} textAnchor="end" fill="var(--fg)" fontSize="30" fontWeight="700">
-                          {metrics.ratio.toFixed(1)} : 1
-                        </text>
-                      ) : null}
                       {[
                         [levels.target, 'Target', 'var(--fg)', 'target'],
                         [edge, 'Worst entry', 'var(--fg)', 'entry'],
@@ -530,8 +508,8 @@ export function CommitPage({
                             y1={y(Number(val))}
                             y2={y(Number(val))}
                             stroke={String(col)}
-                            strokeWidth={selectedZone === zone ? 3 : zone === 'target' ? 2 : 1.25}
-                            strokeDasharray={zone === 'stop' && selectedZone !== zone ? '6 5' : undefined}
+                            strokeWidth={selectedZone === zone ? 3 : 1}
+                            strokeDasharray={selectedZone === zone ? undefined : "4 4"}
                           />
                           <text
                             x="314"
@@ -539,9 +517,8 @@ export function CommitPage({
                             fill={String(col)}
                             fontSize="11"
                             fontFamily="JetBrains Mono"
-                            letterSpacing=".04em"
                           >
-                            {String(lbl).toUpperCase()} {fmt(Number(val))}
+                            {lbl} {fmt(Number(val))}
                           </text>
                         </g>
                       ))}
@@ -592,25 +569,17 @@ export function CommitPage({
           <dl className="ledger-stat-rack ledger-stat-rack-three">
             <div>
               <dt className="font-sans text-[11px] text-[var(--muted)]">Planned Risk</dt>
-              <dd className="text-sm font-semibold cx-mono mt-0.5">{fmt(metrics.risk)}</dd>
+              <dd className="text-sm font-semibold text-[var(--fin-down)] mt-0.5">{fmt(metrics.risk)}</dd>
             </div>
             <div>
               <dt className="font-sans text-[11px] text-[var(--muted)]">Potential Reward</dt>
-              <dd className="text-sm font-semibold cx-mono mt-0.5">{fmt(metrics.reward)}</dd>
+              <dd className="text-sm font-semibold text-[var(--fin-up)] mt-0.5">{fmt(metrics.reward)}</dd>
             </div>
             <div>
               <dt className="font-sans text-[11px] text-[var(--muted)]">Reward / Risk</dt>
               <dd className="text-sm font-semibold mt-0.5">{metrics.ratio ? `${metrics.ratio.toFixed(2)} : 1` : '—'}</dd>
             </div>
           </dl>
-
-          {Number(form.expiresHours) > 0 && (
-            <div className="cx-glass cx-window">
-              <div className="cx-eyebrow">Plan window</div>
-              <div className="cx-mono cx-window-time">{String(Math.floor(Number(form.expiresHours))).padStart(2, '0')}:00:00</div>
-              <small>The plan expires this long after you commit it.</small>
-            </div>
-          )}
         </section>
       </div>
 

@@ -1,0 +1,110 @@
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/inter.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/inter.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/inter.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./fonts/jetbrains-mono.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Measurements and surface treatments from the supplied 1100px Ledger boards. */
+.ledger-shell {
+  font-family: Inter, system-ui, sans-serif;
+}
+[data-theme="dark"] .ledger-shell {
+  --glass-fill: rgba(255,255,255,.07);
+  --glass-line: rgba(255,255,255,.14);
+  --glass-shine: rgba(255,255,255,.09);
+  --glass-shadow: rgba(0,0,0,.5);
+  background: radial-gradient(rgba(255,255,255,.08) 1px,transparent 1px) 0 0/22px 22px,
+    radial-gradient(800px 480px at 12% 0%,rgba(255,255,255,.17),transparent 62%),
+    radial-gradient(760px 480px at 100% 100%,rgba(255,255,255,.09),transparent 62%),
+    radial-gradient(500px 300px at 90% 0%,rgba(255,255,255,.05),transparent 70%),#050505;
+  background-attachment: fixed;
+}
+.ledger-shell .ledger-main { max-width: 1480px; margin-inline: auto; padding-inline: clamp(16px,4.36vw,64px); }
+.ledger-shell .ledger-capsule { gap: clamp(6px,1.65vw,22px); padding: 9px 22px; font-size: 13px; }
+.ledger-shell .ledger-capsule button { background: transparent; padding: 2px 0; }
+.ledger-capsule-brand { letter-spacing: .12em; }
+.ledger-shell .concept-label { font-size: 11px; font-weight: 500; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ledger-shell .ledger-overview-heading h1,.concept-mirror h1 { font-size: clamp(29px,3.4vw,44px); font-weight: 700; letter-spacing: -.03em; line-height: 1.08; }
+.ledger-shell .ledger-overview-heading .concept-equity { font-size: clamp(40px,6vw,72px); letter-spacing: -.045em; }
+.ledger-shell .ledger-detail-panel,.ledger-glass,.concept-check {
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 var(--glass-shine),0 24px 60px var(--glass-shadow);
+}
+.concept-quotes { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; color: var(--muted); font-size: 12px; }
+.concept-quotes button { font-family: 'JetBrains Mono',monospace; }
+.concept-quotes strong { color: var(--fg); margin-inline-start: 4px; }
+.ledger-shell[data-page="Home"] .ledger-portfolio-grid { margin-block: 18px; }
+.ledger-shell[data-page="Home"] .ledger-portfolio-grid > section { border-radius: 18px; padding: 18px; border: 1px solid var(--glass-line); background: var(--glass-fill); }
+.concept-mirror { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 18px; align-items: center; min-height: min(540px,65vh); }
+.concept-mirror header { grid-column: 1; grid-row: 1; }
+.concept-mirror h1 { margin-top: 7px; }
+.concept-score { grid-area: 1 / 2 / 4 / 3; justify-self: center; display: grid; place-content: center; text-align: center;
+  width: min(95%,380px); aspect-ratio: 1; border-radius: 50%; border: 1px dashed var(--muted);
+  background: radial-gradient(closest-side, transparent 75%,var(--glass-line) 76%,transparent 77%,transparent 88%,var(--glass-line) 89%,transparent 90%); }
+.concept-score strong { font-size: clamp(48px,8vw,94px); line-height: 1; letter-spacing: -.05em; }
+.concept-check { display: grid; gap: 5px; padding: 16px 18px; text-align: left; border-radius: 18px; background: var(--glass-fill); border: 1px solid var(--glass-line); }
+.concept-check strong { font: 20px 'JetBrains Mono',monospace; }
+.concept-check small { color: var(--muted); text-transform: capitalize; }
+.concept-check[aria-pressed="true"] { border-color: var(--muted); }
+.concept-check:nth-of-type(1) { grid-area: 2 / 1; }
+.concept-check:nth-of-type(2) { grid-area: 3 / 1; }
+.concept-check:nth-of-type(3) { grid-area: 1 / 3; align-self: end; }
+.concept-check:nth-of-type(4) { grid-area: 2 / 3; }
+.ledger-shell[data-page="Commit"] .ledger-price-plot { min-height: clamp(200px,28vw,410px); display: grid; align-items: center; }
+.concept-eclipse { width: 100%; text-align: center; padding: 12px 0; }
+.concept-eclipse-disc { width: clamp(130px,20vw,220px); aspect-ratio: 1; border-radius: 50%; margin: 0 auto 38px; background: #000;
+  box-shadow: 0 0 0 2px #fff,0 0 40px 6px rgba(255,255,255,.7),0 0 120px 40px rgba(255,255,255,.28),inset 0 0 40px rgba(255,255,255,.12); }
+.concept-eclipse h1 { margin-top: 8px; }
+.ledger-lantern-page { position: relative; }
+.ledger-lantern-page::before { content: ''; display: block; height: clamp(140px,40vw,520px); background: url('./lantern-orb.svg') center/contain no-repeat; pointer-events: none; }
+@media (min-width: 900px) {
+  .ledger-shell[data-page="Commit"] .ledger-detail-split { grid-template-columns: minmax(0,1.65fr) minmax(320px,1fr); align-items: start; }
+  .ledger-shell[data-page="Commit"] .ledger-detail-split > section:first-child { grid-column: 2; grid-row: 1; }
+  .ledger-shell[data-page="Commit"] .ledger-detail-split > section:nth-child(2) { grid-column: 1; grid-row: 1; }
+  .ledger-shell[data-page="Replay"] .ledger-replay-split { grid-template-columns: 1fr; }
+  .ledger-replay-split > :nth-child(2) { grid-row: 1; }
+  .ledger-lantern-page { padding-left: 42%; min-height: 520px; }
+  .ledger-lantern-page::before { position: absolute; top: 0; left: -4%; width: 46%; }
+  .ledger-lantern-page .ledger-calm-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .concept-mirror { grid-template-columns: repeat(2,minmax(0,1fr)); min-height: auto; }
+  .concept-mirror header,.concept-score { grid-column: 1/-1; grid-row: auto; }
+  .concept-score { max-width: 220px; }
+  .concept-mirror .concept-check { grid-area: auto; align-self: stretch; }
+}
