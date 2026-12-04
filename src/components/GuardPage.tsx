@@ -194,10 +194,10 @@ export function GuardPage({
                         type="button"
                         onClick={() => toggleDay(idx)}
                         aria-pressed={active}
-                        className={`px-3 py-1.5 border font-mono text-xs cursor-pointer ${
+                        className={`rounded-full px-3.5 py-1.5 border font-mono text-xs cursor-pointer transition-colors ${
                           active
                             ? 'border-[var(--fg)] bg-[var(--accent)] text-[var(--accent-fg)] font-semibold'
-                            : 'border-[var(--border)] bg-[var(--bg)] text-[var(--muted)]'
+                            : 'border-[var(--glass-line,var(--border))] bg-[var(--bg)] text-[var(--muted)]'
                         }`}
                       >
                         {day}
@@ -240,7 +240,7 @@ export function GuardPage({
             <button
               type="submit"
               disabled={busy}
-              className="px-5 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+              className="cx-btn !py-2.5 !px-5 text-xs"
             >
               Save rules
             </button>

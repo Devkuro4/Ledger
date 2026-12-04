@@ -149,214 +149,203 @@ export function LanternPage({
   const currentTopic = TOPICS.find((item) => item.id === topic) ?? TOPICS[0];
 
   return (
-    <>
-      <div className="cx-stage">
-        {/* Left Concentric Radiant Orb SVG (left:-40, top:4 relative to 66px topbar, 520x520) */}
-        <svg
-          className="cx-abs"
-          style={{ left: -40, top: 4, width: 520, height: 520, maxWidth: '100%' }}
-          viewBox="0 0 520 520"
-          role="img"
-          aria-label="Lantern orb"
-        >
-          <defs>
-            <radialGradient id="ln-o" cx=".38" cy=".32">
-              <stop offset="0" stopColor="#ffffff" />
-              <stop offset=".35" stopColor="#ffffff" />
-              <stop offset="1" stopColor="#a1a1aa" />
-            </radialGradient>
-            <filter id="ln-b" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="28" />
-            </filter>
-          </defs>
-          <circle cx="260" cy="260" r="250" fill="none" stroke="#a1a1aa" strokeOpacity="0.25" strokeDasharray="2 8" />
-          <circle cx="260" cy="260" r="200" fill="none" stroke="#a1a1aa" strokeOpacity="0.35" />
-          <circle cx="260" cy="260" r="150" fill="none" stroke="#a1a1aa" strokeOpacity="0.5" />
-          <circle cx="260" cy="260" r="110" fill="#a1a1aa" opacity=".7" filter="url(#ln-b)" />
-          <circle cx="260" cy="260" r="88" fill="url(#ln-o)" />
-        </svg>
-
-        {/* Top-Right Insight Block (left:470, top:30, width:580) */}
-        <div className="cx-abs" style={{ left: 470, top: 30, width: 580 }}>
-          <div className="cx-k">Lantern · this week’s focus</div>
-          <div
-            style={{
-              fontSize: 42,
-              fontWeight: 700,
-              letterSpacing: '-0.03em',
-              lineHeight: 1.08,
-              margin: '8px 0 12px',
-            }}
+    <div className="cx-page">
+      {/* Main 2-Column Aligned Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-center">
+        {/* Centered Lantern Orb */}
+        <div className="flex items-center justify-center">
+          <svg
+            width="300"
+            height="300"
+            viewBox="0 0 520 520"
+            role="img"
+            aria-label="Lantern orb"
+            className="max-w-full h-auto"
           >
-            {heroHeadline.before} <span className="cx-t">{heroHeadline.highlight}</span> {heroHeadline.after}
-          </div>
-          <div style={{ fontSize: 15, lineHeight: 1.55, color: 'var(--cx-subtle)', maxWidth: 500 }}>
-            {heroNarrative}
-          </div>
+            <defs>
+              <radialGradient id="ln-o" cx=".38" cy=".32">
+                <stop offset="0" stopColor="#ffffff" />
+                <stop offset=".35" stopColor="#ffffff" />
+                <stop offset="1" stopColor="#a1a1aa" />
+              </radialGradient>
+              <filter id="ln-b" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="28" />
+              </filter>
+            </defs>
+            <circle cx="260" cy="260" r="244" fill="none" stroke="#a1a1aa" strokeOpacity="0.25" strokeDasharray="2 8" />
+            <circle cx="260" cy="260" r="196" fill="none" stroke="#a1a1aa" strokeOpacity="0.35" />
+            <circle cx="260" cy="260" r="148" fill="none" stroke="#a1a1aa" strokeOpacity="0.5" />
+            <circle cx="260" cy="260" r="108" fill="#a1a1aa" opacity=".68" filter="url(#ln-b)" />
+            <circle cx="260" cy="260" r="84" fill="url(#ln-o)" />
+          </svg>
         </div>
 
-        {/* Bottom-Left Aggregate Checks Card (left:470, top:244, width:360, height:280) */}
-        <div className="cx-g cx-abs" style={{ left: 470, top: 244, width: 360, minHeight: 280 }}>
-          <div className="cx-k">Aggregate checks</div>
-          {a.dimensions.map((dimension) => {
-            const pct = dimension.score ?? 0;
-            const weak = dimension.score !== null && dimension.score < 65;
-            return (
-              <div key={dimension.name} style={{ marginTop: 14 }}>
-                <div className="cx-m" style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, paddingBottom: 6 }}>
-                  <span>{dimension.name}</span>
-                  <span>{dimension.score === null ? '—' : `${dimension.score}%`}</span>
-                </div>
-                <div style={{ height: 7, background: 'rgba(255,255,255,.1)', borderRadius: 4 }}>
-                  <div
-                    style={{
-                      width: `${pct}%`,
-                      height: 7,
-                      borderRadius: 4,
-                      background: weak ? '#71717a' : 'linear-gradient(90deg, #ffffff, #a1a1aa)',
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Bottom-Right Optional AI Review Card (left:850, top:244, width:202, height:280) */}
-        <div
-          className="cx-g cx-abs"
-          style={{
-            left: 850,
-            top: 244,
-            width: 202,
-            minHeight: 280,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-          }}
-        >
+        {/* Right Focus + Equal-Height Cards */}
+        <div className="space-y-5">
           <div>
-            <div style={{ fontSize: 14, fontWeight: 600 }}>Optional AI review</div>
-            <div style={{ fontSize: 12, color: 'var(--cx-muted)', marginTop: 8, lineHeight: 1.5 }}>
-              Aggregate scores only. AI never sets scores.
-            </div>
-            <label className="flex items-start gap-2 text-[11px] text-[var(--cx-muted)] mt-4 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="mt-0.5"
-              />
-              <span>Share aggregate counts</span>
-            </label>
+            <div className="cx-k">Lantern · this week’s focus</div>
+            <h1 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+              {heroHeadline.before} <span className="cx-t">{heroHeadline.highlight}</span> {heroHeadline.after}
+            </h1>
+            <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--cx-subtle)] max-w-2xl">
+              {heroNarrative}
+            </p>
           </div>
-          <button
-            type="button"
-            disabled={busy || !hasAnyEvidence}
-            onClick={() => void requestCoaching()}
-            className="cx-btn w-full"
-          >
-            {busy ? 'Reviewing…' : 'Request review'}
-          </button>
+
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_230px] gap-4 items-stretch">
+            <div className="cx-g">
+              <div className="cx-k">Aggregate checks</div>
+              {a.dimensions.map((dimension) => {
+                const pct = dimension.score ?? 0;
+                const weak = dimension.score !== null && dimension.score < 65;
+                return (
+                  <div key={dimension.name} className="mt-3.5">
+                    <div className="cx-m flex justify-between text-[13px] pb-1.5">
+                      <span>{dimension.name}</span>
+                      <span>{dimension.score === null ? '—' : `${dimension.score}%`}</span>
+                    </div>
+                    <div className="h-[7px] bg-white/10 rounded">
+                      <div
+                        className="h-[7px] rounded transition-all"
+                        style={{
+                          width: `${pct}%`,
+                          background: weak ? '#71717a' : 'linear-gradient(90deg, #ffffff, #a1a1aa)',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="cx-g flex flex-col justify-between">
+              <div>
+                <div className="text-sm font-semibold">Optional AI review</div>
+                <div className="text-xs text-[var(--cx-muted)] mt-2 leading-relaxed">
+                  Aggregate scores only. AI never sets scores.
+                </div>
+                <label className="flex items-start gap-2 text-[11px] text-[var(--cx-muted)] mt-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>Share aggregate counts</span>
+                </label>
+              </div>
+              <button
+                type="button"
+                disabled={busy || !hasAnyEvidence}
+                onClick={() => void requestCoaching()}
+                className="cx-btn w-full mt-4"
+              >
+                {busy ? 'Reviewing…' : 'Request review'}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Below-the-fold AI Review Response, Topics & Evidence */}
-      <div className="cx-below-fold">
-        {(cached || statusMsg) && (
-          <section className="cx-g space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="cx-k">{currentTopic.label} · AI Coaching</div>
-              {cached && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(cached.at).toLocaleString()}</span>}
-            </div>
-            {cached && <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--cx-text)]">{cached.text}</p>}
-            {statusMsg && <p role="status" className="cx-m text-xs text-[var(--cx-muted)]">{statusMsg}</p>}
-          </section>
-        )}
+      {/* AI Review Output */}
+      {(cached || statusMsg) && (
+        <section className="cx-g space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="cx-k">{currentTopic.label} · AI Coaching</div>
+            {cached && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(cached.at).toLocaleString()}</span>}
+          </div>
+          {cached && <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--cx-text)]">{cached.text}</p>}
+          {statusMsg && (
+            <p role="status" className="cx-m text-xs text-[var(--cx-muted)]">
+              {statusMsg}
+            </p>
+          )}
+        </section>
+      )}
 
-        <details className="cx-details">
-          <summary>
-            <span>Coaching topics, execution evidence &amp; history</span>
-            <span className="cx-k">{TOPICS.find((t) => t.id === topic)?.label}</span>
-          </summary>
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {TOPICS.map((t) => (
+      {/* Topics, Evidence & Review History */}
+      <details className="cx-details">
+        <summary>
+          <span>Coaching topics, execution evidence &amp; history</span>
+          <span className="cx-k">{TOPICS.find((t) => t.id === topic)?.label}</span>
+        </summary>
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {TOPICS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTopic(t.id)}
+                aria-pressed={topic === t.id}
+                className={`cx-pill cx-pill-btn ${topic === t.id ? 'on' : ''}`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-[var(--cx-muted)]">{currentTopic.prompt}</p>
+
+          {allReports.length > 0 && (
+            <div className="divide-y divide-[var(--cx-line)] border border-[var(--cx-line)] rounded-xl">
+              {allReports
+                .slice(-4)
+                .reverse()
+                .map(({ execution: e, result: r }) => {
+                  const fails = r?.checks.filter((c) => c.status === 'fail').map((c) => c.name) ?? [];
+                  return (
+                    <div key={e.id} className="p-3 flex items-start justify-between gap-3 text-xs">
+                      <div className="flex items-start gap-2.5">
+                        {r?.verdict === 'adherent' ? (
+                          <CheckCircle2 className="w-4 h-4 text-[var(--fin-up)] shrink-0 mt-0.5" />
+                        ) : (
+                          <AlertCircle className="w-4 h-4 text-[var(--fin-warn)] shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <div className="font-semibold">
+                            {e.market} · <span className="uppercase">{e.side}</span>
+                          </div>
+                          <p className="text-[var(--cx-muted)] mt-0.5">
+                            {!r
+                              ? 'Match this execution to a committed blueprint to evaluate adherence.'
+                              : fails.length
+                                ? `Deviations detected on: ${fails.join(', ')}.`
+                                : r.verdict === 'adherent'
+                                  ? 'All evaluated checks matched the committed blueprint.'
+                                  : 'Incomplete evidence — verify missing parameters before drawing conclusions.'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="cx-m text-[11px] text-[var(--cx-muted)] shrink-0">
+                        {new Date(e.openedAt).toLocaleDateString()}
+                      </span>
+                    </div>
+                  );
+                })}
+            </div>
+          )}
+
+          {historyEntries.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-[var(--cx-line)]">
+              <div className="flex items-center justify-between">
+                <span className="cx-k">Previous reviews ({historyEntries.length})</span>
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => setTopic(t.id)}
-                  aria-pressed={topic === t.id}
-                  className={`cx-pill cx-pill-btn ${topic === t.id ? 'on' : ''}`}
+                  onClick={() => void onSaveCoaching(undefined, w.coaching)}
+                  className="cx-pill cx-pill-btn !py-1 !px-2.5 text-[11px] inline-flex items-center gap-1"
                 >
-                  {t.label}
+                  <Trash2 size={12} /> Clear memory
                 </button>
+              </div>
+              {historyEntries.map((entry) => (
+                <div key={entry.key + entry.at} className="border border-[var(--cx-line)] rounded-xl p-3 text-xs space-y-1">
+                  <div className="cx-m text-[10px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
+                  <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
+                </div>
               ))}
             </div>
-            <p className="text-xs text-[var(--cx-muted)]">{currentTopic.prompt}</p>
-
-            {allReports.length > 0 && (
-              <div className="divide-y divide-[var(--cx-line)] border border-[var(--cx-line)] rounded-xl">
-                {allReports
-                  .slice(-4)
-                  .reverse()
-                  .map(({ execution: e, result: r }) => {
-                    const fails = r?.checks.filter((c) => c.status === 'fail').map((c) => c.name) ?? [];
-                    return (
-                      <div key={e.id} className="p-3 flex items-start justify-between gap-3 text-xs">
-                        <div className="flex items-start gap-2.5">
-                          {r?.verdict === 'adherent' ? (
-                            <CheckCircle2 className="w-4 h-4 text-[var(--fin-up)] shrink-0 mt-0.5" />
-                          ) : (
-                            <AlertCircle className="w-4 h-4 text-[var(--fin-warn)] shrink-0 mt-0.5" />
-                          )}
-                          <div>
-                            <div className="font-semibold">
-                              {e.market} · <span className="uppercase">{e.side}</span>
-                            </div>
-                            <p className="text-[var(--cx-muted)] mt-0.5">
-                              {!r
-                                ? 'Match this execution to a committed blueprint to evaluate adherence.'
-                                : fails.length
-                                  ? `Deviations detected on: ${fails.join(', ')}.`
-                                  : r.verdict === 'adherent'
-                                    ? 'All evaluated checks matched the committed blueprint.'
-                                    : 'Incomplete evidence — verify missing parameters before drawing conclusions.'}
-                            </p>
-                          </div>
-                        </div>
-                        <span className="cx-m text-[11px] text-[var(--cx-muted)] shrink-0">
-                          {new Date(e.openedAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-
-            {historyEntries.length > 0 && (
-              <div className="space-y-2 pt-2 border-t border-[var(--cx-line)]">
-                <div className="flex items-center justify-between">
-                  <span className="cx-k">Previous reviews ({historyEntries.length})</span>
-                  <button
-                    type="button"
-                    onClick={() => void onSaveCoaching(undefined, w.coaching)}
-                    className="cx-pill cx-pill-btn !py-1 !px-2.5 text-[11px] inline-flex items-center gap-1"
-                  >
-                    <Trash2 size={12} /> Clear memory
-                  </button>
-                </div>
-                {historyEntries.map((entry) => (
-                  <div key={entry.key + entry.at} className="border border-[var(--cx-line)] rounded-xl p-3 text-xs space-y-1">
-                    <div className="cx-m text-[10px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
-                    <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </details>
-      </div>
-    </>
+          )}
+        </div>
+      </details>
+    </div>
   );
 }

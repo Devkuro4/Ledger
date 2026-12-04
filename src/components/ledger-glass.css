@@ -36,7 +36,11 @@
 }
 
 .ledger-shell { display: block; }
-.ledger-shell .ledger-main { width: min(100%, 1480px); }
+.ledger-shell .ledger-main {
+  width: min(1120px, calc(100% - 32px));
+  margin-inline: auto;
+  padding: 20px 0 56px;
+}
 .ledger-shell .ledger-topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -74,29 +78,30 @@
 .ledger-top-actions { gap: 3px; padding: 3px; }
 .ledger-shell .ledger-top-actions button { border-radius: 999px; }
 .ledger-shell .ledger-mode { padding-inline: 8px; }
-.ledger-shell .ledger-banner { max-width: 1408px; margin: 4px auto; border: 1px solid var(--glass-line); border-radius: 12px; }
+.ledger-shell .ledger-banner { max-width: 1120px; margin: 4px auto; border: 1px solid var(--glass-line); border-radius: 14px; }
 .ledger-shell .ledger-drawer { background: var(--glass-fill); backdrop-filter: blur(20px); }
 .ledger-shell .ledger-drawer-body { background: transparent; }
 .ledger-shell .ledger-nav-group button, .ledger-shell .ledger-avatar { border-radius: 10px; }
 
 .ledger-glass,
-.ledger-shell :is(.ledger-detail-panel, .ledger-data-panel, .ledger-stat-rack, .ledger-day-report),
+.ledger-shell :is(.ledger-detail-panel, .ledger-data-panel, .ledger-stat-rack, .ledger-day-report, .ledger-card),
 .ledger-entry > :is(section, div),
 .ledger-landing main section > div[class*="border"] {
   min-width: 0;
-  border: 1px solid var(--glass-line);
+  border: 1px solid var(--cx-card-border, var(--glass-line));
   border-radius: 18px;
-  background: var(--glass-fill);
-  box-shadow: inset 0 1px 0 var(--glass-shine), 0 16px 42px var(--glass-shadow);
+  background: var(--cx-card-bg, var(--glass-fill));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
-.ledger-shell .ledger-data-panel { padding: 16px; }
+.ledger-shell .ledger-data-panel { padding: 18px; }
 .ledger-shell :is(.ledger-button, .ledger-secondary-button, .ledger-topic-list button),
 .ledger-landing button[class*="bg-[var(--accent)]"],
 .ledger-entry button[class*="bg-[var(--accent)]"],
 .ledger-terminal button[class*="bg-[var(--accent)]"] { border-radius: 999px; }
 [data-theme="dark"] :is(.ledger-shell, .ledger-entry, .ledger-landing) button[class*="bg-[var(--accent)]"] {
-  background: linear-gradient(100deg, #fff, #c7c7ce);
-  color: #121216;
+  background: linear-gradient(100deg, #fff, #a1a1aa);
+  color: #050505;
 }
 .ledger-shell :is(.ledger-overview-heading, .ledger-terminal) h1 { letter-spacing: -.025em; }
 .ledger-shell :is(button, summary, input, textarea, select):focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }

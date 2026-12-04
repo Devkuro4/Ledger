@@ -67,15 +67,15 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px] font-mono">
+            <div className="inline-flex rounded-full border border-[var(--glass-line,var(--border))] bg-[var(--cx-pill-bg)] p-0.5 text-[11px] font-mono">
               {([7, 14, 30] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
                   onClick={() => setWindowDays(d)}
                   aria-pressed={windowDays === d}
-                  className={`px-2.5 py-1 cursor-pointer ${
-                    windowDays === d ? 'bg-[var(--accent)] text-[var(--accent-fg)]' : 'text-[var(--muted)]'
+                  className={`rounded-full px-3 py-1 cursor-pointer transition-colors ${
+                    windowDays === d ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold' : 'text-[var(--muted)]'
                   }`}
                 >
                   {d} days
@@ -256,52 +256,37 @@ export function EclipsePage({
   };
 
   return (
-    <>
-      <div className="cx-stage">
-        {/* Centered Eclipse Disc (left:440, top:10 relative to 66px topbar, 220x220) */}
+    <div className="cx-page">
+      {/* Centered Eclipse Sanctuary Card / Stack */}
+      <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-6">
         <div
-          className={`cx-abs ${phase !== 'rest' ? 'cx-eclipse-disc-breathe' : ''}`}
+          className={phase !== 'rest' ? 'cx-eclipse-disc-breathe' : ''}
           onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
           title="Click to toggle breathing guide"
           style={{
-            left: 440,
-            top: 10,
-            width: 220,
-            height: 220,
+            width: 196,
+            height: 196,
             borderRadius: '50%',
             background: '#000',
             cursor: 'pointer',
             boxShadow:
-              '0 0 0 2px #fff, 0 0 40px 6px rgba(255,255,255,.7), 0 0 120px 40px rgba(255,255,255,.28), inset 0 0 40px rgba(255,255,255,.12)',
+              '0 0 0 2px #fff, 0 0 40px 6px rgba(255,255,255,.7), 0 0 110px 36px rgba(255,255,255,.26), inset 0 0 40px rgba(255,255,255,.12)',
           }}
         />
 
-        {/* Centered Headline Block (left:0, top:256, width:1100) */}
-        <div className="cx-abs" style={{ left: 0, top: 256, width: 1100, textAlign: 'center' }}>
+        <div>
           <div className="cx-k">
             Eclipse · {phase === 'in' ? 'breathe in gently' : phase === 'out' ? 'breathe out slowly' : r.active ? 'pause active' : 'voluntary pause'}
           </div>
-          <div style={{ fontSize: 44, fontWeight: 700, letterSpacing: '-0.03em', margin: '8px 0 8px' }}>
+          <h1 className="mt-2 text-3xl sm:text-5xl font-bold tracking-tight">
             Take a pause before your <span className="cx-t">next trade</span>
-          </div>
-          <div style={{ fontSize: 15, color: 'var(--cx-muted)' }}>
+          </h1>
+          <p className="mt-2 text-sm sm:text-[15px] text-[var(--cx-muted)]">
             Notes stay private and are never sent to AI coaching.
-          </div>
+          </p>
         </div>
 
-        {/* 3 Interactive Pill Checklist Chips (left:0, top:392, width:1100) */}
-        <div
-          className="cx-abs"
-          style={{
-            left: 0,
-            top: 392,
-            width: 1100,
-            display: 'flex',
-            justifyContent: 'center',
-            gap: 16,
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="flex flex-wrap justify-center gap-3">
           {PILL_STEPS.map(({ idx, label }) => {
             const checked = completed.includes(idx);
             return (
@@ -310,17 +295,9 @@ export function EclipsePage({
                 type="button"
                 aria-pressed={checked}
                 onClick={() => toggleStep(idx)}
-                className="cx-g cursor-pointer transition-colors hover:border-white/30"
+                className="cx-g cursor-pointer transition-colors hover:border-[var(--cx-text)] !rounded-full !py-3 !px-5 flex items-center gap-2.5 text-sm text-[var(--cx-text)]"
                 style={{
-                  position: 'static',
-                  padding: '14px 22px',
-                  borderRadius: 99,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  fontSize: 14,
-                  color: 'var(--cx-text)',
-                  borderColor: checked ? 'rgba(255,255,255,0.4)' : undefined,
+                  borderColor: checked ? 'var(--cx-text)' : undefined,
                 }}
               >
                 <span
@@ -332,8 +309,8 @@ export function EclipsePage({
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    background: checked ? '#fff' : 'transparent',
-                    color: '#050505',
+                    background: checked ? 'var(--cx-text)' : 'transparent',
+                    color: 'var(--cx-shroud)',
                   }}
                 >
                   {checked && <Check size={10} strokeWidth={3} />}
@@ -344,85 +321,88 @@ export function EclipsePage({
           })}
         </div>
 
-        {/* Centered CTA Button (left:0, top:482, width:1100) */}
-        <div className="cx-abs" style={{ left: 0, top: 482, width: 1100, textAlign: 'center' }}>
+        <div>
           <button type="button" disabled={busy} onClick={() => void handleReturn()} className="cx-btn">
             Return to workspace
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Below-the-fold Private Reflection, Pause Toggle & Behavioral Summary */}
-      <div className="cx-below-fold">
-        <section className="cx-g flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="cx-k">Trading pause status</div>
-            <div className="text-sm font-medium">
-              {r.active ? 'New paper entries paused · Exits remain open' : 'Paper entries open'}
-            </div>
-            {msg && <p role="status" className="text-xs text-[var(--cx-muted)]">{msg}</p>}
+      {/* Pause Status & Controls */}
+      <section className="cx-g flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="cx-k">Trading pause status</div>
+          <div className="text-sm font-medium">
+            {r.active ? 'New paper entries paused · Exits remain open' : 'Paper entries open'}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          {msg && (
+            <p role="status" className="text-xs text-[var(--cx-muted)]">
+              {msg}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
+            className="cx-pill cx-pill-btn"
+          >
+            {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
+          </button>
+          {!r.active ? (
             <button
               type="button"
-              onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
-              className="cx-pill cx-pill-btn"
+              disabled={busy}
+              onClick={() => void saveState(true)}
+              className="cx-pill cx-pill-btn inline-flex items-center gap-1.5"
             >
-              {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
+              <PauseCircle size={14} /> Activate pause
             </button>
-            {!r.active ? (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void saveState(true)}
-                className="cx-pill cx-pill-btn inline-flex items-center gap-1.5"
-              >
-                <PauseCircle size={14} /> Activate pause
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void saveState(false)}
-                className="cx-pill cx-pill-btn on inline-flex items-center gap-1.5"
-              >
-                <PlayCircle size={14} /> End pause
-              </button>
-            )}
-          </div>
-        </section>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveState(false)}
+              className="cx-pill cx-pill-btn on inline-flex items-center gap-1.5"
+            >
+              <PlayCircle size={14} /> End pause
+            </button>
+          )}
+        </div>
+      </section>
 
-        <details className="cx-details">
-          <summary>
-            <span>Private reflection journal &amp; behavioral summary</span>
-            <span className="cx-k">{completed.length} / {recoverySteps.length} steps</span>
-          </summary>
-          <div className="space-y-4">
-            <div className="cx-m text-xs text-[var(--cx-muted)]">
-              Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
-            </div>
-            <textarea
-              rows={6}
-              maxLength={2000}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Write what triggered your recent deviation, what market context surrounded it, and what single boundary you will honor on your next session."
-              className="cx-textarea text-xs leading-relaxed"
-            />
-            <div className="flex items-center justify-between gap-3">
-              <span className="cx-m text-[11px] text-[var(--cx-muted)]">{notes.length} / 2000</span>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void saveState(r.active)}
-                className="cx-btn !py-2 !px-4 text-xs"
-              >
-                Save reflection
-              </button>
-            </div>
+      <details className="cx-details">
+        <summary>
+          <span>Private reflection journal &amp; behavioral summary</span>
+          <span className="cx-k">
+            {completed.length} / {recoverySteps.length} steps
+          </span>
+        </summary>
+        <div className="space-y-4">
+          <div className="cx-m text-xs text-[var(--cx-muted)]">
+            Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
           </div>
-        </details>
-      </div>
-    </>
+          <textarea
+            rows={6}
+            maxLength={2000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Write what triggered your recent deviation, what market context surrounded it, and what single boundary you will honor on your next session."
+            className="cx-textarea text-xs leading-relaxed"
+          />
+          <div className="flex items-center justify-between gap-3">
+            <span className="cx-m text-[11px] text-[var(--cx-muted)]">{notes.length} / 2000</span>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void saveState(r.active)}
+              className="cx-btn !py-2 !px-4 text-xs"
+            >
+              Save reflection
+            </button>
+          </div>
+        </div>
+      </details>
+    </div>
   );
 }

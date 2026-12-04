@@ -4,19 +4,20 @@
 .ledger-records label { display: inline-flex; flex-direction: column; gap: .25rem; }
 .ledger-records label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
 .ledger-records input:not([type="checkbox"]), .ledger-records select, .ledger-records textarea {
-  border: 1px solid currentColor;
-  border-radius: .4rem;
-  padding: .4rem .55rem;
+  border: 1px solid var(--glass-line, var(--border));
+  background: var(--bg);
+  border-radius: 10px;
+  padding: .45rem .65rem;
   min-width: 0;
   max-width: 100%;
 }
 .ledger-records textarea { width: min(30rem, 100%); }
 .ledger-record-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: .6rem 0; }
-.ledger-record-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; max-width: 34rem; text-align: center; }
-.ledger-record-calendar button { min-height: 2.6rem; border: 1px solid currentColor; border-radius: .4rem; }
-.ledger-record-calendar button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
-.ledger-record-calendar small { display: block; }
-.ledger-record-entry { border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: .6rem 0; overflow-wrap: anywhere; }
+.ledger-record-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .4rem; max-width: 34rem; text-align: center; }
+.ledger-record-calendar button { min-height: 2.6rem; border: 1px solid var(--glass-line, var(--border)); background: var(--bg); border-radius: 10px; cursor: pointer; }
+.ledger-record-calendar button[aria-pressed="true"] { outline: 2px solid var(--fg); outline-offset: 1px; }
+.ledger-record-calendar small { display: block; color: var(--muted); }
+.ledger-record-entry { border-top: 1px solid var(--glass-line, color-mix(in srgb, currentColor 20%, transparent)); padding: .6rem 0; overflow-wrap: anywhere; }
 .ledger-record-entry summary, .ledger-records summary { cursor: pointer; }
 .ledger-record-entry summary span { font-size: .85em; }
 .ledger-record-entry dl { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: .2rem .75rem; margin: .6rem 0; }

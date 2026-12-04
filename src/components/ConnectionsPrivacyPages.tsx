@@ -69,56 +69,66 @@ export function ConnectionsPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4">
-          <div className="border-b border-[var(--border)] pb-3">
+    <div className="space-y-5">
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Connections</h1>
+          <p>External execution imports, read-only Devnet lookups, and spot feeds.</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="lg:col-span-6 cx-g space-y-4">
+          <div className="border-b border-[var(--cx-line)] pb-3">
             <h2 className="text-sm font-semibold">Data sources</h2>
-            <p className="text-[11px] text-[var(--muted)]">
-              Select a source to see its data and settings.
+            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
+              Select a source to see its status and controls.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs">
-            {nodes.map((n) => (
-              <button
-                key={n.id}
-                type="button"
-                onClick={() => setSelectedNode(n.id)}
-                aria-pressed={selectedNode === n.id}
-                className={`p-2.5 border text-left cursor-pointer ${
-                  selectedNode === n.id
-                    ? 'border-[var(--fg)] bg-[var(--bg-muted)]'
-                    : 'border-[var(--border)] bg-[var(--bg)]'
-                }`}
-              >
-                <div className="font-semibold">{n.label}</div>
-                <div className="text-[11px] font-mono text-[var(--muted)] mt-0.5">{n.status}</div>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {nodes.map((n) => {
+              const active = selectedNode === n.id;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => setSelectedNode(n.id)}
+                  aria-pressed={active}
+                  className="p-3 rounded-[14px] border text-left cursor-pointer transition-colors"
+                  style={{
+                    borderColor: active ? 'var(--cx-text)' : 'var(--cx-card-border)',
+                    background: active ? 'var(--cx-card-bg)' : 'var(--cx-pill-bg)',
+                  }}
+                >
+                  <div className="font-semibold text-[var(--cx-text)]">{n.label}</div>
+                  <div className="cx-m text-[11px] text-[var(--cx-muted)] mt-1">{n.status}</div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
         {/* Node Controls */}
-        <section className="xl:col-span-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4 text-xs">
-          <div className="border-b border-[var(--border)] pb-3">
+        <section className="lg:col-span-6 cx-g space-y-4 text-xs">
+          <div className="border-b border-[var(--cx-line)] pb-3">
             <h2 className="text-sm font-semibold">
               {nodes.find((n) => n.id === selectedNode)?.label ?? 'Source Controls'}
             </h2>
-            <p className="text-[11px] text-[var(--muted)]">
-              Unsupported live broker streaming is never implied as active
+            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
+              Unsupported live broker streaming is never implied as active.
             </p>
           </div>
 
           {selectedNode === 'solana' && (
             <div className="space-y-4">
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[var(--muted)]">Public Solana Devnet Wallet Address</span>
+              <label className="block space-y-1.5">
+                <span className="text-[11px] text-[var(--cx-muted)]">Public Solana Devnet Wallet Address</span>
                 <input
                   type="text"
                   value={walletAddress}
                   onChange={(e) => onWalletAddress(e.target.value)}
                   placeholder="Enter public Devnet address (read-only lookup)"
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+                  className="cx-input cx-m text-xs"
                 />
               </label>
               <DevnetStatus address={walletAddress.trim()} />
@@ -127,7 +137,7 @@ export function ConnectionsPage({
 
           {selectedNode === 'paper' && (
             <div className="space-y-2">
-              <p className="text-[var(--fg-secondary)] leading-relaxed">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
                 Paper trading uses simulated USD collateral and fills against your committed plans. Real funds, fees, funding rates, and liquidation engines are not modeled.
               </p>
             </div>
@@ -135,7 +145,7 @@ export function ConnectionsPage({
 
           {selectedNode === 'coinbase' && (
             <div className="space-y-2">
-              <p className="text-[var(--fg-secondary)] leading-relaxed">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
                 Public Coinbase Exchange spot WebSocket ticker and REST candle/order-book endpoints provide live reference marks for SOL-USD, BTC-USD, and ETH-USD.
               </p>
             </div>
@@ -143,7 +153,7 @@ export function ConnectionsPage({
 
           {selectedNode === 'metatrader' && (
             <div className="space-y-2">
-              <p className="text-[var(--fg-secondary)] leading-relaxed">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
                 Continuous automated MT4/MT5 broker sync is not enabled. Import normalized CSV or JSON closed executions below; imported records are labeled user-reported.
               </p>
             </div>
@@ -152,38 +162,38 @@ export function ConnectionsPage({
       </div>
 
       {/* Normalized CSV / JSON Import */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-5 space-y-4 text-xs">
-        <div className="border-b border-[var(--border)] pb-3">
+      <section className="cx-g space-y-4 text-xs">
+        <div className="border-b border-[var(--cx-line)] pb-3">
           <h2 className="text-sm font-semibold">External Journal Import (Normalized CSV / JSON)</h2>
-          <p className="text-[11px] text-[var(--muted)]">
+          <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
             User-reported closed executions only. TradingView alerts cannot be treated as fills.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className="space-y-1">
-            <span className="text-[11px] text-[var(--muted)]">Source</span>
+            <span className="text-[11px] text-[var(--cx-muted)]">Source</span>
             <select
               value={csvSource}
               onChange={(e) => setCsvSource(e.target.value as 'metatrader' | 'solana')}
-              className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2"
+              className="cx-select text-xs"
             >
               <option value="metatrader">MetaTrader</option>
               <option value="solana">Solana</option>
             </select>
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-[var(--muted)]">Account Reference (matches Commit)</span>
+            <span className="text-[11px] text-[var(--cx-muted)]">Account Reference (matches Commit)</span>
             <input
               type="text"
               value={csvAccount}
               onChange={(e) => setCsvAccount(e.target.value)}
               placeholder="external-1"
-              className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono"
+              className="cx-input cx-m text-xs"
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-[var(--muted)]">Upload CSV / JSON</span>
+            <span className="text-[11px] text-[var(--cx-muted)]">Upload CSV / JSON</span>
             <input
               type="file"
               accept=".csv,.json,text/csv,application/json"
@@ -191,7 +201,7 @@ export function ConnectionsPage({
                 void handleFile(e.target.files?.[0]);
                 e.target.value = '';
               }}
-              className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5"
+              className="cx-input text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[var(--cx-pill-bg)] file:px-2.5 file:py-1 file:text-[11px] file:text-[var(--cx-text)]"
             />
           </label>
         </div>
@@ -201,7 +211,7 @@ export function ConnectionsPage({
           value={jsonText}
           onChange={(e) => setJsonText(e.target.value)}
           placeholder='[{"id":"trade-1","accountId":"external-1","source":"metatrader","market":"EURUSD","side":"long","openedAt":"2026-12-01T10:00:00Z","closedAt":"2026-12-01T10:30:00Z","entry":1.1,"exit":1.11,"size":1000,"pnl":10}]'
-          className="w-full border border-[var(--border-strong)] bg-[var(--bg)] p-3 font-mono text-[11px]"
+          className="cx-textarea cx-m text-[11px]"
         />
 
         <div className="flex flex-wrap items-center gap-3">
@@ -220,7 +230,7 @@ export function ConnectionsPage({
                 setBusy(false);
               }
             }}
-            className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+            className="cx-btn !py-2 !px-4 text-xs"
           >
             Validate &amp; import
           </button>
@@ -249,13 +259,13 @@ export function ConnectionsPage({
                 )
               )
             }
-            className="px-3 py-2 border border-[var(--border)] cursor-pointer"
+            className="cx-pill cx-pill-btn text-xs"
           >
             Load format example
           </button>
         </div>
         {msg && (
-          <div role="status" className="font-mono text-[11px] text-[var(--muted)]">
+          <div role="status" className="cx-m text-[11px] text-[var(--cx-muted)]">
             {msg}
           </div>
         )}
@@ -289,28 +299,28 @@ export function PrivacyTrustPage({
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (
-    <div className="max-w-4xl space-y-6 text-xs">
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
+    <div className="w-full space-y-5 text-xs">
+      <section className="cx-g space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cx-line)] pb-3">
           <div>
             <h2 className="text-base font-semibold">Your Data. Your Control.</h2>
-            <p className="text-[11px] text-[var(--muted)]">
+            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
               Transparent storage, AI consent, and export controls
             </p>
           </div>
-          <a href="/trust" target="_blank" rel="noreferrer" className="font-mono underline">
+          <a href="/trust" target="_blank" rel="noreferrer" className="cx-pill cx-pill-btn text-[11px]">
             Public Trust Center ↗
           </a>
         </div>
 
-        <p className="text-[var(--fg-secondary)] leading-relaxed">
+        <p className="text-[var(--cx-subtle)] leading-relaxed">
           Optional AI coaching transmits only aggregate check statistics and incomplete counts after explicit per-request consent. Blockchain lookups are read-only on Solana Devnet with zero transaction signing. Workspace records are{' '}
           {local
             ? 'stored in your current browser session for local preview.'
             : 'synchronized to your private Supabase cloud account when each mutation confirms.'}
         </p>
 
-        <div className="flex flex-wrap items-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
             type="button"
             onClick={() => {
@@ -323,7 +333,7 @@ export function PrivacyTrustPage({
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] font-medium cursor-pointer"
+            className="cx-btn !py-2 !px-4 text-xs"
           >
             Export JSON
           </button>
@@ -340,7 +350,7 @@ export function PrivacyTrustPage({
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="px-4 py-2 border border-[var(--border-strong)] cursor-pointer"
+            className="cx-pill cx-pill-btn text-xs"
           >
             Export Journal CSV
           </button>
@@ -349,14 +359,14 @@ export function PrivacyTrustPage({
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
-              className="px-4 py-2 border border-[var(--border)] text-[var(--fin-down)] cursor-pointer"
+              className="cx-pill cx-pill-btn text-xs !text-[var(--fin-down)]"
             >
               Clear preview records
             </button>
           )}
 
           {local && confirmClear && (
-            <div className="flex items-center gap-2 border border-[var(--fin-down)] px-3 py-1.5 bg-[var(--bg)]">
+            <div className="flex items-center gap-2 rounded-full border border-[var(--fin-down)] px-3 py-1.5 bg-[var(--cx-pill-bg)]">
               <span className="text-[11px] text-[var(--fin-down)]">Clear local preview data?</span>
               <button
                 type="button"
@@ -364,14 +374,14 @@ export function PrivacyTrustPage({
                   setConfirmClear(false);
                   onClearPreview();
                 }}
-                className="px-2 py-1 bg-[var(--fin-down)] text-white text-[11px] cursor-pointer"
+                className="rounded-full px-2.5 py-1 bg-[var(--fin-down)] text-white text-[11px] cursor-pointer"
               >
                 Confirm clear
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmClear(false)}
-                className="px-2 py-1 border border-[var(--border)] text-[11px] cursor-pointer"
+                className="cx-pill cx-pill-btn !py-0.5 !px-2.5 text-[11px]"
               >
                 Cancel
               </button>
@@ -382,7 +392,7 @@ export function PrivacyTrustPage({
             <button
               type="button"
               onClick={() => void onDeleteProfile()}
-              className="px-4 py-2 border border-[var(--border)] text-[var(--fin-down)] cursor-pointer"
+              className="cx-pill cx-pill-btn text-xs !text-[var(--fin-down)]"
             >
               Delete onboarding profile
             </button>
@@ -395,32 +405,32 @@ export function PrivacyTrustPage({
 
 export function TrustCenterView() {
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] p-6 sm:p-10">
-      <div className="max-w-3xl mx-auto border border-[var(--border)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
+    <div className="cx-canvas min-h-screen p-6 sm:p-10">
+      <div className="max-w-3xl mx-auto cx-g p-6 sm:p-8 space-y-6">
+        <div className="flex items-center justify-between border-b border-[var(--cx-line)] pb-4">
           <div>
-            <div className="font-bold text-base">LEDGER</div>
-            <div className="font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">YOU VS. YOU.</div>
+            <div className="font-bold text-base tracking-wider">LEDGER</div>
+            <div className="cx-m text-[10px] tracking-[0.16em] text-[var(--cx-muted)]">YOU VS. YOU.</div>
           </div>
-          <a href="/" className="text-xs font-mono underline">
+          <a href="/" className="cx-pill cx-pill-btn text-xs">
             Return to LEDGER
           </a>
         </div>
         <h1 className="text-2xl font-bold">Privacy &amp; Trust Center</h1>
-        <p className="text-xs text-[var(--muted)]">
+        <p className="text-xs text-[var(--cx-muted)]">
           Development preview — paper simulation and read-only Devnet diagnostics only.
         </p>
-        <div className="space-y-4 text-sm text-[var(--fg-secondary)] leading-relaxed">
+        <div className="space-y-4 text-sm text-[var(--cx-subtle)] leading-relaxed">
           <div>
-            <h2 className="font-semibold text-[var(--fg)]">Wallet Permissions</h2>
+            <h2 className="font-semibold text-[var(--cx-text)]">Wallet Permissions</h2>
             <p className="mt-1 text-xs">Read-only public address and transaction lookups on Solana Devnet. No custody, private keys, or signed orders.</p>
           </div>
           <div>
-            <h2 className="font-semibold text-[var(--fg)]">AI Transparency</h2>
+            <h2 className="font-semibold text-[var(--cx-text)]">AI Transparency</h2>
             <p className="mt-1 text-xs">Optional Lantern AI requests transmit only aggregate adherence counts and dimension scores after explicit per-request consent. AI never issues signals or executes trades.</p>
           </div>
           <div>
-            <h2 className="font-semibold text-[var(--fg)]">Evidence Integrity</h2>
+            <h2 className="font-semibold text-[var(--cx-text)]">Evidence Integrity</h2>
             <p className="mt-1 text-xs">Paper fills are simulated; external CSV/JSON imports are user-reported. Native perpetual execution remains disabled until protocol verification completes.</p>
           </div>
         </div>

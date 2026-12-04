@@ -310,7 +310,7 @@ export function PreviewJournal({
 
   if (!visible) {
     return (
-      <p className="mb-4 font-mono text-[11px] text-[var(--muted)]" role="status">
+      <p className="sr-only" role="status">
         {status}
         {recovery ? ' · Older local backup available in Privacy & Trust' : ''}
       </p>
@@ -318,15 +318,15 @@ export function PreviewJournal({
   }
 
   return (
-    <section className="max-w-4xl mb-6 border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4 text-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+    <section className="cx-g w-full mb-5 space-y-4 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--cx-line)] pb-3">
         <div>
           <h2 className="text-base font-semibold">Private Account Journal</h2>
-          <p className="text-[11px] text-[var(--muted)] mt-0.5">
+          <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
             Cloud-synchronized optimistic concurrency via Supabase
           </p>
         </div>
-        <span className="font-mono text-[11px] text-[var(--muted)]" role="status">
+        <span className="cx-m text-[11px] text-[var(--cx-muted)]" role="status">
           {status}
         </span>
       </div>
@@ -340,7 +340,7 @@ export function PreviewJournal({
           type="button"
           disabled={busy}
           onClick={() => void refresh()}
-          className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+          className="cx-btn !py-2 !px-4 text-xs"
         >
           Refresh account
         </button>
@@ -350,25 +350,25 @@ export function PreviewJournal({
             type="button"
             disabled={busy}
             onClick={() => setConfirmDelete(true)}
-            className="px-4 py-2 border border-[var(--border)] text-[var(--fin-down)] disabled:opacity-40 cursor-pointer"
+            className="cx-pill cx-pill-btn text-xs !text-[var(--fin-down)]"
           >
             Delete cloud journal
           </button>
         ) : (
-          <div className="flex items-center gap-2 border border-[var(--fin-down)] px-3 py-1.5 bg-[var(--bg)]">
+          <div className="flex items-center gap-2 rounded-full border border-[var(--fin-down)] px-3 py-1.5 bg-[var(--cx-pill-bg)]">
             <span className="text-[11px] text-[var(--fin-down)]">Delete all cloud trades &amp; balance?</span>
             <button
               type="button"
               disabled={busy}
               onClick={() => void remove()}
-              className="px-2 py-1 bg-[var(--fin-down)] text-white text-[11px] cursor-pointer"
+              className="rounded-full px-2.5 py-1 bg-[var(--fin-down)] text-white text-[11px] cursor-pointer"
             >
               Confirm delete
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="px-2 py-1 border border-[var(--border)] text-[11px] cursor-pointer"
+              className="cx-pill cx-pill-btn !py-0.5 !px-2.5 text-[11px]"
             >
               Cancel
             </button>
@@ -377,15 +377,15 @@ export function PreviewJournal({
       </div>
 
       {recovery && (
-        <div className="border-t border-[var(--border)] pt-4 space-y-2">
-          <p className="text-[var(--muted)]">
+        <div className="border-t border-[var(--cx-line)] pt-4 space-y-2">
+          <p className="text-[var(--cx-muted)]">
             An older browser-only journal was retained separately. It will not overwrite your cloud account.
           </p>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={download}
-              className="px-3 py-1.5 border border-[var(--border-strong)] cursor-pointer"
+              className="cx-pill cx-pill-btn text-xs"
             >
               Export recovery copy
             </button>
@@ -394,7 +394,7 @@ export function PreviewJournal({
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmRecover(true)}
-                className="px-3 py-1.5 border border-[var(--border)] cursor-pointer"
+                className="cx-pill cx-pill-btn text-xs"
               >
                 Recover if cloud is empty
               </button>
@@ -404,14 +404,14 @@ export function PreviewJournal({
                   type="button"
                   disabled={busy}
                   onClick={() => void recover()}
-                  className="px-2.5 py-1 bg-[var(--accent)] text-[var(--accent-fg)] cursor-pointer"
+                  className="cx-btn !py-1.5 !px-3 text-xs"
                 >
                   Confirm restore
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmRecover(false)}
-                  className="px-2.5 py-1 border border-[var(--border)] cursor-pointer"
+                  className="cx-pill cx-pill-btn !py-1 !px-3 text-xs"
                 >
                   Cancel
                 </button>

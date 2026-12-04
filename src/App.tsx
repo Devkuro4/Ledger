@@ -887,8 +887,6 @@ export default function App() {
           }} />
       )}
 
-      {page === 'Privacy & Trust' && <BehavioralPrivacy journal={w} onAction={ledgerAction} signedIn={Boolean(session && !local)} />}
-
       {page === 'Progress' && <ProgressPage w={w} paper={paper} />}
 
       {page === 'Eclipse' && (
@@ -919,34 +917,37 @@ export default function App() {
       )}
 
       {page === 'Privacy & Trust' && (
-        <PrivacyTrustPage
-          w={w}
-          paper={paper}
-          local={local}
-          hasSession={Boolean(session)}
-          userId={session?.user.id}
-          onClearPreview={() => {
-            setJournalEpoch((x) => x + 1);
-            setW({ ...initial(), profile: w.profile });
-            setPaper(freshPaper());
-            sessionStorage.removeItem('ledger-preview');
-            sessionStorage.removeItem('ledger-paper');
-            if (session) sessionStorage.removeItem(sessionKey(session.user.id));
-            setNotice('Preview records cleared.');
-          }}
-          onDeleteProfile={() =>
-            run(async () => {
-              if (!session || !supabase) return;
-              const { error } = await supabase
-                .from('profiles')
-                .delete()
-                .eq('user_id', session.user.id);
-              if (error) throw Error(error.message);
-              setW((old) => ({ ...old, profile: null }));
-              setNotice('Onboarding profile deleted. Auth account remains.');
-            })
-          }
-        />
+        <div className="space-y-5">
+          <BehavioralPrivacy journal={w} onAction={ledgerAction} signedIn={Boolean(session && !local)} />
+          <PrivacyTrustPage
+            w={w}
+            paper={paper}
+            local={local}
+            hasSession={Boolean(session)}
+            userId={session?.user.id}
+            onClearPreview={() => {
+              setJournalEpoch((x) => x + 1);
+              setW({ ...initial(), profile: w.profile });
+              setPaper(freshPaper());
+              sessionStorage.removeItem('ledger-preview');
+              sessionStorage.removeItem('ledger-paper');
+              if (session) sessionStorage.removeItem(sessionKey(session.user.id));
+              setNotice('Preview records cleared.');
+            }}
+            onDeleteProfile={() =>
+              run(async () => {
+                if (!session || !supabase) return;
+                const { error } = await supabase
+                  .from('profiles')
+                  .delete()
+                  .eq('user_id', session.user.id);
+                if (error) throw Error(error.message);
+                setW((old) => ({ ...old, profile: null }));
+                setNotice('Onboarding profile deleted. Auth account remains.');
+              })
+            }
+          />
+        </div>
       )}
     </AppShell>
   );

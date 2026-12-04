@@ -94,17 +94,17 @@ export function MirrorPage({
             ? 'Within planned entry zone'
             : 'Plan entry reference',
       passed: checkByName('Entry')?.status === 'pass',
-      pos: { left: 48, top: 254 },
     },
     {
       name: 'Size',
       color: '#d4d4d8',
       value: execution ? fmt(execution.size, 2) : '—',
       sub: matchedPlan
-        ? `Plan ${fmt(matchedPlan.size, 2)} · ${execution && Math.abs(execution.size - matchedPlan.size) < 0.001 ? 'exact' : checkByName('Size')?.status ?? 'checked'}`
+        ? `Plan ${fmt(matchedPlan.size, 2)} · ${
+            execution && Math.abs(execution.size - matchedPlan.size) < 0.001 ? 'exact' : checkByName('Size')?.status ?? 'checked'
+          }`
         : 'Plan position size',
       passed: checkByName('Size')?.status === 'pass',
-      pos: { left: 48, top: 384 },
     },
     {
       name: 'Leverage',
@@ -114,7 +114,6 @@ export function MirrorPage({
         ? `Plan ${matchedPlan.leverage}× · ${checkByName('Leverage')?.status === 'pass' ? 'on plan' : checkByName('Leverage')?.status ?? 'checked'}`
         : 'Plan leverage cap',
       passed: checkByName('Leverage')?.status === 'pass',
-      pos: { left: 792, top: 84 },
     },
     {
       name: 'Exit',
@@ -124,20 +123,18 @@ export function MirrorPage({
         const c = checkByName('Exit');
         if (!execution) return 'No exit recorded';
         if (execution.exitEvidence === 'unknown' || c?.status === 'unknown') {
-          return matchedPlan
-            ? `Manual close. Plan stop ${fmt(matchedPlan.stop)}. Unverified`
-            : 'Manual close. Unverified';
+          return matchedPlan ? `Manual close. Plan stop ${fmt(matchedPlan.stop)}. Unverified` : 'Manual close. Unverified';
         }
         return matchedPlan
-          ? `Plan ${execution.exitEvidence === 'target' ? 'target' : 'stop'} ${fmt(execution.exitEvidence === 'target' ? matchedPlan.target : matchedPlan.stop)} · ${c?.status ?? 'verified'}`
+          ? `Plan ${execution.exitEvidence === 'target' ? 'target' : 'stop'} ${fmt(
+              execution.exitEvidence === 'target' ? matchedPlan.target : matchedPlan.stop
+            )} · ${c?.status ?? 'verified'}`
           : 'Verified exit';
       })(),
       passed: checkByName('Exit')?.status === 'pass',
-      pos: { left: 792, top: 214 },
     },
   ];
 
-  // Prior-window comparison
   const prevScores = useMemo(() => {
     const half = Math.floor(allReports.length / 2);
     if (half < 2) return null;
@@ -153,240 +150,241 @@ export function MirrorPage({
   }, [allReports]);
 
   const evidenceForAxis = useMemo(
-    () =>
-      allReports.filter((r) =>
-        r.result?.checks.some((c) => c.name === selectedAxis && c.status !== 'unknown')
-      ),
+    () => allReports.filter((r) => r.result?.checks.some((c) => c.name === selectedAxis && c.status !== 'unknown')),
     [allReports, selectedAxis]
   );
 
   return (
-    <>
-      <div className="cx-stage">
-        {/* Top-Left Title (left:48, top:26 relative to 66px topbar) */}
-        <div className="cx-abs" style={{ left: 48, top: 26 }}>
+    <div className="cx-page">
+      {/* Unified Header Row */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
           <div className="cx-k">Mirror · You vs. You</div>
-          <div
-            style={{
-              fontSize: 34,
-              fontWeight: 700,
-              letterSpacing: '-0.02em',
-              marginTop: 6,
-              width: 300,
-              lineHeight: 1.1,
-            }}
-          >
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
             {checks.length ? `You followed ${passed} of ${totalChecks} commitments` : 'Your commitment review'}
-          </div>
+          </h1>
         </div>
-
-        {/* Center Segmented Ring SVG (left:360, top:74, 380x380) */}
-        <svg
-          className="cx-abs"
-          style={{ left: 360, top: 74, width: 380, height: 380, maxWidth: '100%' }}
-          viewBox="0 0 380 380"
-          role="img"
-          aria-label={`Four checks, ${passed} passed`}
-        >
-          <defs>
-            <filter id="mr-b" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="9" />
-            </filter>
-          </defs>
-          <circle cx="190" cy="190" r="150" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="16" />
-          <g filter="url(#mr-b)" opacity=".8">
-            {checkCards.map((card, i) =>
-              card.passed ? (
-                <circle
-                  key={`glow-${card.name}`}
-                  cx="190"
-                  cy="190"
-                  r="150"
-                  fill="none"
-                  stroke={RING_COLORS[i]}
-                  strokeWidth="16"
-                  strokeLinecap="round"
-                  strokeDasharray="200 842.5"
-                  strokeDashoffset={RING_OFFSETS[i]}
-                  transform="rotate(-90 190 190)"
-                />
-              ) : null
-            )}
-          </g>
-          {checkCards.map((card, i) => (
-            <circle
-              key={card.name}
-              cx="190"
-              cy="190"
-              r="150"
-              fill="none"
-              stroke={RING_COLORS[i]}
-              strokeWidth="16"
-              strokeLinecap="round"
-              strokeDasharray={`${card.passed ? 200 : 90} 842.5`}
-              strokeDashoffset={RING_OFFSETS[i]}
-              transform="rotate(-90 190 190)"
-              style={{ cursor: 'pointer', opacity: selectedAxis === card.name ? 1 : 0.88 }}
-              onClick={() => setSelectedAxis(card.name)}
-            />
-          ))}
-        </svg>
-
-        {/* Center Score Overlay (left:360, top:194, width:380) */}
-        <div className="cx-abs" style={{ left: 360, top: 194, width: 380, textAlign: 'center', pointerEvents: 'none' }}>
-          <div className="cx-t" style={{ fontSize: 92, fontWeight: 700, letterSpacing: '-0.04em', lineHeight: 1.05 }}>
-            {activeRecord ? displayScore : '—'}
-          </div>
-          <div className="cx-k">{statusText}</div>
-        </div>
-
-        {/* 4 Floating Check Cards */}
-        {checkCards.map((card) => (
-          <button
-            key={card.name}
-            type="button"
-            onClick={() => setSelectedAxis(card.name)}
-            className="cx-g cx-abs text-left cursor-pointer transition-transform hover:scale-[1.01]"
-            style={{
-              left: card.pos.left,
-              top: card.pos.top,
-              width: 260,
-              padding: '16px 18px',
-              borderColor: selectedAxis === card.name ? 'rgba(255,255,255,0.34)' : undefined,
-            }}
-          >
-            <div className="cx-k" style={{ color: card.color }}>
-              {card.name}
-            </div>
-            <div className="cx-m" style={{ fontSize: 20, margin: '6px 0 4px', color: 'var(--cx-text)' }}>
-              {card.value}
-            </div>
-            <div style={{ fontSize: 13, color: 'var(--cx-muted)', lineHeight: 1.4 }}>{card.sub}</div>
-          </button>
-        ))}
-      </div>
-
-      {/* Below-the-fold Mirror Evidence, Tolerance & Execution Journal */}
-      <div className="cx-below-fold">
-        <section className="cx-g space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="cx-k">Evidence for {selectedAxis}</div>
-              <div className="text-xs text-[var(--cx-muted)] mt-0.5">
-                {evidenceForAxis.length} records evaluated · Entry tolerance {tol}%
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {prevScores && (
-                <button
-                  type="button"
-                  onClick={() => setShowCompare((v) => !v)}
-                  aria-pressed={showCompare}
-                  className={`cx-pill cx-pill-btn inline-flex items-center gap-1.5 ${showCompare ? 'on' : ''}`}
-                >
-                  <GitCompare size={13} /> Compare earlier
-                </button>
-              )}
-              <select
-                aria-label="Filter execution source"
-                value={sourceFilter}
-                onChange={(e) => {
-                  setSourceFilter(e.target.value);
-                  setActiveId('');
-                }}
-                className="cx-select !w-auto text-xs"
-              >
-                <option value="all">All sources</option>
-                <option value="simulation">Paper simulation</option>
-                <option value="solana">Solana</option>
-                <option value="metatrader">MetaTrader</option>
-              </select>
-            </div>
-          </div>
-
-          {showCompare && prevScores && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              {intel.dimensions.map((d) => (
-                <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
-                  <div className="cx-k">{d.name}</div>
-                  <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
-                  <div className="text-[11px] text-[var(--cx-muted)]">
-                    Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
-                  </div>
-                </div>
-              ))}
-            </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {prevScores && (
+            <button
+              type="button"
+              onClick={() => setShowCompare((v) => !v)}
+              aria-pressed={showCompare}
+              className={`cx-pill cx-pill-btn inline-flex items-center gap-1.5 ${showCompare ? 'on' : ''}`}
+            >
+              <GitCompare size={13} /> Compare earlier
+            </button>
           )}
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
-            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-              <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
-              <span>{pat.unmatched}</span>
-            </div>
-            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-              <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
-              <span>{pat.ambiguous}</span>
-            </div>
-            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-              <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
-              <span>{pat.leverage}</span>
-            </div>
-            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-              <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
-              <span>
-                {pat.rapid} / {pat.lossOpportunities}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--cx-line)] text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-[var(--cx-muted)]">Entry tolerance (%)</span>
-              <input
-                type="number"
-                min="0"
-                max="10"
-                step="0.05"
-                value={tol}
-                onChange={(e) => setTol(Number(e.target.value))}
-                className="cx-input cx-m !w-24 !py-1"
-              />
-              <button
-                type="button"
-                onClick={async () => {
-                  setTolMsg('');
-                  try {
-                    decodeReviewSettings({ tolerancePct: tol });
-                    await onSaveTolerance(tol, currentTol);
-                    setTolMsg('Saved.');
-                  } catch (err) {
-                    setTolMsg(err instanceof Error ? err.message : String(err));
-                  }
-                }}
-                className="cx-pill cx-pill-btn"
-              >
-                Update
-              </button>
-              {tolMsg && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{tolMsg}</span>}
-            </div>
-          </div>
-        </section>
-
-        <ExecutionJournalPanel
-          w={w}
-          rows={filteredJournal}
-          activeRecord={activeRecord}
-          sourceFilter={sourceFilter}
-          onSourceFilter={(s) => {
-            setSourceFilter(s);
-            setActiveId('');
-          }}
-          onSelectId={setActiveId}
-          onEditMatch={onEditMatch}
-          onGoConnections={onGoConnections}
-        />
+          <select
+            aria-label="Filter execution source"
+            value={sourceFilter}
+            onChange={(e) => {
+              setSourceFilter(e.target.value);
+              setActiveId('');
+            }}
+            className="cx-select !w-auto text-xs"
+          >
+            <option value="all">All sources</option>
+            <option value="simulation">Paper simulation</option>
+            <option value="solana">Solana</option>
+            <option value="metatrader">MetaTrader</option>
+          </select>
+        </div>
       </div>
-    </>
+
+      {/* Symmetric 3-Column Bento Grid: Left Cards | Center Discipline Ring | Right Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_270px] gap-5 items-center">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+          {checkCards.slice(0, 2).map((card) => (
+            <button
+              key={card.name}
+              type="button"
+              onClick={() => setSelectedAxis(card.name)}
+              className="cx-g text-left cursor-pointer transition-colors"
+              style={{
+                borderColor: selectedAxis === card.name ? 'rgba(255,255,255,0.36)' : undefined,
+              }}
+            >
+              <div className="cx-k" style={{ color: card.color }}>
+                {card.name}
+              </div>
+              <div className="cx-m text-xl my-1.5 text-[var(--cx-text)]">{card.value}</div>
+              <div className="text-[13px] text-[var(--cx-muted)] leading-snug">{card.sub}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="relative flex items-center justify-center py-2">
+          <svg
+            width="320"
+            height="320"
+            viewBox="0 0 380 380"
+            role="img"
+            aria-label={`Four checks, ${passed} passed`}
+            className="max-w-full h-auto"
+          >
+            <defs>
+              <filter id="mr-b" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="9" />
+              </filter>
+            </defs>
+            <circle cx="190" cy="190" r="150" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="16" />
+            <g filter="url(#mr-b)" opacity=".8">
+              {checkCards.map((card, i) =>
+                card.passed ? (
+                  <circle
+                    key={`glow-${card.name}`}
+                    cx="190"
+                    cy="190"
+                    r="150"
+                    fill="none"
+                    stroke={RING_COLORS[i]}
+                    strokeWidth="16"
+                    strokeLinecap="round"
+                    strokeDasharray="200 842.5"
+                    strokeDashoffset={RING_OFFSETS[i]}
+                    transform="rotate(-90 190 190)"
+                  />
+                ) : null
+              )}
+            </g>
+            {checkCards.map((card, i) => (
+              <circle
+                key={card.name}
+                cx="190"
+                cy="190"
+                r="150"
+                fill="none"
+                stroke={RING_COLORS[i]}
+                strokeWidth="16"
+                strokeLinecap="round"
+                strokeDasharray={`${card.passed ? 200 : 90} 842.5`}
+                strokeDashoffset={RING_OFFSETS[i]}
+                transform="rotate(-90 190 190)"
+                style={{ cursor: 'pointer', opacity: selectedAxis === card.name ? 1 : 0.85 }}
+                onClick={() => setSelectedAxis(card.name)}
+              />
+            ))}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+            <div className="cx-t text-[76px] sm:text-[84px] font-bold tracking-[-0.04em] leading-none">
+              {activeRecord ? displayScore : '—'}
+            </div>
+            <div className="cx-k mt-2">{statusText}</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
+          {checkCards.slice(2, 4).map((card) => (
+            <button
+              key={card.name}
+              type="button"
+              onClick={() => setSelectedAxis(card.name)}
+              className="cx-g text-left cursor-pointer transition-colors"
+              style={{
+                borderColor: selectedAxis === card.name ? 'rgba(255,255,255,0.36)' : undefined,
+              }}
+            >
+              <div className="cx-k" style={{ color: card.color }}>
+                {card.name}
+              </div>
+              <div className="cx-m text-xl my-1.5 text-[var(--cx-text)]">{card.value}</div>
+              <div className="text-[13px] text-[var(--cx-muted)] leading-snug">{card.sub}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Mirror Evidence, Tolerance & Comparison Panel */}
+      <section className="cx-g space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="cx-k">Evidence for {selectedAxis}</div>
+            <div className="text-xs text-[var(--cx-muted)] mt-0.5">
+              {evidenceForAxis.length} records evaluated · Entry tolerance {tol}%
+            </div>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-[var(--cx-muted)]">Entry tolerance (%)</span>
+            <input
+              type="number"
+              min="0"
+              max="10"
+              step="0.05"
+              value={tol}
+              onChange={(e) => setTol(Number(e.target.value))}
+              className="cx-input cx-m !w-20 !py-1"
+            />
+            <button
+              type="button"
+              onClick={async () => {
+                setTolMsg('');
+                try {
+                  decodeReviewSettings({ tolerancePct: tol });
+                  await onSaveTolerance(tol, currentTol);
+                  setTolMsg('Saved.');
+                } catch (err) {
+                  setTolMsg(err instanceof Error ? err.message : String(err));
+                }
+              }}
+              className="cx-pill cx-pill-btn !py-1 !px-3"
+            >
+              Update
+            </button>
+            {tolMsg && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{tolMsg}</span>}
+          </div>
+        </div>
+
+        {showCompare && prevScores && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            {intel.dimensions.map((d) => (
+              <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
+                <div className="cx-k">{d.name}</div>
+                <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
+                <div className="text-[11px] text-[var(--cx-muted)]">
+                  Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
+          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+            <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
+            <span>{pat.unmatched}</span>
+          </div>
+          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+            <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
+            <span>{pat.ambiguous}</span>
+          </div>
+          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+            <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
+            <span>{pat.leverage}</span>
+          </div>
+          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+            <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
+            <span>
+              {pat.rapid} / {pat.lossOpportunities}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <ExecutionJournalPanel
+        w={w}
+        rows={filteredJournal}
+        activeRecord={activeRecord}
+        sourceFilter={sourceFilter}
+        onSourceFilter={(s) => {
+          setSourceFilter(s);
+          setActiveId('');
+        }}
+        onSelectId={setActiveId}
+        onEditMatch={onEditMatch}
+        onGoConnections={onGoConnections}
+      />
+    </div>
   );
 }
 
@@ -424,7 +422,6 @@ export function ReplayPage({
     [execution, matchedPlan, paper]
   );
 
-  // Build 5-step storyboard matching sample (step 4 of 5 = exit landed)
   const totalSteps = Math.max(5, events.length);
   const clampedCursor = Math.min(cursor, totalSteps - 1);
 
@@ -448,20 +445,18 @@ export function ReplayPage({
   const stopPrice = matchedPlan?.stop ?? (execution ? execution.entry * 0.98 : 147);
   const exitPrice = execution?.exit ?? stopPrice;
 
-  // Map step index (0..4) to scrub X across the 1100px SVG
   const stepXs = [40, 320, 590, 850, 1060];
   const scrubX = stepXs[Math.min(clampedCursor, stepXs.length - 1)] ?? 850;
   const timelineXs = [40, 230, 420, 600, 790];
   const lineEndX = timelineXs[Math.min(clampedCursor, timelineXs.length - 1)] ?? 600;
 
-  // Dynamic polyline shaped around entry -> peak -> exit/stop
   const exitY = useMemo(() => {
     const span = Math.max(Math.abs(targetPrice - stopPrice), 0.0001);
     const ratio = (targetPrice - exitPrice) / span;
-    return Math.max(60, Math.min(350, Math.round(60 + ratio * 270)));
+    return Math.max(50, Math.min(265, Math.round(50 + ratio * 205)));
   }, [targetPrice, stopPrice, exitPrice]);
 
-  const polylinePoints = `40,260 130,240 220,255 320,210 410,185 500,150 590,165 680,205 770,260 850,${exitY} 930,${Math.min(360, exitY + 15)} 1060,${Math.min(365, exitY + 20)}`;
+  const polylinePoints = `40,210 130,195 220,208 320,170 410,145 500,115 590,130 680,165 770,210 850,${exitY} 930,${Math.min(275, exitY + 12)} 1060,${Math.min(280, exitY + 16)}`;
 
   const entryDeltaPct =
     execution && matchedPlan && matchedPlan.entry
@@ -495,158 +490,48 @@ export function ReplayPage({
   const gap = execution && matchedPlan ? disciplineGap(matchedPlan, execution) : null;
 
   return (
-    <>
-      <div className="cx-stage">
-        {/* Top-Left Title (left:48, top:26 relative to 66px topbar) */}
-        <div className="cx-abs" style={{ left: 48, top: 26 }}>
+    <div className="cx-page">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
           <div className="cx-k">
             Replay · step {clampedCursor + 1} of {totalSteps}
           </div>
-          <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 6 }}>
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
             {headline.lead} <span className="cx-t">{headline.accent}</span>
-          </div>
+          </h1>
         </div>
 
-        {/* Full-Width Price + Plan Reference Chart (left:0, top:84, 1100x380) */}
-        <svg
-          className="cx-abs w-full"
-          style={{ left: 0, top: 84, height: 380 }}
-          viewBox="0 0 1100 380"
-          role="img"
-          aria-label="Price with plan lines and execution markers"
-        >
-          <defs>
-            <linearGradient id="rp-s" x1="0" x2="1">
-              <stop offset="0" stopColor="#71717a" />
-              <stop offset="1" stopColor="#ffffff" />
-            </linearGradient>
-            <linearGradient id="rp-f" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity=".22" />
-              <stop offset="1" stopColor="#fff" stopOpacity="0" />
-            </linearGradient>
-            <filter id="rp-b" x="-5%" y="-30%" width="110%" height="160%">
-              <feGaussianBlur stdDeviation="7" />
-            </filter>
-          </defs>
-          <g strokeWidth="1.2" strokeDasharray="6 5">
-            <line x1="0" y1="60" x2="1100" y2="60" stroke="#e4e4e7" opacity=".7" />
-            <line x1="0" y1="210" x2="1100" y2="210" stroke="#a1a1aa" />
-            <line x1="0" y1="330" x2="1100" y2="330" stroke="#71717a" />
-          </g>
-          <g fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#a1a1aa">
-            <text x="48" y="52">PLAN TARGET {fmt(targetPrice)}</text>
-            <text x="48" y="202">PLAN ENTRY {fmt(entryPrice)}</text>
-            <text x="48" y="322">PLAN STOP {fmt(stopPrice)}</text>
-          </g>
-          <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="7" opacity=".45" filter="url(#rp-b)" />
-          <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="2.5" />
-          {scrubX < 1100 && <rect x={scrubX} y="0" width={1100 - scrubX} height="380" fill="var(--cx-shroud, #050505)" opacity=".72" />}
-          <line x1={scrubX} y1="0" x2={scrubX} y2="380" stroke="#fff" strokeWidth="1.5" />
-          {scrubX >= 320 && <path d="M320 196l11 18h-22z" fill="#fff" />}
-          {scrubX >= 850 && <circle cx="850" cy={exitY} r="9" fill="#050505" stroke="#fff" strokeWidth="2.5" />}
-        </svg>
-
-        {/* Floating Entry & Exit Callouts */}
-        <div className="cx-g cx-abs" style={{ left: 300, top: 342, width: 190, padding: '10px 14px' }}>
-          <div className="cx-k">Entry</div>
-          <div className="cx-m" style={{ fontSize: 16 }}>
-            {fmt(execution?.entry ?? 150.12)} · {entryDeltaPct >= 0 ? '+' : '−'}
-            {Math.abs(entryDeltaPct).toFixed(2)}%
-          </div>
-        </div>
-
-        <div className="cx-g cx-abs" style={{ left: 600, top: 404, width: 230, padding: '10px 14px' }}>
-          <div className="cx-k">Exit</div>
-          <div className="cx-m" style={{ fontSize: 16 }}>
-            {execution?.exit != null ? fmt(execution.exit) : '—'} ·{' '}
-            {execution?.exitEvidence === 'unknown' ? 'manual' : `within ${Math.max(0.1, exitDistancePct).toFixed(1)}%`}
-          </div>
-        </div>
-
-        {/* Bottom Scrub Bar (left:48, top:482, width:1004, height:58) */}
-        <div
-          className="cx-g cx-abs"
-          style={{
-            left: 48,
-            top: 482,
-            width: 1004,
-            height: 58,
-            padding: '0 18px',
-            borderRadius: 99,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 18,
-          }}
-        >
-          <button
-            type="button"
-            className="cx-btn"
-            aria-label={playing ? 'Pause replay' : 'Play replay'}
-            onClick={() => {
-              if (clampedCursor >= totalSteps - 1) setCursor(0);
-              setPlaying((p) => !p);
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select
+            aria-label="Execution source"
+            value={sourceFilter}
+            onChange={(e) => {
+              setSourceFilter(e.target.value);
+              setActiveId('');
             }}
+            className="cx-select !w-auto"
           >
-            {playing ? 'Pause' : 'Play'}
-          </button>
-          <svg width="100%" height="24" viewBox="0 0 800 24" className="cursor-pointer" aria-label="Replay timeline">
-            <line x1="0" y1="12" x2="800" y2="12" stroke="rgba(255,255,255,.2)" strokeWidth="2" />
-            <line x1="0" y1="12" x2={lineEndX} y2="12" stroke="#fff" strokeWidth="2" />
-            {timelineXs.map((cx, i) => {
-              const activeNode = i === clampedCursor;
-              const done = i <= clampedCursor;
-              return (
-                <circle
-                  key={cx}
-                  cx={cx}
-                  cy="12"
-                  r={activeNode ? 8 : 5}
-                  fill={done ? '#fff' : '#52525b'}
-                  onClick={() => {
-                    setPlaying(false);
-                    setCursor(i);
-                  }}
-                />
-              );
-            })}
-          </svg>
-        </div>
-      </div>
-
-      {/* Below-the-fold Execution Selector, Historical Candles & Gap Audit */}
-      <div className="cx-below-fold">
-        <section className="cx-g flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <option value="all">All sources</option>
+            <option value="simulation">Paper simulation</option>
+            <option value="solana">Solana</option>
+            <option value="metatrader">MetaTrader</option>
+          </select>
+          {execution && (
             <select
-              aria-label="Execution source"
-              value={sourceFilter}
-              onChange={(e) => {
-                setSourceFilter(e.target.value);
-                setActiveId('');
-              }}
-              className="cx-select !w-auto"
+              aria-label="Execution"
+              value={execution.id}
+              onChange={(e) => setActiveId(e.target.value)}
+              className="cx-select cx-m !w-auto max-w-[240px]"
             >
-              <option value="all">All sources</option>
-              <option value="simulation">Paper simulation</option>
-              <option value="solana">Solana</option>
-              <option value="metatrader">MetaTrader</option>
+              {filtered.map(({ execution: e, match: m }) => (
+                <option key={e.id} value={e.id}>
+                  {e.market} · {e.side.toUpperCase()} · {new Date(e.openedAt).toLocaleDateString()} ({m.status})
+                </option>
+              ))}
             </select>
-            {execution && (
-              <select
-                aria-label="Execution"
-                value={execution.id}
-                onChange={(e) => setActiveId(e.target.value)}
-                className="cx-select cx-m !w-auto max-w-full"
-              >
-                {filtered.map(({ execution: e, match: m }) => (
-                  <option key={e.id} value={e.id}>
-                    {e.market} · {e.side.toUpperCase()} · {new Date(e.openedAt).toLocaleDateString()} ({m.status})
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs cx-m">
+          )}
+          <div className="flex items-center gap-1 cx-m">
             {[
               [1400, '0.5x'],
               [850, '1x'],
@@ -663,66 +548,166 @@ export function ReplayPage({
               </button>
             ))}
           </div>
-        </section>
+        </div>
+      </div>
 
-        {execution && (
-          <details className="cx-details">
-            <summary>
-              <span>Historical spot chart &amp; discipline gap audit</span>
-              <span className="cx-k">{execution.market} · {risk?.status ?? 'checked'}</span>
-            </summary>
-            <div className="space-y-4">
-              <ReplayChart
-                execution={execution}
-                plan={matchedPlan}
-                events={events}
-                cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
-                onSelect={(idx) => {
+      {/* Main Chart + Docked Telemetry Footer */}
+      <section className="cx-g !p-0 overflow-hidden">
+        <div className="p-4 sm:p-5 pb-2">
+          <svg
+            className="w-full"
+            style={{ height: 270 }}
+            viewBox="0 0 1100 300"
+            role="img"
+            aria-label="Price with plan lines and execution markers"
+          >
+            <defs>
+              <filter id="rp-b" x="-5%" y="-30%" width="110%" height="160%">
+                <feGaussianBlur stdDeviation="6" />
+              </filter>
+            </defs>
+            <g strokeWidth="1.2" strokeDasharray="6 5">
+              <line x1="0" y1="50" x2="1100" y2="50" stroke="#e4e4e7" opacity=".6" />
+              <line x1="0" y1="170" x2="1100" y2="170" stroke="#a1a1aa" />
+              <line x1="0" y1="255" x2="1100" y2="255" stroke="#71717a" />
+            </g>
+            <g fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#a1a1aa">
+              <text x="16" y="42">PLAN TARGET {fmt(targetPrice)}</text>
+              <text x="16" y="162">PLAN ENTRY {fmt(entryPrice)}</text>
+              <text x="16" y="247">PLAN STOP {fmt(stopPrice)}</text>
+            </g>
+            <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="6" opacity=".4" filter="url(#rp-b)" />
+            <polyline points={polylinePoints} fill="none" stroke="currentColor" strokeWidth="2.5" />
+            {scrubX < 1100 && <rect x={scrubX} y="0" width={1100 - scrubX} height="300" fill="var(--cx-shroud, #050505)" opacity=".72" />}
+            <line x1={scrubX} y1="0" x2={scrubX} y2="300" stroke="currentColor" strokeWidth="1.5" />
+            {scrubX >= 320 && <path d="M320 156l11 18h-22z" fill="currentColor" />}
+            {scrubX >= 850 && <circle cx="850" cy={exitY} r="8" fill="var(--cx-shroud, #050505)" stroke="currentColor" strokeWidth="2.5" />}
+          </svg>
+        </div>
+
+        {/* Clean Docked Execution Readout Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs">
+          <div className="px-4 py-3">
+            <div className="cx-k">Entry</div>
+            <div className="cx-m text-sm mt-1">
+              {fmt(execution?.entry ?? 150.12)} · {entryDeltaPct >= 0 ? '+' : '−'}
+              {Math.abs(entryDeltaPct).toFixed(2)}%
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="cx-k">Exit</div>
+            <div className="cx-m text-sm mt-1">
+              {execution?.exit != null ? fmt(execution.exit) : '—'} ·{' '}
+              {execution?.exitEvidence === 'unknown' ? 'manual' : `within ${Math.max(0.1, exitDistancePct).toFixed(1)}%`}
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="cx-k">Discipline Gap</div>
+            <div className="cx-m text-sm mt-1">
+              {gap ? `${gap.gap >= 0 ? '+' : '−'}$${Math.abs(gap.gap).toFixed(2)}` : 'Unmatched'}
+            </div>
+          </div>
+          <div className="px-4 py-3">
+            <div className="cx-k">Risk Check</div>
+            <div className="cx-m text-sm mt-1 uppercase">{risk?.status ?? 'unknown'}</div>
+          </div>
+        </div>
+      </section>
+
+      {/* Play & Scrub Capsule Bar */}
+      <div className="cx-g !rounded-full !py-2.5 !px-4 flex items-center gap-4">
+        <button
+          type="button"
+          className="cx-btn !py-2 !px-5"
+          aria-label={playing ? 'Pause replay' : 'Play replay'}
+          onClick={() => {
+            if (clampedCursor >= totalSteps - 1) setCursor(0);
+            setPlaying((p) => !p);
+          }}
+        >
+          {playing ? 'Pause' : 'Play'}
+        </button>
+        <svg width="100%" height="24" viewBox="0 0 800 24" className="cursor-pointer" aria-label="Replay timeline">
+          <line x1="0" y1="12" x2="800" y2="12" stroke="rgba(255,255,255,.2)" strokeWidth="2" />
+          <line x1="0" y1="12" x2={lineEndX} y2="12" stroke="currentColor" strokeWidth="2" />
+          {timelineXs.map((cx, i) => {
+            const activeNode = i === clampedCursor;
+            const done = i <= clampedCursor;
+            return (
+              <circle
+                key={cx}
+                cx={cx}
+                cy="12"
+                r={activeNode ? 8 : 5}
+                fill={done ? 'currentColor' : '#52525b'}
+                onClick={() => {
                   setPlaying(false);
-                  setCursor(Math.min(totalSteps - 1, idx));
+                  setCursor(i);
                 }}
               />
-              {d && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs cx-m">
-                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
-                    <div className="cx-k">Planned Entry</div>
-                    <div className="mt-1">{fmt(d.plannedEntry)}</div>
-                  </div>
-                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
-                    <div className="cx-k">Actual Entry</div>
-                    <div className="mt-1">{fmt(d.actualEntry)}</div>
-                  </div>
-                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
-                    <div className="cx-k">Discipline Gap</div>
-                    <div className="mt-1">
-                      {gap ? `${gap.gap >= 0 ? '+' : '−'}$${Math.abs(gap.gap).toFixed(2)}` : 'Unmatched'}
-                    </div>
-                  </div>
-                  <div className="border border-[var(--cx-line)] rounded-xl p-3">
-                    <div className="cx-k">Risk Check</div>
-                    <div className="mt-1 uppercase">{risk?.status ?? 'unknown'}</div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </details>
-        )}
-
-        <ExecutionJournalPanel
-          w={w}
-          rows={filtered}
-          activeRecord={active}
-          sourceFilter={sourceFilter}
-          onSourceFilter={(s) => {
-            setSourceFilter(s);
-            setActiveId('');
-          }}
-          onSelectId={setActiveId}
-          onEditMatch={onEditMatch}
-          onGoConnections={onGoConnections}
-        />
+            );
+          })}
+        </svg>
       </div>
-    </>
+
+      {/* Historical Candles & Gap Audit */}
+      {execution && (
+        <details className="cx-details">
+          <summary>
+            <span>Historical spot chart &amp; execution metrics</span>
+            <span className="cx-k">
+              {execution.market} · {risk?.status ?? 'checked'}
+            </span>
+          </summary>
+          <div className="space-y-4">
+            <ReplayChart
+              execution={execution}
+              plan={matchedPlan}
+              events={events}
+              cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
+              onSelect={(idx) => {
+                setPlaying(false);
+                setCursor(Math.min(totalSteps - 1, idx));
+              }}
+            />
+            {d && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs cx-m">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Planned Entry</div>
+                  <div className="mt-1">{fmt(d.plannedEntry)}</div>
+                </div>
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Actual Entry</div>
+                  <div className="mt-1">{fmt(d.actualEntry)}</div>
+                </div>
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Planned Size</div>
+                  <div className="mt-1">{fmt(d.plannedSize, 2)}</div>
+                </div>
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Actual Size</div>
+                  <div className="mt-1">{fmt(d.actualSize, 2)}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
+      <ExecutionJournalPanel
+        w={w}
+        rows={filtered}
+        activeRecord={active}
+        sourceFilter={sourceFilter}
+        onSourceFilter={(s) => {
+          setSourceFilter(s);
+          setActiveId('');
+        }}
+        onSelectId={setActiveId}
+        onEditMatch={onEditMatch}
+        onGoConnections={onGoConnections}
+      />
+    </div>
   );
 }
 

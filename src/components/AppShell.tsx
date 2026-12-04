@@ -220,6 +220,17 @@ export function AppShell({
             <Menu size={15} strokeWidth={1.7} />
             {!isConceptPage && <span>{PAGE_LABELS[page] ?? page}</span>}
           </button>
+          {recoveryActive && page !== 'Eclipse' && isConceptPage && (
+            <button
+              type="button"
+              className="cx-corner-pill !text-[var(--fin-warn)]"
+              onClick={() => selectPage('Eclipse')}
+              title="Eclipse pause is active. New paper entries are paused; exits remain open."
+            >
+              <CircleDot size={13} strokeWidth={2} />
+              <span className="hidden md:inline">Pause active</span>
+            </button>
+          )}
         </div>
 
         <nav className="cx-nav" aria-label="Primary pages">
@@ -262,19 +273,28 @@ export function AppShell({
             <Info size={14} strokeWidth={1.7} />
             <span className="hidden sm:inline">Guard</span>
           </button>
-          <div className="cx-corner-pill !px-1.5">
-            <ThemeToggle compact />
+          <div className="cx-corner-pill !px-1">
+            <ThemeToggle compact plain />
           </div>
         </div>
       </header>
 
-      {notice && (
+      {notice && !isConceptPage && (
         <div className="w-[min(1100px,calc(100%-32px))] mx-auto mt-3 cx-g !py-2.5 !px-4 text-xs flex items-center justify-between" role="status">
           <span>{notice}</span>
         </div>
       )}
 
-      {recoveryActive && page !== 'Eclipse' && (
+      {notice && isConceptPage && (
+        <div
+          className="fixed bottom-4 right-4 z-40 cx-g !py-2 !px-3.5 text-xs shadow-lg max-w-sm"
+          role="status"
+        >
+          <span>{notice}</span>
+        </div>
+      )}
+
+      {recoveryActive && page !== 'Eclipse' && !isConceptPage && (
         <div className="w-[min(1100px,calc(100%-32px))] mx-auto mt-3 cx-g !py-2.5 !px-4 text-xs flex items-center justify-between gap-3">
           <span className="text-[var(--fin-warn)]">
             Eclipse pause is active. New paper entries are paused; exits remain open.

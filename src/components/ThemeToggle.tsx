@@ -25,7 +25,7 @@ export function applyTheme(theme: ThemeMode) {
   }
 }
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle({ compact = false, plain = false }: { compact?: boolean; plain?: boolean }) {
   const [theme, setTheme] = useState<ThemeMode>(getStoredTheme);
 
   useEffect(() => {
@@ -39,10 +39,14 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       type="button"
       onClick={() => setTheme(next)}
       aria-label={`Switch to ${next} mode`}
-      className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+      className={
+        plain
+          ? 'inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors cursor-pointer bg-transparent border-0 p-0'
+          : 'inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer'
+      }
     >
-      {theme === 'light' ? <Moon className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />}
-      {!compact && <span>{theme === 'light' ? 'Dark' : 'Light'}</span>}
+      {theme === 'light' ? <Moon className="w-3.5 h-3.5" strokeWidth={1.6} /> : <Sun className="w-3.5 h-3.5" strokeWidth={1.6} />}
+      {!compact && !plain && <span>{theme === 'light' ? 'Dark' : 'Light'}</span>}
     </button>
   );
 }
