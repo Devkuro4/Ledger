@@ -192,7 +192,7 @@ export function EclipsePage({
   return (
     <div className="ledger-detail-page space-y-6">
       <header className="ledger-overview-heading">
-        <div className="concept-eclipse"><div className="concept-eclipse-disc" aria-hidden="true" /><p className="concept-label">Eclipse · voluntary pause</p><h1>Take a pause before your next trade</h1></div>
+        <div><h1>Eclipse</h1><p>Take a pause before your next paper trade.</p></div>
       </header>
       <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid ledger-eclipse-surface">
         <div className="ledger-reading-panel space-y-4">

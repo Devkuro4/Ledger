@@ -1,0 +1,293 @@
+/* Design-concept screens. Artboard coordinates from the Mirror canvas (1100×640),
+   expressed as percentages so the composition scales with its container. */
+
+.ds-root {
+  --ds-bg: #050505;
+  --ds-fg: #fafafa;
+  --ds-fg-2: #d4d4d8;
+  --ds-muted: #a1a1aa;
+  --ds-dim: #71717a;
+  --ds-glass: rgba(255, 255, 255, 0.07);
+  --ds-glass-border: rgba(255, 255, 255, 0.14);
+  --ds-track: rgba(255, 255, 255, 0.08);
+  --ds-grid: rgba(255, 255, 255, 0.08);
+  --ds-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --ds-inset: rgba(255, 255, 255, 0.09);
+  --ds-sheen: rgba(255, 255, 255, 0.8);
+  --ds-vignette: rgba(0, 0, 0, 0.62);
+  --ds-title-a: #ffffff;
+  --ds-title-b: #a1a1aa;
+  min-height: 100vh;
+  background: var(--ds-bg);
+  color: var(--ds-fg);
+  font-family: Inter, system-ui, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+:root[data-theme='light'] .ds-root {
+  --ds-bg: #f6f6f7;
+  --ds-fg: #0b0b0c;
+  --ds-fg-2: #3f3f46;
+  --ds-muted: #6c6c75;
+  --ds-dim: #8a8a93;
+  --ds-glass: rgba(255, 255, 255, 0.72);
+  --ds-glass-border: rgba(11, 11, 12, 0.1);
+  --ds-track: rgba(11, 11, 12, 0.08);
+  --ds-grid: rgba(11, 11, 12, 0.06);
+  --ds-shadow: 0 24px 60px rgba(11, 11, 12, 0.12);
+  --ds-inset: rgba(255, 255, 255, 0.9);
+  --ds-sheen: rgba(11, 11, 12, 0.5);
+  --ds-vignette: rgba(246, 246, 247, 0.6);
+  --ds-title-a: #0b0b0c;
+  --ds-title-b: #6c6c75;
+}
+
+.ds-stage {
+  position: relative;
+  width: min(100%, 1100px);
+  aspect-ratio: 1100 / 640;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: 18px;
+  background:
+    radial-gradient(var(--ds-grid) 1px, transparent 1px) 0 0 / 2% 3.44%,
+    radial-gradient(800px 480px at 12% 0%, rgba(255, 255, 255, 0.17), transparent 62%),
+    radial-gradient(760px 480px at 100% 100%, rgba(255, 255, 255, 0.09), transparent 62%),
+    var(--ds-bg);
+}
+
+:root[data-theme='light'] .ds-stage {
+  background:
+    radial-gradient(var(--ds-grid) 1px, transparent 1px) 0 0 / 2% 3.44%,
+    radial-gradient(800px 480px at 12% 0%, rgba(255, 255, 255, 0.9), transparent 62%),
+    var(--ds-bg);
+}
+
+.ds-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 95% at 50% 42%, transparent 58%, var(--ds-vignette));
+}
+
+.ds-root .k {
+  font-size: clamp(9px, 1vw, 11px);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+
+.ds-root .m {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Nav pill: centered, top 18px */
+.ds-nav {
+  position: absolute;
+  left: 50%;
+  top: 2.8125%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: clamp(10px, 2cqw, 22px);
+  align-items: center;
+  padding: 9px clamp(12px, 2cqw, 22px);
+  border-radius: 99px;
+  font-size: clamp(10px, 1.18cqw, 13px);
+  color: var(--ds-muted);
+  background: var(--ds-glass);
+  border: 1px solid var(--ds-glass-border);
+  backdrop-filter: blur(16px);
+  white-space: nowrap;
+  z-index: 2;
+}
+
+.ds-nav b {
+  color: var(--ds-fg);
+  letter-spacing: 0.02em;
+}
+
+.ds-nav .on {
+  color: var(--ds-fg);
+  font-weight: 600;
+}
+
+.ds-theme {
+  position: absolute;
+  right: 4.36%;
+  top: 2.8125%;
+  z-index: 2;
+}
+
+.ds-theme button {
+  font: 600 clamp(10px, 1.1cqw, 12px) Inter, sans-serif;
+  color: var(--ds-fg);
+  background: var(--ds-glass);
+  border: 1px solid var(--ds-glass-border);
+  border-radius: 99px;
+  padding: 7px 14px;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+}
+
+/* Header block: left 48px, top 92px */
+.ds-head {
+  position: absolute;
+  left: 4.364%;
+  top: 14.375%;
+  width: 27.3%;
+}
+
+.ds-head .k {
+  margin-top: 0;
+}
+
+.ds-title {
+  margin-top: 0.6em;
+  font-size: clamp(18px, 3.09cqw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: var(--ds-fg);
+}
+
+/* Ring: left 360px top 140px, 380×380 */
+.ds-ring {
+  position: absolute;
+  left: 32.727%;
+  top: 21.875%;
+  width: 34.545%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.ds-ring .track {
+  stroke: var(--ds-track);
+}
+
+@keyframes ds-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.45);
+  }
+}
+
+.ds-ring.pu {
+  animation: ds-pulse 4.5s ease-in-out infinite;
+}
+
+/* Score: left 360px top 260px, width 380px, centered */
+.ds-score {
+  position: absolute;
+  left: 32.727%;
+  top: 40.625%;
+  width: 34.545%;
+  text-align: center;
+}
+
+.ds-score-num {
+  font-size: clamp(40px, 8.364cqw, 92px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  background: linear-gradient(90deg, var(--ds-title-a), var(--ds-title-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ds-score .k {
+  margin-top: 0.4em;
+}
+
+/* Glass cards */
+.ds-root .g {
+  position: absolute;
+  box-sizing: border-box;
+  width: 23.636%;
+  padding: clamp(10px, 1.64cqw, 18px);
+  border-radius: clamp(10px, 1.64cqw, 18px);
+  background: var(--ds-glass);
+  border: 1px solid var(--ds-glass-border);
+  backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 var(--ds-inset), var(--ds-shadow);
+}
+
+.ds-root .g::before {
+  content: '';
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ds-sheen), transparent);
+}
+
+.ds-card-val {
+  font-size: clamp(14px, 1.82cqw, 20px);
+  margin: 0.3em 0 0.2em;
+  color: var(--ds-fg);
+}
+
+.ds-card-sub {
+  font-size: clamp(10px, 1.18cqw, 13px);
+  color: var(--ds-muted);
+  line-height: 1.35;
+}
+
+/* Left column: Entry 48/320, Size 48/450 */
+.ds-card-entry {
+  left: 4.364%;
+  top: 50%;
+}
+
+.ds-card-entry .k {
+  color: var(--ds-fg);
+}
+
+.ds-card-size {
+  left: 4.364%;
+  top: 70.3125%;
+}
+
+.ds-card-size .k {
+  color: var(--ds-fg-2);
+}
+
+/* Right column: Leverage 792/150, Exit 792/280 */
+.ds-card-leverage {
+  left: 72%;
+  top: 23.4375%;
+}
+
+.ds-card-exit {
+  left: 72%;
+  top: 43.75%;
+}
+
+.ds-card-exit .k {
+  color: var(--ds-dim);
+}
+
+@media (max-width: 760px) {
+  .ds-root {
+    padding: 12px;
+  }
+  .ds-nav span:not(.on) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-ring.pu {
+    animation: none;
+  }
+}

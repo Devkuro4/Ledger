@@ -117,26 +117,14 @@ export function MirrorPage({
   const filteredJournal = allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter);
   const activeRecord = filteredJournal.find((r) => r.execution.id === activeId) ?? filteredJournal[0] ?? null;
 
-  const checks = activeRecord?.result?.checks ?? [];
-  const passed = checks.filter(check => check.status === 'pass').length;
-  const execution = activeRecord?.execution;
-  const dimensions = [
-    { name: 'Entry', value: execution?.entry },
-    { name: 'Size', value: execution?.size },
-    { name: 'Leverage', value: execution?.leverage },
-    { name: 'Exit', value: execution?.exit },
-  ];
-
   return (
     <div className="ledger-detail-page space-y-6">
-      <section className="concept-mirror" aria-label="Selected execution checks">
-        <header><p className="concept-label">Mirror · You vs. You</p><h1>{checks.length ? `You followed ${passed} of ${checks.length} commitments` : 'Your commitment review'}</h1></header>
-        <div className="concept-score"><strong>{activeRecord?.result?.score == null ? '—' : Math.round(activeRecord.result.score)}</strong><span className="concept-label">{checks.length ? `${passed} of ${checks.length} checks passed` : 'Awaiting evidence'}</span></div>
-        {dimensions.map(({name, value}) => <button className="concept-check" key={name} type="button" aria-pressed={selectedAxis === name} onClick={() => setSelectedAxis(name)}>
-          <span className="concept-label">{name}</span><strong>{value == null ? '—' : fmt(value)}{name === 'Leverage' && value != null ? '×' : ''}</strong>
-          <small>{checks.find(check => check.name === name)?.status ?? 'Unverified'}</small>
-        </button>)}
-      </section>
+      <header className="ledger-overview-heading">
+        <div>
+          <h1>Mirror</h1>
+          <p>See which trades followed your plans.</p>
+        </div>
+      </header>
 
       <dl className="ledger-stat-rack" aria-label="Discipline overview">
         {[
@@ -414,8 +402,8 @@ export function ReplayPage({
     <div className="ledger-detail-page space-y-6">
       <header className="ledger-overview-heading">
         <div>
-          <p className="concept-label">Replay · step {events.length ? cursor + 1 : 0} of {events.length}</p>
-          <h1>{currentEvent?.label ?? 'Execution replay'}</h1>
+          <h1>Replay</h1>
+          <p>Step through a recorded execution.</p>
         </div>
       </header>
 

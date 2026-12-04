@@ -110,8 +110,8 @@ export function LanternPage({
     <div className="ledger-detail-page ledger-lantern-page space-y-6">
       <header className="ledger-overview-heading">
         <div>
-          <p className="concept-label">Lantern · this week’s focus</p>
-          <h1>{a.focus || 'Your trading habits'}</h1>
+          <h1>Lantern</h1>
+          <p>Take a moment to review one trading habit.</p>
         </div>
       </header>
 
@@ -178,7 +178,7 @@ export function LanternPage({
             )}
           </article>
           <aside className="ledger-evidence-panel space-y-4" aria-label="Evidence for the selected coaching topic">
-            <h2 className="text-sm font-semibold">Aggregate checks</h2>
+            <h2 className="text-sm font-semibold">Recent evidence</h2>
             {a.focus && <p className="text-xs text-[var(--fg-secondary)]">Current focus · {a.focus}</p>}
             <div key={topic} className="space-y-3 ledger-reveal">
               {visibleDimensions.map((dimension) => (

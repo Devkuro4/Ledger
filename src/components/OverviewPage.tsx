@@ -47,7 +47,7 @@ export function OverviewPage({
   const intel = intelligence(w);
   const guard = w.guardState ?? freshGuard();
 
-  const [view, setView] = useState<(typeof VIEWS)[number]>('Plans');
+  const [view, setView] = useState<(typeof VIEWS)[number]>('Markets');
   const [rangeCount, setRangeCount] = useState(0);
   const [selectedAllocId, setSelectedAllocId] = useState<string | null>(null);
 
@@ -102,14 +102,10 @@ export function OverviewPage({
 
   return (
     <div className="ledger-overview">
-      <nav className="concept-quotes" aria-label="Spot reference prices">{MARKETS.map(({id, symbol}) => {
-        const quote = freshQuote(live.quotes[id], live.now);
-        return <button key={id} type="button" onClick={() => openMarket(id)}>{symbol} <strong>{money(quote?.price)}</strong></button>;
-      })}</nav>
       <header className="ledger-overview-heading">
         <div>
-          <p className="concept-label">Paper equity</p>
-          <h1 className="concept-equity">{money(v.equity)}</h1>
+          <h1>Overview</h1>
+          <p>Markets, trade plans, and execution history</p>
         </div>
         <button className="ledger-button ledger-button-primary" type="button" onClick={() => onPage('Commit')}>
           <Plus size={15} aria-hidden="true" /> Create plan
@@ -118,6 +114,7 @@ export function OverviewPage({
 
       <dl className="ledger-account-strip" aria-label="Paper account summary">
         {[
+          ['Simulated equity', money(v.equity)],
           ['Available margin', money(v.available)],
           ['Unrealized P&L', money(v.pnl)],
           ['Discipline score', stats.score === null ? '—' : `${stats.score} / 100`],
@@ -129,109 +126,6 @@ export function OverviewPage({
         ))}
       </dl>
 
-      <section aria-label="Balance and allocation">
-        <div className="ledger-portfolio-grid">
-          <section className="ledger-card min-w-0">
-            <h2>Realized balance</h2>
-            <p>{money(v.balance)} · {money(v.used)} reserved margin</p>
-              <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-                <span className="text-[var(--muted)]">Realized balance curve · Paper fills only</span>
-                <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5" role="group" aria-label="Balance history range">
-                  {[
-                    [10, '10 fills'],
-                    [30, '30 fills'],
-                    [0, 'All'],
-                  ].map(([n, label]) => (
-                    <button
-                      key={n}
-                      type="button"
-                      aria-pressed={rangeCount === n}
-                      onClick={() => setRangeCount(Number(n))}
-                      className={`px-2.5 py-1 text-[11px] font-mono transition-colors cursor-pointer ${
-                        rangeCount === n
-                          ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                          : 'text-[var(--muted)] hover:text-[var(--fg)]'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {points.length > 1 ? (
-                <svg
-                  className="w-full h-56"
-                  viewBox="0 0 760 216"
-                  role="img"
-                  aria-label="Realized paper balance by recorded close event"
-                >
-                  {[20, 62, 104, 146, 188].map((posY, i) => (
-                    <g key={posY}>
-                      <line x1="48" x2="736" y1={posY} y2={posY} stroke="var(--border)" strokeWidth="1" />
-                      <text x="0" y={posY + 4} fontSize="10" fontFamily="JetBrains Mono" fill="var(--muted)">
-                        {(max - (range * i) / 4).toFixed(0)}
-                      </text>
-                    </g>
-                  ))}
-                  <path d={`${path} L736 192 L48 192 Z`} fill="var(--chart-area)" />
-                  <path d={path} fill="none" stroke="var(--fg)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
-                  <text x="48" y="210" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                    Start of window
-                  </text>
-                  <text x="736" y="210" textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                    Latest close
-                  </text>
-                </svg>
-              ) : (
-                <div className="min-h-36 border border-dashed border-[var(--border)] flex flex-col items-center justify-center text-center p-6">
-                  <div className="text-sm font-medium text-[var(--fg)]">No realized balance history yet</div>
-                  <p className="text-xs text-[var(--muted)] mt-1 max-w-sm">
-                    Commit a setup and close a simulated position in the Terminal to plot realized balance progression.
-                  </p>
-                </div>
-              )}
-            </section>
-            <section className="ledger-card min-w-0 flex flex-col justify-between">
-              <div>
-                <div className="pb-3 border-b border-[var(--border)]">
-                  <h2>Portfolio allocation</h2>
-                </div>
-                {allocationNodes.length ? (
-                  <div className="mt-3 space-y-2" role="group" aria-label="Margin allocation">
-                    {allocationNodes.map((node) => (
-                      <button
-                        key={node.id}
-                        type="button"
-                        aria-pressed={activeAlloc?.id === node.id}
-                        onClick={() => setSelectedAllocId(node.id)}
-                        className="ledger-diagram-row"
-                      >
-                        <span className="flex justify-between gap-2">
-                          <span className="font-medium">{node.label}</span>
-                          <span className="tabular-nums">{node.sharePct.toFixed(1)}%</span>
-                        </span>
-                        <span className="ledger-diagram-track" aria-hidden="true">
-                          <span style={{ width: `${node.sharePct}%` }} />
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : <p>No margin allocation to display.</p>}
-              </div>
-
-              {activeAlloc && (
-                <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
-                    <span>{activeAlloc.label}</span>
-                    <span className="font-mono">{money(activeAlloc.value)} · {activeAlloc.sharePct.toFixed(1)}%</span>
-                  </div>
-                  <p className="text-[11px] text-[var(--muted)] mt-1">{activeAlloc.detail}</p>
-                </div>
-              )}
-            </section>
-        </div>
-      </section>
       <div className="ledger-overview-grid">
         <section className="ledger-data-panel" aria-label={view}>
           <div className="ledger-data-toolbar">
@@ -344,7 +238,110 @@ export function OverviewPage({
         </aside>
       </div>
 
+      <details className="ledger-portfolio">
+        <summary><span>Portfolio details</span><ChevronDown size={16} aria-hidden="true" /></summary>
+        <div className="ledger-portfolio-grid">
+          <section className="ledger-card min-w-0">
+            <h2>Realized balance</h2>
+            <p>{money(v.balance)} · {money(v.used)} reserved margin</p>
+              <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                <span className="text-[var(--muted)]">Realized balance curve · Paper fills only</span>
+                <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5" role="group" aria-label="Balance history range">
+                  {[
+                    [10, '10 fills'],
+                    [30, '30 fills'],
+                    [0, 'All'],
+                  ].map(([n, label]) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={rangeCount === n}
+                      onClick={() => setRangeCount(Number(n))}
+                      className={`px-2.5 py-1 text-[11px] font-mono transition-colors cursor-pointer ${
+                        rangeCount === n
+                          ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
+                          : 'text-[var(--muted)] hover:text-[var(--fg)]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
+              {points.length > 1 ? (
+                <svg
+                  className="w-full h-56"
+                  viewBox="0 0 760 216"
+                  role="img"
+                  aria-label="Realized paper balance by recorded close event"
+                >
+                  {[20, 62, 104, 146, 188].map((posY, i) => (
+                    <g key={posY}>
+                      <line x1="48" x2="736" y1={posY} y2={posY} stroke="var(--border)" strokeWidth="1" />
+                      <text x="0" y={posY + 4} fontSize="10" fontFamily="JetBrains Mono" fill="var(--muted)">
+                        {(max - (range * i) / 4).toFixed(0)}
+                      </text>
+                    </g>
+                  ))}
+                  <path d={`${path} L736 192 L48 192 Z`} fill="var(--chart-area)" />
+                  <path d={path} fill="none" stroke="var(--fg)" strokeWidth="1.75" vectorEffect="non-scaling-stroke" />
+                  <text x="48" y="210" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
+                    Start of window
+                  </text>
+                  <text x="736" y="210" textAnchor="end" fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
+                    Latest close
+                  </text>
+                </svg>
+              ) : (
+                <div className="min-h-36 border border-dashed border-[var(--border)] flex flex-col items-center justify-center text-center p-6">
+                  <div className="text-sm font-medium text-[var(--fg)]">No realized balance history yet</div>
+                  <p className="text-xs text-[var(--muted)] mt-1 max-w-sm">
+                    Commit a setup and close a simulated position in the Terminal to plot realized balance progression.
+                  </p>
+                </div>
+              )}
+            </section>
+            <section className="ledger-card min-w-0 flex flex-col justify-between">
+              <div>
+                <div className="pb-3 border-b border-[var(--border)]">
+                  <h2>Portfolio allocation</h2>
+                </div>
+                {allocationNodes.length ? (
+                  <div className="mt-3 space-y-2" role="group" aria-label="Margin allocation">
+                    {allocationNodes.map((node) => (
+                      <button
+                        key={node.id}
+                        type="button"
+                        aria-pressed={activeAlloc?.id === node.id}
+                        onClick={() => setSelectedAllocId(node.id)}
+                        className="ledger-diagram-row"
+                      >
+                        <span className="flex justify-between gap-2">
+                          <span className="font-medium">{node.label}</span>
+                          <span className="tabular-nums">{node.sharePct.toFixed(1)}%</span>
+                        </span>
+                        <span className="ledger-diagram-track" aria-hidden="true">
+                          <span style={{ width: `${node.sharePct}%` }} />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : <p>No margin allocation to display.</p>}
+              </div>
+
+              {activeAlloc && (
+                <div className="mt-3 pt-3 border-t border-[var(--border)] text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 font-medium">
+                    <span>{activeAlloc.label}</span>
+                    <span className="font-mono">{money(activeAlloc.value)} · {activeAlloc.sharePct.toFixed(1)}%</span>
+                  </div>
+                  <p className="text-[11px] text-[var(--muted)] mt-1">{activeAlloc.detail}</p>
+                </div>
+              )}
+            </section>
+        </div>
+      </details>
     </div>
   );
 }

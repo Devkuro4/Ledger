@@ -6,6 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { supabase } from './auth';
+import DesignMirror from './design/DesignMirror';
 import { PreviewJournal, type AccountController } from './preview-journal';
 import {
   appendPlan,
@@ -398,6 +399,11 @@ export default function App() {
   // Public Trust Center standalone route
   if (typeof window !== 'undefined' && window.location.pathname === '/trust') {
     return <TrustCenterView />;
+  }
+
+  // Design concept routes (standalone, no session required)
+  if (typeof window !== 'undefined' && window.location.pathname === '/design/mirror') {
+    return <DesignMirror />;
   }
 
   // Session Hydration Gate

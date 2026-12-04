@@ -6,7 +6,6 @@ import {
 import { ThemeToggle } from './ThemeToggle';
 import './workspace-design.css';
 import './ledger-glass.css';
-import './concept-workspace.css';
 
 const NAV_GROUPS = [
   { label: 'Workspace', items: ['Home', 'Trade', 'Commit', 'Guard'] },
@@ -14,9 +13,9 @@ const NAV_GROUPS = [
   { label: 'Account', items: ['Connections', 'Privacy & Trust'] },
 ];
 
-const PRIMARY_PAGES = ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'];
+const PRIMARY_PAGES = ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse', 'Journal'];
 
-const PAGE_LABELS: Record<string, string> = { Home: 'Overview' };
+const PAGE_LABELS: Record<string, string> = { Home: 'Overview', Trade: 'Terminal' };
 
 const PAGE_ICONS: Record<string, typeof LayoutGrid> = {
   Home: LayoutGrid,
@@ -134,7 +133,7 @@ export function AppShell({
   }
 
   return (
-    <div className="ledger-shell" data-page={page}>
+    <div className="ledger-shell">
       <dialog ref={drawer} aria-label="Workspace navigation" className="ledger-drawer" onClick={(event) => {
         if (event.target === event.currentTarget) drawer.current?.close();
       }}>
@@ -154,7 +153,7 @@ export function AppShell({
             <button type="button" className="ledger-capsule-brand" onClick={() => selectPage('Home')} aria-label="Ledger overview">LEDGER</button>
             {PRIMARY_PAGES.filter(item => pages.includes(item)).map(item => (
               <button key={item} type="button" aria-current={page === item ? 'page' : undefined} onClick={() => selectPage(item)}>
-                {PAGE_LABELS[item] ?? item}
+                {item === 'Trade' ? 'Trade' : PAGE_LABELS[item] ?? item}
                 {item === 'Eclipse' && recoveryActive && <i className="ledger-recovery-dot" aria-label="Recovery active" />}
               </button>
             ))}

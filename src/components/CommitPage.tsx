@@ -183,13 +183,13 @@ export function CommitPage({
     <div className="ledger-detail-page space-y-6">
       <header className="ledger-overview-heading">
         <div>
-          <p className="concept-label">Commit · price ladder</p>
-          <h1>{candidate.market} <span className="capitalize">{candidate.side}</span></h1>
+          <h1>Commit</h1>
+          <p>Set your entry, stop, and target.</p>
         </div>
       </header>
 
       <div className="ledger-detail-split ledger-activity-surface">
-        
+        {/* Left: Planning Controls */}
         <section className="ledger-detail-panel space-y-5">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
@@ -456,7 +456,7 @@ export function CommitPage({
         <section className="ledger-detail-panel space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="text-sm font-semibold">Price ladder</h2>
+              <h2 className="text-sm font-semibold">Trade blueprint</h2>
               <p className="text-[11px] text-[var(--muted)]">
                 Select a level to highlight it and inspect its details.
               </p>
@@ -477,7 +477,7 @@ export function CommitPage({
                         y={Math.min(y(edge), y(levels.target))}
                         width="270"
                         height={Math.abs(y(edge) - y(levels.target))}
-                        fill="var(--fg)"
+                        fill="var(--fin-up)"
                         opacity="0.14"
                       />
                       <rect
@@ -485,7 +485,7 @@ export function CommitPage({
                         y={Math.min(y(edge), y(levels.stop))}
                         width="270"
                         height={Math.abs(y(edge) - y(levels.stop))}
-                        fill="var(--muted)"
+                        fill="var(--fin-down)"
                         opacity="0.14"
                       />
                       <rect
@@ -497,9 +497,9 @@ export function CommitPage({
                         opacity="0.28"
                       />
                       {[
-                        [levels.target, 'Target', 'var(--fg)', 'target'],
+                        [levels.target, 'Target', 'var(--fin-up)', 'target'],
                         [edge, 'Worst entry', 'var(--fg)', 'entry'],
-                        [levels.stop, 'Stop', 'var(--muted)', 'stop'],
+                        [levels.stop, 'Stop', 'var(--fin-down)', 'stop'],
                       ].map(([val, lbl, col, zone]) => (
                         <g key={String(lbl)}>
                           <line
