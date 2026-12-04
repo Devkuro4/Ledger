@@ -1,3 +1,4 @@
+import './concept.css';
 import React, { useMemo, useRef, useState } from 'react';
 import { Send, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -108,11 +109,21 @@ export function LanternPage({
 
   return (
     <div className="ledger-detail-page ledger-lantern-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Lantern</h1>
-          <p>Take a moment to review one trading habit.</p>
-        </div>
+      <header className="cx-hero-head">
+        <div className="cx-eyebrow">Lantern · this week’s focus</div>
+        <h1 className="cx-hero-title cx-hero-title-lg">
+          {a.focus
+            ? <>Review your <span className="cx-grad-text">{a.focus.toLowerCase()}</span> discipline</>
+            : <>Review one <span className="cx-grad-text">trading habit</span></>}
+        </h1>
+        <p>
+          {(() => {
+            const d = a.dimensions.find((x) => x.name === a.focus);
+            return d && d.score !== null
+              ? `${d.score}% of ${d.count} recorded ${d.name.toLowerCase()} checks passed.`
+              : 'Take a moment to review one trading habit.';
+          })()}
+        </p>
       </header>
 
       <section className="ledger-detail-panel ledger-calm-panel space-y-5">
@@ -164,7 +175,7 @@ export function LanternPage({
                 type="button"
                 disabled={busy || !consent || !hasAnyEvidence}
                 onClick={() => void requestCoaching()}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium disabled:opacity-40 cursor-pointer"
+                className="cx-pill-btn inline-flex items-center gap-2"
               >
                 <Send className="w-3.5 h-3.5" />
                 {busy ? 'Analyzing evidence…' : 'Generate review'}

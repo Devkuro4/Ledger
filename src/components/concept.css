@@ -1,0 +1,107 @@
+/* Shared primitives from the UI/UX concept samples (monochrome dark glass).
+   Used by the page heroes: Mirror, Commit, Replay, Eclipse, Overview, Lantern, Trade. */
+.cx-eyebrow { font-size: 11px; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.cx-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+.cx-grad-text {
+  background: linear-gradient(90deg, #fff, #a1a1aa);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+:root[data-theme="light"] .cx-grad-text { background: linear-gradient(90deg, #161616, #71717a); -webkit-background-clip: text; background-clip: text; }
+.cx-glass {
+  position: relative;
+  background: var(--glass-fill); border: 1px solid var(--glass-line); border-radius: 18px;
+  padding: 16px 18px; backdrop-filter: blur(16px);
+  box-shadow: inset 0 1px 0 var(--glass-shine), 0 24px 60px var(--glass-shadow);
+}
+.cx-glass::before {
+  content: ""; position: absolute; left: 10%; right: 10%; top: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--glass-shine), transparent);
+}
+.cx-pill-btn {
+  border: 0; border-radius: 999px; padding: 12px 22px; font-weight: 700; font-size: 13px; cursor: pointer;
+  color: #050505; background: linear-gradient(90deg, #fff, #a1a1aa);
+}
+.cx-pill-btn:disabled { opacity: .45; cursor: not-allowed; }
+@keyframes cx-pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
+.cx-pulse { animation: cx-pulse 4.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .cx-pulse { animation: none; } }
+
+/* Mirror hero */
+.cx-mirror-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px) minmax(0, 1fr); align-items: center; gap: 20px; }
+.cx-mirror-title { font-size: clamp(26px, 3.2vw, 34px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin-top: 6px; max-width: 14ch; }
+.cx-ring { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1; margin-inline: auto; }
+.cx-ring svg { width: 100%; height: 100%; display: block; }
+.cx-ring-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.cx-ring-score { font-size: clamp(60px, 8vw, 92px); font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+.cx-mirror-cards { display: grid; gap: 14px; }
+.cx-mirror-cards .cx-glass .cx-mono { font-size: 20px; margin: 6px 0 4px; }
+.cx-mirror-cards .cx-glass small { font-size: 13px; color: var(--muted); display: block; }
+.cx-mirror-left { display: grid; gap: 14px; align-content: start; }
+@media (max-width: 900px) { .cx-mirror-hero { grid-template-columns: minmax(0, 1fr); } }
+
+/* Commit */
+.cx-commit-head h1.cx-commit-title { font-size: clamp(28px, 3.4vw, 36px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 4px; }
+.cx-commit-head p { color: var(--muted); font-size: 13px; }
+.cx-window { text-align: center; }
+.cx-window-time { font-size: clamp(30px, 4vw, 42px); font-weight: 500; margin: 10px 0 4px; }
+.cx-window small { font-size: 12px; color: var(--muted); }
+.ledger-price-plot { border-radius: 18px; background: transparent; }
+
+/* Replay / Lantern / Overview heroes */
+.cx-hero-head h1.cx-hero-title { font-size: clamp(28px, 3.4vw, 36px); font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 6px 0 4px; }
+.cx-hero-head h1.cx-hero-title-lg { font-size: clamp(30px, 4vw, 42px); letter-spacing: -.03em; line-height: 1.08; max-width: 18ch; }
+.cx-hero-head p { color: var(--muted); font-size: 13px; }
+.cx-overview-head { align-items: flex-end; }
+.cx-equity { font-size: clamp(40px, 6vw, 64px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cx-equity-sub { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+/* Lantern/Mirror bars use the concept's gradient fill */
+.ledger-diagram-track > span { background: linear-gradient(90deg, #fff, #a1a1aa); }
+:root[data-theme="light"] .ledger-diagram-track > span { background: linear-gradient(90deg, #161616, #71717a); }
+
+/* Eclipse */
+.cx-eclipse-head { display: grid; justify-items: center; text-align: center; gap: 6px; padding-top: 6px; }
+.cx-eclipse-disc {
+  width: clamp(120px, 16vw, 190px); aspect-ratio: 1; border-radius: 50%; background: #000; margin-bottom: 14px;
+  box-shadow: 0 0 0 2px #fff, 0 0 40px 6px rgba(255,255,255,.7), 0 0 120px 40px rgba(255,255,255,.28), inset 0 0 40px rgba(255,255,255,.12);
+}
+:root[data-theme="light"] .cx-eclipse-disc { box-shadow: 0 0 0 2px #161616, 0 0 40px 6px rgba(0,0,0,.25), 0 0 120px 40px rgba(0,0,0,.08); }
+.cx-eclipse-head h1.cx-eclipse-title { font-size: clamp(28px, 4.2vw, 44px); font-weight: 700; letter-spacing: -.03em; line-height: 1.1; max-width: 20ch; }
+.cx-eclipse-head p { color: var(--muted); font-size: 15px; }
+
+/* Overview — concept layout */
+.cx-ov { display: grid; gap: 18px; position: relative; }
+.cx-ov-ticker { display: flex; flex-wrap: wrap; gap: 6px 26px; font-size: 12px; color: var(--muted); }
+.cx-ov-ticker button { all: unset; cursor: pointer; font-family: inherit; }
+.cx-ov-ticker button:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.cx-ov-ticker button:focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 4px; }
+.cx-ov-ticker b { color: var(--fg); font-weight: 600; }
+.cx-ov-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 328px); gap: 20px; align-items: start; }
+.cx-ov-equity { font-size: clamp(40px, 6vw, 64px); font-weight: 700; letter-spacing: -.03em; line-height: 1.05; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.cx-ov-delta { font-size: 14px; color: var(--fg); opacity: .85; margin-top: 2px; }
+.cx-ov-pills { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.cx-pill { display: inline-block; padding: 6px 14px; border-radius: 99px; font-size: 12px; cursor: pointer; border: 1px solid var(--glass-line); background: rgb(255 255 255 / 6%); color: var(--muted); }
+.cx-pill[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cx-pill:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.cx-pill-sm { padding: 3px 10px; cursor: default; white-space: nowrap; }
+.cx-ov-discipline { display: flex; align-items: center; gap: 18px; min-height: 128px; }
+.cx-ov-streak { font-size: 15px; margin: 6px 0 8px; }
+.cx-ov-chartwrap { position: relative; margin-inline: calc(-1 * clamp(14px, 2.4vw, 36px)); }
+.cx-ov-chart { width: 100%; height: clamp(190px, 26vw, 300px); display: block; overflow: visible; }
+.cx-ov-dot { position: absolute; right: clamp(14px, 2.4vw, 36px); width: 12px; height: 12px; border-radius: 50%; background: var(--fg); transform: translate(50%, -50%); box-shadow: 0 0 14px var(--fg); }
+.cx-ov-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.cx-ov-cards .cx-glass { min-height: 150px; padding: 14px 18px; }
+.cx-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--glass-line); font-size: 13px; }
+.cx-row:last-child { border: 0; }
+.cx-ov-sub { color: var(--muted); }
+.cx-ov-empty { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.cx-ov-spheres { display: flex; align-items: center; gap: 18px; margin-top: 14px; flex-wrap: wrap; }
+.cx-sphere { display: grid; place-content: center; text-align: center; border-radius: 50%; color: #050505; }
+.cx-sphere span { font-size: 12px; font-weight: 500; }
+.cx-sphere-0 { width: 78px; height: 78px; background: radial-gradient(circle at 35% 30%, #fff, #a1a1aa); box-shadow: 0 0 30px #a1a1aa; }
+.cx-sphere-1 { width: 56px; height: 56px; background: radial-gradient(circle at 35% 30%, #e4e4e7, #71717a); box-shadow: 0 0 30px #71717a; }
+.cx-sphere-2 { width: 44px; height: 44px; background: radial-gradient(circle at 35% 30%, #a1a1aa, #52525b); box-shadow: 0 0 30px #52525b; }
+.cx-ov-more { margin-top: 8px; }
+.cx-ov-more-body { display: grid; gap: 22px; padding-top: 14px; }
+.cx-ov-more-body > .ledger-button { justify-self: start; }
+@media (max-width: 900px) { .cx-ov-top, .cx-ov-cards { grid-template-columns: minmax(0, 1fr); } }

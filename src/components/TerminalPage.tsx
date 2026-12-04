@@ -443,7 +443,7 @@ export function TerminalPage({
             <div className="text-lg font-semibold leading-none">{q ? `$${numFmt(q.price)}` : '—'}</div>
             <div
               className={`text-[11px] mt-1 ${
-                pct24 === null ? 'text-[var(--muted)]' : pct24 >= 0 ? 'text-[var(--fin-up)]' : 'text-[var(--fin-down)]'
+                pct24 === null ? 'text-[var(--muted)]' : pct24 >= 0 ? 'text-[var(--fg)]' : 'text-[var(--muted)]'
               }`}
             >
               {pct24 === null ? '24h change pending' : `${pct24 >= 0 ? '+' : ''}${pct24.toFixed(2)}% · 24h`}

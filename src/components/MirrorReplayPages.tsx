@@ -17,9 +17,109 @@ import {
 } from '../review-model';
 import { replayEvents, planLevels } from '../visual-model';
 import { ReplayChart } from './ReplayChart';
+import './concept.css';
 
 const fmt = (n: number | null | undefined, dp = 4) =>
   n === null || n === undefined || !Number.isFinite(n) ? 'Unknown' : String(Number(n.toFixed(dp)));
+
+
+const CHECK_TONE: Record<string, string> = { pass: '#fafafa', fail: '#71717a', unknown: 'rgba(161,161,170,.35)' };
+
+function pctDiff(actual: number, plan: number) {
+  if (!Number.isFinite(actual) || !Number.isFinite(plan) || plan === 0) return null;
+  return ((actual - plan) / plan) * 100;
+}
+
+/** Concept "Mirror · You vs. You": a ring of the four plan checks for the latest reviewed trade. */
+function MirrorHero({ w, rows, fallbackScore }: {
+  w: Workspace;
+  rows: ReturnType<typeof reports>;
+  fallbackScore: number | null;
+}) {
+  const latest = [...rows]
+    .sort((a, b) => Date.parse(a.execution.closedAt || a.execution.openedAt) - Date.parse(b.execution.closedAt || b.execution.openedAt))
+    .pop();
+  const checks = latest?.result?.checks ?? [];
+  const known = checks.filter((c) => c.status !== 'unknown');
+  const passed = known.filter((c) => c.status === 'pass').length;
+  const e = latest?.execution;
+  const plan = latest && latest.match.status === 'matched' ? w.plans.find((p) => p.id === latest.match.candidates[0]) : undefined;
+  const score = latest?.result?.score ?? fallbackScore;
+  const complete = latest?.result?.coverage === 1;
+
+  const R = 150;
+  const C = 2 * Math.PI * R;
+  const gap = 12;
+  const segs = checks.length || 4;
+  const segLen = C / segs - gap;
+
+  const detail = (name: string): { value: string; sub: string } => {
+    const status = checks.find((c) => c.name === name)?.status ?? 'unknown';
+    if (!e) return { value: '—', sub: 'No reviewed trade yet' };
+    const f = (n: number | undefined, dp = 2) => (n === undefined || !Number.isFinite(n) ? 'Unknown' : String(Number(n.toFixed(dp))));
+    if (name === 'Entry') {
+      const d = plan ? pctDiff(e.entry, plan.entry) : null;
+      return { value: f(e.entry), sub: plan ? `Plan ${f(plan.entry)}${d === null ? '' : ` · ${d >= 0 ? '+' : ''}${d.toFixed(2)}%`}` : 'No matched plan' };
+    }
+    if (name === 'Size') return { value: f(e.size), sub: plan ? `Plan ${f(plan.size)} · ${status === 'pass' ? 'exact' : status}` : 'No matched plan' };
+    if (name === 'Leverage') return { value: e.leverage === undefined ? 'Unknown' : `${f(e.leverage, 1)}×`, sub: plan ? `Plan ${f(plan.leverage, 1)}× · ${status === 'pass' ? 'on plan' : status}` : 'No matched plan' };
+    const exitNote = e.exitEvidence === 'manual' ? 'Manual close' : e.exitEvidence === 'stop' ? 'Stop hit' : e.exitEvidence === 'target' ? 'Target hit' : 'Unverified';
+    return { value: e.exit === undefined ? 'Open' : f(e.exit), sub: `${exitNote}${plan ? ` · plan stop ${f(plan.stop)}` : ''}` };
+  };
+
+  const card = (name: string) => {
+    const d = detail(name);
+    const status = checks.find((c) => c.name === name)?.status ?? 'unknown';
+    return (
+      <div className="cx-glass" key={name}>
+        <div className="cx-eyebrow" style={{ color: status === 'pass' ? 'var(--fg)' : undefined }}>{name}</div>
+        <div className="cx-mono">{d.value}</div>
+        <small>{d.sub}</small>
+      </div>
+    );
+  };
+
+  return (
+    <section className="cx-mirror-hero" aria-label="Latest trade against plan">
+      <div className="cx-mirror-left">
+        <div>
+          <div className="cx-eyebrow">Mirror · You vs. You</div>
+          <h1 className="cx-mirror-title">
+            {latest && known.length
+              ? `You followed ${passed} of ${known.length} commitments`
+              : 'No reviewed trade to compare yet'}
+          </h1>
+        </div>
+        {card('Entry')}
+        {card('Size')}
+      </div>
+      <div className="cx-ring">
+        <svg viewBox="0 0 380 380" role="img" aria-label={latest ? `${passed} of ${known.length} checks passed` : 'No checks yet'}>
+          <circle cx="190" cy="190" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="16" />
+          <g className="cx-pulse">
+            {Array.from({ length: segs }).map((_, i) => (
+              <circle
+                key={i} cx="190" cy="190" r={R} fill="none" strokeWidth="16" strokeLinecap="round"
+                stroke={CHECK_TONE[checks[i]?.status ?? 'unknown']}
+                strokeDasharray={`${Math.max(segLen, 1)} ${C}`}
+                strokeDashoffset={-(i * (C / segs))}
+                transform="rotate(-90 190 190)"
+              />
+            ))}
+          </g>
+        </svg>
+        <div className="cx-ring-center">
+          <div className="cx-ring-score cx-grad-text">{score === null ? '—' : Math.round(score)}</div>
+          <div className="cx-eyebrow">{latest ? `${complete ? 'Complete' : 'Provisional'} · ${passed} of ${known.length}` : 'Awaiting evidence'}</div>
+        </div>
+      </div>
+      <div className="cx-mirror-cards">
+        {card('Leverage')}
+        {card('Exit')}
+      </div>
+    </section>
+  );
+}
 
 export function MirrorPage({
   w,
@@ -119,12 +219,7 @@ export function MirrorPage({
 
   return (
     <div className="ledger-detail-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Mirror</h1>
-          <p>See which trades followed your plans.</p>
-        </div>
-      </header>
+      <MirrorHero w={w} rows={allReports} fallbackScore={stats.score} />
 
       <dl className="ledger-stat-rack" aria-label="Discipline overview">
         {[
@@ -400,11 +495,17 @@ export function ReplayPage({
 
   return (
     <div className="ledger-detail-page space-y-6">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Replay</h1>
-          <p>Step through a recorded execution.</p>
-        </div>
+      <header className="cx-hero-head">
+        <div className="cx-eyebrow">Replay · step {events.length ? Math.min(cursor, events.length - 1) + 1 : 0} of {events.length}</div>
+        <h1 className="cx-hero-title">
+          {(() => {
+            const label = currentEvent?.label ?? 'Step through a recorded execution';
+            const words = label.split(' ');
+            const last = words.pop();
+            return words.length ? <>{words.join(' ')} <span className="cx-grad-text">{last}</span></> : <span className="cx-grad-text">{last}</span>;
+          })()}
+        </h1>
+        <p>Step through a recorded execution.</p>
       </header>
 
       <section className="ledger-detail-panel flex flex-wrap items-center justify-between gap-4">
