@@ -123,7 +123,7 @@ export function PreviewJournal({
       known.current = rev;
       const j = row?.payload ?? emptyJournal();
       try {
-        sessionStorage.setItem(`ledger-cloud-baseline:${userId}`, snapshot(j));
+        sessionStorage.setItem(`ledger-cloud-baseline:${userId}`, snapshot({ ...j, behavioral: undefined }));
       } catch {}
       current.current.onRestore(j);
     }
@@ -145,7 +145,7 @@ export function PreviewJournal({
     };
     if (
       snapshot(cached) !== snapshot(emptyJournal()) &&
-      snapshot(cached) !== snapshot(row?.payload ?? emptyJournal())
+      snapshot(cached) !== snapshot({ ...(row?.payload ?? emptyJournal()), behavioral: undefined })
     ) {
       let previous: string | null = null;
       try {

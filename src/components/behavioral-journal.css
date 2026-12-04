@@ -1,0 +1,37 @@
+.ledger-records { display: grid; gap: 1rem; }
+.ledger-records h2 { font-weight: 650; margin-bottom: .65rem; }
+.ledger-records p, .ledger-records details, .ledger-records form { margin: .65rem 0; }
+.ledger-records label { display: inline-flex; flex-direction: column; gap: .25rem; }
+.ledger-records label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+.ledger-records input:not([type="checkbox"]), .ledger-records select, .ledger-records textarea {
+  border: 1px solid currentColor;
+  border-radius: .4rem;
+  padding: .4rem .55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.ledger-records textarea { width: min(30rem, 100%); }
+.ledger-record-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .65rem; margin: .6rem 0; }
+.ledger-record-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .35rem; max-width: 34rem; text-align: center; }
+.ledger-record-calendar button { min-height: 2.6rem; border: 1px solid currentColor; border-radius: .4rem; }
+.ledger-record-calendar button[aria-pressed="true"] { outline: 2px solid currentColor; outline-offset: 1px; }
+.ledger-record-calendar small { display: block; }
+.ledger-record-entry { border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); padding: .6rem 0; overflow-wrap: anywhere; }
+.ledger-record-entry summary, .ledger-records summary { cursor: pointer; }
+.ledger-record-entry summary span { font-size: .85em; }
+.ledger-record-entry dl { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: .2rem .75rem; margin: .6rem 0; }
+.ledger-record-entry dt { font-weight: 650; }
+.ledger-record-chart li { display: grid; grid-template-columns: 7rem minmax(0, 18rem) 3rem; gap: .5rem; align-items: center; }
+.ledger-record-chart meter { width: 100%; }
+.ledger-print-records { display: none; }
+@media print {
+  .ledger-shell:has(.ledger-print-records),
+  .ledger-shell:has(.ledger-print-records) .ledger-workspace,
+  .ledger-shell:has(.ledger-print-records) .ledger-records { display: block; height: auto; overflow: visible; }
+  .ledger-shell:has(.ledger-print-records) > :not(.ledger-workspace),
+  .ledger-workspace:has(.ledger-print-records) > :not(main),
+  .ledger-main:has(.ledger-print-records) > :not(.ledger-records),
+  .ledger-records:has(.ledger-print-records) > :not(.ledger-print-records) { display: none !important; }
+  .ledger-print-records { display: block; background: white; color: black; }
+  .ledger-print-records article { break-inside: avoid; padding: .5rem 0; }
+}
