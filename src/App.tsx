@@ -406,7 +406,7 @@ export default function App() {
     (!local && session && (profileLoading || loadedUser !== session.user.id))
   ) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
+      <div className="ledger-entry min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
         <div className="border border-[var(--border)] bg-[var(--bg-elevated)] px-8 py-6 text-center space-y-2">
           <div className="font-bold tracking-tight">LEDGER</div>
           <div className="font-mono text-xs text-[var(--muted)]">
@@ -451,7 +451,7 @@ export default function App() {
   // Auth Gate (when Supabase is configured)
   if (!local && !session) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
+      <div className="ledger-entry min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
         <section className="w-full max-w-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
             <button
@@ -549,7 +549,7 @@ export default function App() {
   // Onboarding Profile Gate (shown also before entering local preview)
   if (!w.profile) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
+      <div className="ledger-entry min-h-screen bg-[var(--bg)] text-[var(--fg)] flex items-center justify-center p-6">
         <section className="w-full max-w-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
             <div className="flex items-center gap-3">

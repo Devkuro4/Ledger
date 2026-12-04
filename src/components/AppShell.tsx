@@ -5,12 +5,15 @@ import {
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import './workspace-design.css';
+import './ledger-glass.css';
 
 const NAV_GROUPS = [
   { label: 'Workspace', items: ['Home', 'Trade', 'Commit', 'Guard'] },
   { label: 'Review', items: ['Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse', 'Journal'] },
   { label: 'Account', items: ['Connections', 'Privacy & Trust'] },
 ];
+
+const PRIMARY_PAGES = ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse', 'Journal'];
 
 const PAGE_LABELS: Record<string, string> = { Home: 'Overview', Trade: 'Terminal' };
 
@@ -131,7 +134,6 @@ export function AppShell({
 
   return (
     <div className="ledger-shell">
-      <aside className="ledger-sidebar">{sidebar()}</aside>
       <dialog ref={drawer} aria-label="Workspace navigation" className="ledger-drawer" onClick={(event) => {
         if (event.target === event.currentTarget) drawer.current?.close();
       }}>
@@ -140,13 +142,22 @@ export function AppShell({
       <div className="ledger-workspace">
         <header className="ledger-topbar">
           <div className="ledger-breadcrumb">
-            <button type="button" className="ledger-icon-button ledger-mobile-menu" onClick={() => drawer.current?.showModal()} aria-label="Open navigation" aria-haspopup="dialog">
+            <button type="button" className="ledger-icon-button ledger-workspace-menu" onClick={() => drawer.current?.showModal()} aria-label="Open navigation" aria-haspopup="dialog">
               <Menu size={19} strokeWidth={1.65} />
             </button>
             <span className="ledger-breadcrumb-group">{activeGroup?.label}</span>
             <ChevronRight className="ledger-breadcrumb-group" size={13} aria-hidden="true" />
             <span aria-current="page">{PAGE_LABELS[page] ?? page}</span>
           </div>
+          <nav className="ledger-capsule" aria-label="Main pages">
+            <button type="button" className="ledger-capsule-brand" onClick={() => selectPage('Home')} aria-label="Ledger overview">LEDGER</button>
+            {PRIMARY_PAGES.filter(item => pages.includes(item)).map(item => (
+              <button key={item} type="button" aria-current={page === item ? 'page' : undefined} onClick={() => selectPage(item)}>
+                {item === 'Trade' ? 'Trade' : PAGE_LABELS[item] ?? item}
+                {item === 'Eclipse' && recoveryActive && <i className="ledger-recovery-dot" aria-label="Recovery active" />}
+              </button>
+            ))}
+          </nav>
           <div className="ledger-top-actions">
             <button type="button" className="ledger-mode" onClick={() => setShowNote(!showNote)} aria-expanded={showNote} aria-controls="workspace-environment">
               <Info size={15} strokeWidth={1.7} />

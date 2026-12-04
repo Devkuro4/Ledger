@@ -129,7 +129,7 @@ export function LandingPage({
   const currentSystem = SYSTEMS.find((s) => s.id === activeSystem) ?? SYSTEMS[0];
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--fg)] selection:bg-[var(--fg)] selection:text-[var(--bg)]">
+    <div className="ledger-landing min-h-screen bg-[var(--bg)] text-[var(--fg)] selection:bg-[var(--fg)] selection:text-[var(--bg)]">
       {/* Minimal 3-Zone Floating Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/95">
         <div className="max-w-[1360px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
@@ -137,7 +137,7 @@ export function LandingPage({
             LEDGER
           </a>
 
-          <nav className="hidden md:flex items-center gap-7 text-xs font-medium text-[var(--muted)]" aria-label="Primary">
+          <nav className="ledger-landing-nav hidden md:flex items-center gap-7 text-xs font-medium text-[var(--muted)]" aria-label="Primary">
             <a href="#preview" className="hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0">
               Preview
             </a>

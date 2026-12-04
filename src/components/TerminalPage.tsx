@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  ChevronDown,
   Star,
   SlidersHorizontal,
   Undo2,
@@ -116,7 +115,6 @@ export function TerminalPage({
   });
 
   // Market selector state
-  const [selectorOpen, setSelectorOpen] = useState(false);
   const [marketQuery, setMarketQuery] = useState('');
   const [onlyFavs, setOnlyFavs] = useState(false);
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -127,10 +125,9 @@ export function TerminalPage({
       return ['SOL-PERP'];
     }
   });
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   // Collapsible side panels
-  const [showDepth, setShowDepth] = useState(true);
+  const [showDepth, setShowDepth] = useState(false);
   const [bookTab, setBookTab] = useState<'depth' | 'trades'>('depth');
   const [depthSide, setDepthSide] = useState<'both' | 'bids' | 'asks'>('both');
   const [depthData, setDepthData] = useState<Depth | null>(null);
@@ -151,7 +148,7 @@ export function TerminalPage({
   const [busy, setBusy] = useState(false);
   const [ticketMsg, setTicketMsg] = useState('');
   const [reuseId, setReuseId] = useState('');
-  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets' | 'devnet'>('positions');
+  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets' | 'devnet'>('history');
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [reductions, setReductions] = useState<Record<string, { price?: string; quantity?: string }>>({});
 
@@ -383,99 +380,65 @@ export function TerminalPage({
     }
   };
 
+  const visibleMarkets = filterMarkets(MARKETS, marketQuery, favorites, onlyFavs);
+
   return (
-    <div className="ledger-terminal space-y-4">
+    <div className="ledger-terminal">
       {/* Top Searchable Market Ribbon */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] px-4 py-3 flex flex-wrap items-center justify-between gap-4 relative">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <button
-              ref={triggerRef}
-              type="button"
-              onClick={() => setSelectorOpen((o) => !o)}
-              aria-expanded={selectorOpen}
-              className="flex items-center gap-2.5 px-3 py-1.5 border border-[var(--border-strong)] bg-[var(--bg)] hover:border-[var(--fg)] transition-colors cursor-pointer"
-            >
-              <span className="font-semibold text-sm">{market}</span>
-              <span className="text-[11px] font-mono text-[var(--muted)]">SPOT REF</span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--muted)]" />
-            </button>
-
-            {selectorOpen && (
-              <div className="absolute left-0 top-full mt-1 z-40 w-80 max-w-[calc(100vw-66px)] border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 shadow-lg">
-                <div className="flex items-center gap-2 border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5">
-                  <Search className="w-3.5 h-3.5 text-[var(--muted)]" />
-                  <input
-                    type="text"
-                    value={marketQuery}
-                    onChange={(e) => setMarketQuery(e.target.value)}
-                    placeholder="Filter markets…"
-                    className="w-full bg-transparent text-xs focus:outline-none"
-                  />
-                </div>
-                <div className="flex gap-1 mt-2">
-                  <button
-                    type="button"
-                    onClick={() => setOnlyFavs(false)}
-                    className={`flex-1 py-1 text-[11px] border cursor-pointer ${
-                      !onlyFavs ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-medium' : 'border-[var(--border)] text-[var(--muted)]'
-                    }`}
-                  >
-                    All markets
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOnlyFavs(true)}
-                    className={`flex-1 py-1 text-[11px] border cursor-pointer ${
-                      onlyFavs ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-medium' : 'border-[var(--border)] text-[var(--muted)]'
-                    }`}
-                  >
-                    Favorites
-                  </button>
-                </div>
-                <div className="mt-2 divide-y divide-[var(--border)]">
-                  {filterMarkets(MARKETS, marketQuery, favorites, onlyFavs).map((m) => {
-                    const mq = freshQuote(live.quotes[m.id], live.now);
-                    const md = mq ? spotChange(mq.price, mq.stats?.open) : null;
-                    const fav = favorites.includes(m.id);
-                    return (
-                      <div key={m.id} className="flex items-center gap-2 py-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleFav(m.id)}
-                          aria-label={`Toggle favorite ${m.id}`}
-                          className="p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
-                        >
-                          <Star className="w-3.5 h-3.5" fill={fav ? 'currentColor' : 'none'} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setMarket(m.id);
-                            setSelectorOpen(false);
-                            triggerRef.current?.focus();
-                          }}
-                          className="flex-1 flex items-center justify-between text-left text-xs cursor-pointer"
-                        >
-                          <div>
-                            <div className="font-semibold">{m.id}</div>
-                            <div className="text-[10px] text-[var(--muted)]">{m.name}</div>
-                          </div>
-                          <div className="text-right font-mono">
-                            <div>{mq ? `$${numFmt(mq.price)}` : '—'}</div>
-                            <div className={md === null ? 'text-[var(--muted)]' : md >= 0 ? 'text-[var(--fin-up)]' : 'text-[var(--fin-down)]'}>
-                              {md === null ? '—' : `${md >= 0 ? '+' : ''}${md.toFixed(2)}%`}
-                            </div>
-                          </div>
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+      <aside className="ledger-terminal-rail" aria-label="Markets and plans">
+        <section className="ledger-glass ledger-market-panel">
+          <div className="ledger-market-tabs" aria-label="Market lists">
+            <button type="button" aria-pressed={!onlyFavs} onClick={() => setOnlyFavs(false)}>Markets</button>
+            <button type="button" aria-pressed={onlyFavs} onClick={() => setOnlyFavs(true)}>Watch</button>
           </div>
-
+          <label className="ledger-market-search">
+            <Search size={14} aria-hidden="true" />
+            <input type="search" aria-label="Search markets" placeholder="Search markets" value={marketQuery}
+              onChange={event => setMarketQuery(event.target.value)} />
+          </label>
+          {visibleMarkets.map(item => {
+            const quote = freshQuote(live.quotes[item.id], live.now);
+            const movement = quote ? spotChange(quote.price, quote.stats?.open) : null;
+            const favorite = favorites.includes(item.id);
+            return (
+              <div className="ledger-market-row" data-selected={market === item.id} key={item.id}>
+                <button type="button" className="ledger-market-choice" aria-pressed={market === item.id} onClick={() => setMarket(item.id)}>
+                  <strong>{item.id}</strong><span className="font-mono">{numFmt(quote?.price)}</span>
+                  <small>{item.symbol}</small>
+                  <span className={movement === null ? 'text-[var(--muted)]' : movement >= 0 ? 'text-[var(--fin-up)]' : 'text-[var(--fin-down)]'}>
+                    {movement === null ? '—' : (movement >= 0 ? '+' : '') + movement.toFixed(2) + '%'}
+                  </span>
+                </button>
+                <button type="button" className="ledger-market-star" aria-label={'Toggle favorite ' + item.id}
+                  aria-pressed={favorite} onClick={() => toggleFav(item.id)}>
+                  <Star size={13} fill={favorite ? 'currentColor' : 'none'} />
+                </button>
+              </div>
+            );
+          })}
+          {!visibleMarkets.length && <p className="ledger-terminal-muted">No matching markets.</p>}
+        </section>
+        <section className="ledger-glass ledger-terminal-plans">
+          <h2>Active plans</h2>
+          {committedSimPlans.map(plan => (
+            <button type="button" key={plan.id} aria-pressed={plan.id === activePlan?.id} onClick={() => {
+              setSelectedPlanId(plan.id);
+              if (plan.id !== activePlan?.id) setEntryPrice('');
+              setMarket(plan.market);
+              setAckWarnings(false);
+            }}>
+              <strong>{plan.market}</strong><span>{plan.side}</span>
+            </button>
+          ))}
+          {!committedSimPlans.length && <p className="ledger-terminal-muted">No active commitments.</p>}
+          <button type="button" className="ledger-terminal-new-plan" onClick={onNewPlan}>New plan</button>
+        </section>
+      </aside>
+      <div className="ledger-terminal-center">
+      <section className="ledger-glass ledger-terminal-market">
+        <div className="ledger-terminal-instrument">
+          <span className="ledger-market-orb" aria-hidden="true" />
+          <div><h1>{market}</h1><p className="ledger-terminal-muted">Spot reference</p></div>
           <div className="font-mono">
             <div className="text-lg font-semibold leading-none">{q ? `$${numFmt(q.price)}` : '—'}</div>
             <div
@@ -488,8 +451,9 @@ export function TerminalPage({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-xs">
+        <div className="ledger-terminal-market-stats flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs">
           {[
+            ['Guard', rules.mode],
             ['24h High', numFmt(stats?.high)],
             ['24h Low', numFmt(stats?.low)],
             ['24h Vol', compactFmt(stats?.volume)],
@@ -498,7 +462,7 @@ export function TerminalPage({
             ['Spread', spread !== null ? `${spread.toFixed(3)}%` : '—'],
           ].map(([k, val]) => (
             <div key={k}>
-              <div className="text-[10px] font-sans text-[var(--muted)]">{k}</div>
+              <div className="ledger-market-stat-label">{k}</div>
               <div className="font-medium">{val}</div>
             </div>
           ))}
@@ -510,6 +474,8 @@ export function TerminalPage({
             type="button"
             onClick={() => setShowDepth((s) => !s)}
             className="p-1.5 border border-[var(--border)] bg-[var(--bg)] text-[var(--fg)] cursor-pointer"
+            aria-expanded={showDepth}
+            aria-label={showDepth ? 'Hide order book' : 'Show order book'}
             title={showDepth ? 'Collapse order book' : 'Expand order book'}
           >
             {showDepth ? <PanelRightClose className="w-3.5 h-3.5" /> : <PanelRightOpen className="w-3.5 h-3.5" />}
@@ -517,10 +483,8 @@ export function TerminalPage({
         </div>
       </section>
 
-      {/* Main Cockpit Grid */}
-      <div className="ledger-terminal-grid grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         {/* Chart Workspace */}
-        <section className={`${showDepth ? 'xl:col-span-6' : 'xl:col-span-8'} border border-[var(--border)] bg-[var(--bg-elevated)]`}>
+        <section className="ledger-glass ledger-terminal-chart">
           {/* Chart Toolbar */}
           <div className="border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1">
@@ -917,468 +881,13 @@ export function TerminalPage({
             </div>
           </div>
         </section>
-
-        {/* Collapsible Market Depth & Recent Executions */}
-        {showDepth && (
-          <section className="xl:col-span-3 border border-[var(--border)] bg-[var(--bg-elevated)] flex flex-col">
-            <div className="border-b border-[var(--border)] px-3 py-2 flex items-center justify-between">
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  onClick={() => setBookTab('depth')}
-                  className={`px-2 py-1 text-[11px] font-medium cursor-pointer ${
-                    bookTab === 'depth' ? 'bg-[var(--bg-muted)] text-[var(--fg)] border border-[var(--border)]' : 'text-[var(--muted)]'
-                  }`}
-                >
-                  Order Book
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBookTab('trades')}
-                  className={`px-2 py-1 text-[11px] font-medium cursor-pointer ${
-                    bookTab === 'trades' ? 'bg-[var(--bg-muted)] text-[var(--fg)] border border-[var(--border)]' : 'text-[var(--muted)]'
-                  }`}
-                >
-                  Fills ({book.events.length})
-                </button>
-              </div>
-              {bookTab === 'depth' && (
-                <div className="flex gap-1 text-[10px] font-mono">
-                  {(['both', 'bids', 'asks'] as const).map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setDepthSide(s)}
-                      className={`px-1.5 py-0.5 uppercase cursor-pointer ${
-                        depthSide === s ? 'text-[var(--fg)] underline' : 'text-[var(--muted)]'
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {bookTab === 'depth' ? (
-              <div className="p-3 text-xs font-mono space-y-2 flex-1">
-                <div className="grid grid-cols-3 text-[10px] text-[var(--muted)] pb-1 border-b border-[var(--border)]">
-                  <span>Price</span>
-                  <span className="text-right">Size</span>
-                  <span className="text-right">Total</span>
-                </div>
-
-                {currentBook ? (
-                  <>
-                    {(depthSide === 'both' || depthSide === 'asks') && (
-                      <div className="space-y-0.5">
-                        {currentBook.asks
-                          .slice(0, depthSide === 'both' ? 7 : 14)
-                          .reverse()
-                          .map((r) => (
-                            <div key={`a-${r.price}`} className="relative grid grid-cols-3 py-0.5 px-1">
-                              <span
-                                className="absolute inset-y-0 right-0 opacity-15 pointer-events-none"
-                                style={{ width: `${(r.total / maxDepthTotal) * 100}%`, background: 'var(--fin-down)' }}
-                              />
-                              <span className="relative text-[var(--fin-down)]">{numFmt(r.price)}</span>
-                              <span className="relative text-right">{numFmt(r.size, 3)}</span>
-                              <span className="relative text-right text-[var(--muted)]">{numFmt(r.total, 3)}</span>
-                            </div>
-                          ))}
-                      </div>
-                    )}
-
-                    <div className="py-1.5 px-2 border-y border-[var(--border)] bg-[var(--bg)] flex items-center justify-between text-[11px]">
-                      <span className="text-[var(--muted)]">Spread</span>
-                      <span>{spread !== null ? `${spread.toFixed(3)}%` : '—'}</span>
-                    </div>
-
-                    {(depthSide === 'both' || depthSide === 'bids') && (
-                      <div className="space-y-0.5">
-                        {currentBook.bids.slice(0, depthSide === 'both' ? 7 : 14).map((r) => (
-                          <div key={`b-${r.price}`} className="relative grid grid-cols-3 py-0.5 px-1">
-                            <span
-                              className="absolute inset-y-0 right-0 opacity-15 pointer-events-none"
-                              style={{ width: `${(r.total / maxDepthTotal) * 100}%`, background: 'var(--fin-up)' }}
-                            />
-                            <span className="relative text-[var(--fin-up)]">{numFmt(r.price)}</span>
-                            <span className="relative text-right">{numFmt(r.size, 3)}</span>
-                            <span className="relative text-right text-[var(--muted)]">{numFmt(r.total, 3)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <div className="pt-2 text-[10px] font-sans text-[var(--muted)]">
-                      Coinbase Exchange spot L2 · Updated {new Date(currentBook.observedAt).toLocaleTimeString()}
-                    </div>
-                  </>
-                ) : (
-                  <div className="py-6 text-center space-y-2">
-                    <div className="text-[var(--muted)] font-sans">{depthError || 'Waiting for spot order book…'}</div>
-                    {bestBid && bestAsk && (
-                      <div className="text-[11px]">
-                        Level 1 fallback: <span className="text-[var(--fin-up)]">{numFmt(bestBid)}</span> /{' '}
-                        <span className="text-[var(--fin-down)]">{numFmt(bestAsk)}</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="p-3 text-xs font-mono space-y-2">
-                {book.events.length ? (
-                  book.events
-                    .slice(-12)
-                    .reverse()
-                    .map((ev, idx) => {
-                      const pos = book.positions.find((p) => p.id === ev.position);
-                      return (
-                        <div key={idx} className="flex items-center justify-between py-1.5 border-b border-[var(--border)]">
-                          <span>
-                            {pos?.plan.market ?? 'SIM'} · {ev.kind}
-                          </span>
-                          <span>
-                            {ev.size} @ {numFmt(ev.price)}
-                          </span>
-                        </div>
-                      );
-                    })
-                ) : (
-                  <div className="py-6 text-center font-sans text-[var(--muted)]">
-                    No simulated fills recorded yet.
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Plan-First Execution Ticket */}
-        <section className={`${showDepth ? 'xl:col-span-3' : 'xl:col-span-4'} border border-[var(--border)] bg-[var(--bg-elevated)] p-4 space-y-4`}>
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-semibold">Simulated Ticket</h2>
-              <p className="text-[11px] text-[var(--muted)]">Native perpetuals on hold</p>
-            </div>
-            <button
-              type="button"
-              onClick={onNewPlan}
-              className="px-2.5 py-1 text-[11px] border border-[var(--border-strong)] hover:border-[var(--fg)] cursor-pointer"
-            >
-              + New plan
-            </button>
-          </div>
-
-          {committedSimPlans.length > 0 ? (
-            <div className="space-y-3 text-xs">
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[var(--muted)]">Committed Setup</span>
-                <select
-                  value={activePlan?.id ?? ''}
-                  onChange={(e) => {
-                    setSelectedPlanId(e.target.value);
-                    setAckWarnings(false);
-                  }}
-                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 text-xs font-mono"
-                >
-                  {committedSimPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.market} · {p.side.toUpperCase()} · {p.entry} ({p.leverage}x)
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {activePlan && (
-                <>
-                  <div className="grid grid-cols-3 gap-2 font-mono text-[11px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
-                    <div>
-                      <div className="text-[var(--muted)]">Entry</div>
-                      <div>{activePlan.entry}</div>
-                    </div>
-                    <div>
-                      <div className="text-[var(--muted)]">Stop</div>
-                      <div className="text-[var(--fin-down)]">{activePlan.stop}</div>
-                    </div>
-                    <div>
-                      <div className="text-[var(--muted)]">Target</div>
-                      <div className="text-[var(--fin-up)]">{activePlan.target}</div>
-                    </div>
-                  </div>
-
-                  <label className="block space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] text-[var(--muted)]">Simulated Fill Price</span>
-                      <button
-                        type="button"
-                        disabled={busy || !freshQuote(live.quotes[activePlan.market], live.now)}
-                        onClick={() => {
-                          const fq = freshQuote(live.quotes[activePlan.market], live.now);
-                          if (fq) {
-                            setMarket(activePlan.market);
-                            setEntryPrice(String(fq.price));
-                            setAckWarnings(false);
-                          }
-                        }}
-                        className="text-[11px] font-mono underline text-[var(--fg)] disabled:opacity-40 cursor-pointer"
-                      >
-                        Use spot mark
-                      </button>
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={market === activePlan.market ? entryPrice : ''}
-                      disabled={market !== activePlan.market}
-                      onChange={(e) => {
-                        setEntryPrice(e.target.value);
-                        setAckWarnings(false);
-                      }}
-                      placeholder={String(activePlan.entry)}
-                      className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono text-xs"
-                    />
-                  </label>
-
-                  {ticketMetrics && (
-                    <dl className="grid grid-cols-2 gap-2 text-[11px] font-mono border border-[var(--border)] p-2.5">
-                      <div>
-                        <dt className="text-[var(--muted)] font-sans">Notional</dt>
-                        <dd>{money(ticketMetrics.notional)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--muted)] font-sans">Est. Margin</dt>
-                        <dd>{money(ticketMetrics.margin)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--muted)] font-sans">Risk at Stop</dt>
-                        <dd className="text-[var(--fin-down)]">{money(ticketMetrics.risk)}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[var(--muted)] font-sans">Reward / Risk</dt>
-                        <dd>{ticketMetrics.ratio.toFixed(2)}R</dd>
-                      </div>
-                    </dl>
-                  )}
-
-                  {/* Live Guard Evaluation */}
-                  <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span>Guard ({rules.mode})</span>
-                      <span className={planGuard?.allowed ? 'text-[var(--fin-up)]' : 'text-[var(--fin-warn)]'}>
-                        {planGuard?.allowed ? 'Allowed' : 'Review required'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--muted)]">
-                      {[...(planGuard?.violations || []), ...(planGuard?.unknown || [])].join(' · ') ||
-                        'All active Guard rules satisfied.'}
-                    </p>
-                    {!planGuard?.allowed && (
-                      <label className="flex items-center gap-2 pt-1 text-[11px] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={ackWarnings}
-                          onChange={(e) => setAckWarnings(e.target.checked)}
-                        />
-                        <span>Acknowledge current warnings</span>
-                      </label>
-                    )}
-                  </div>
-
-                  {market !== activePlan.market && (
-                    <button
-                      type="button"
-                      onClick={() => setMarket(activePlan.market)}
-                      className="w-full py-1.5 border border-[var(--border-strong)] text-xs font-mono cursor-pointer"
-                    >
-                      Switch chart to {activePlan.market}
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={busy || recovery || market !== activePlan.market || !(Number(entryPrice) > 0)}
-                    onClick={() =>
-                      void runAction(
-                        () =>
-                          onAction({
-                            type: 'open',
-                            planId: activePlan.id,
-                            id: crypto.randomUUID(),
-                            price: Number(entryPrice),
-                            at: nowIso(),
-                            rules,
-                            ack: ackWarnings,
-                            recovery,
-                            guardVersion,
-                            reviewedWarnings: [...(planGuard?.violations || []), ...(planGuard?.unknown || [])],
-                          }),
-                        'Simulated position opened.'
-                      )
-                    }
-                    className="w-full py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer"
-                  >
-                    {planGuard?.allowed ? 'Open simulated position' : 'Evaluate entry / record decision'}
-                  </button>
-                </>
-              )}
-            </div>
-          ) : (
-            <div className="border border-dashed border-[var(--border)] p-4 text-center space-y-3">
-              <p className="text-xs text-[var(--muted)]">
-                Commit a setup before opening a simulated position.
-              </p>
-              <button
-                type="button"
-                onClick={onNewPlan}
-                className="w-full py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
-              >
-                Create commitment blueprint
-              </button>
-            </div>
-          )}
-
-          {usedPlans.length > 0 && (
-            <div className="pt-3 border-t border-[var(--border)] space-y-2 text-xs">
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[var(--muted)]">Recommit Prior Setup</span>
-                <select
-                  value={reuseId || usedPlans.at(-1)?.id || ''}
-                  onChange={(e) => setReuseId(e.target.value)}
-                  className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-[11px]"
-                >
-                  {usedPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.market} · {p.side} · {p.entry}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
-                  if (p) {
-                    void runAction(async () => {
-                      const newId = await onRecommit(p);
-                      setSelectedPlanId(newId);
-                    }, 'New independent plan committed.');
-                  }
-                }}
-                className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
-              >
-                Recommit setup
-              </button>
-            </div>
-          )}
-
-          {/* Collapsible Standalone Sizing Calculator */}
-          <details className="pt-3 border-t border-[var(--border)] text-xs">
-            <summary className="cursor-pointer font-medium text-[var(--fg)]">
-              Position Sizing Calculator
-            </summary>
-            <div className="mt-3 space-y-2.5">
-              <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
-              {activePlan && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCalc({
-                      entry: String(activePlan.entry),
-                      stop: String(activePlan.stop),
-                      target: String(activePlan.target),
-                      quantity: String(activePlan.size),
-                      leverage: String(activePlan.leverage),
-                      side: activePlan.side,
-                    })
-                  }
-                  className="w-full py-1 border border-[var(--border)] text-[11px] cursor-pointer"
-                >
-                  Copy committed setup
-                </button>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1">
-                  <span className="text-[10px] text-[var(--muted)]">Side</span>
-                  <select
-                    value={calc.side}
-                    onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
-                    className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs"
-                  >
-                    <option value="long">Long</option>
-                    <option value="short">Short</option>
-                  </select>
-                </label>
-                {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
-                  <label key={k} className="space-y-1">
-                    <span className="text-[10px] text-[var(--muted)] capitalize">{k}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={calc[k]}
-                      onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
-                      className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="flex gap-1">
-                {[25, 50, 75, 100].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
-                    onClick={() =>
-                      setCalc({
-                        ...calc,
-                        quantity: (
-                          (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
-                          Number(calc.entry)
-                        ).toFixed(4),
-                      })
-                    }
-                    className="flex-1 py-1 border border-[var(--border)] font-mono text-[10px] disabled:opacity-40 cursor-pointer"
-                  >
-                    {pct}%
-                  </button>
-                ))}
-              </div>
-              {calcEstimate && (
-                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border border-[var(--border)] p-2 bg-[var(--bg)]">
-                  <div>Margin: {money(calcEstimate.margin)}</div>
-                  <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
-                  <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
-                  <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
-                </div>
-              )}
-            </div>
-          </details>
-
-          {ticketMsg && (
-            <div role="status" className="text-[11px] font-mono border border-[var(--border)] bg-[var(--bg)] p-2">
-              {ticketMsg}
-            </div>
-          )}
-
-          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
-            <button type="button" onClick={onLantern} className="underline text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer">
-              Lantern Coaching ↗
-            </button>
-            <span className="text-[var(--muted)]">Simulated equity only</span>
-          </div>
-        </section>
-      </div>
-
       {/* Collapsible Bottom Positions / History / Assets / Devnet Dock */}
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)]">
+      <section className="ledger-glass ledger-terminal-dock">
         <div className="px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Account dock">
             {([
               ['positions', `Positions (${openPositions.length})`],
-              ['history', `Trade History (${book.events.length})`],
+              ['history', `Executions (${book.events.length})`],
               ['assets', 'Account Health'],
               ['devnet', 'Devnet Diagnostics'],
             ] as const).map(([key, label]) => (
@@ -1612,6 +1121,466 @@ export function TerminalPage({
           </div>
         )}
       </section>
+      </div>
+      <div className="ledger-terminal-right">
+        {/* Plan-First Execution Ticket */}
+        <section className="ledger-glass ledger-terminal-ticket p-4 space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+            <div>
+              <h2 className="text-sm font-semibold">Trade ticket</h2>
+              <p className="text-[11px] text-[var(--muted)]">Paper execution</p>
+            </div>
+            <button
+              type="button"
+              onClick={onNewPlan}
+              className="px-2.5 py-1 text-[11px] border border-[var(--border-strong)] hover:border-[var(--fg)] cursor-pointer"
+            >
+              + New plan
+            </button>
+          </div>
+
+          {committedSimPlans.length > 0 ? (
+            <div className="space-y-3 text-xs">
+              <label className="block space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Committed Setup</span>
+                <select
+                  value={activePlan?.id ?? ''}
+                  onChange={(e) => {
+                    setSelectedPlanId(e.target.value);
+                    setEntryPrice('');
+                    setAckWarnings(false);
+                  }}
+                  className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 text-xs font-mono"
+                >
+                  {committedSimPlans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.market} · {p.side.toUpperCase()} · {p.entry} ({p.leverage}x)
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {activePlan && (
+                <>
+                  <div className="ledger-plan-side" data-side={activePlan.side}>{activePlan.side} · {activePlan.size} units · {activePlan.leverage}×</div>
+                  <label className="block space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] text-[var(--muted)]">Simulated Fill Price</span>
+                      <button
+                        type="button"
+                        disabled={busy || !freshQuote(live.quotes[activePlan.market], live.now)}
+                        onClick={() => {
+                          const fq = freshQuote(live.quotes[activePlan.market], live.now);
+                          if (fq) {
+                            setMarket(activePlan.market);
+                            setEntryPrice(String(fq.price));
+                            setAckWarnings(false);
+                          }
+                        }}
+                        className="text-[11px] font-mono underline text-[var(--fg)] disabled:opacity-40 cursor-pointer"
+                      >
+                        Use spot mark
+                      </button>
+                    </div>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={market === activePlan.market ? entryPrice : ''}
+                      disabled={market !== activePlan.market}
+                      onChange={(e) => {
+                        setEntryPrice(e.target.value);
+                        setAckWarnings(false);
+                      }}
+                      placeholder={String(activePlan.entry)}
+                      className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono text-xs"
+                    />
+                  </label>
+
+                  {/* Live Guard Evaluation */}
+                  <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between font-mono text-[11px]">
+                      <span>Guard ({rules.mode})</span>
+                      <span className={planGuard?.allowed ? 'text-[var(--fin-up)]' : 'text-[var(--fin-warn)]'}>
+                        {planGuard?.allowed ? 'Allowed' : 'Review required'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--muted)]">
+                      {[...(planGuard?.violations || []), ...(planGuard?.unknown || [])].join(' · ') ||
+                        'All active Guard rules satisfied.'}
+                    </p>
+                    {!planGuard?.allowed && (
+                      <label className="flex items-center gap-2 pt-1 text-[11px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={ackWarnings}
+                          onChange={(e) => setAckWarnings(e.target.checked)}
+                        />
+                        <span>Acknowledge current warnings</span>
+                      </label>
+                    )}
+                  </div>
+
+                  {market !== activePlan.market && (
+                    <button
+                      type="button"
+                      onClick={() => setMarket(activePlan.market)}
+                      className="w-full py-1.5 border border-[var(--border-strong)] text-xs font-mono cursor-pointer"
+                    >
+                      Switch chart to {activePlan.market}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    disabled={busy || recovery || market !== activePlan.market || !(Number(entryPrice) > 0)}
+                    onClick={() =>
+                      void runAction(
+                        () =>
+                          onAction({
+                            type: 'open',
+                            planId: activePlan.id,
+                            id: crypto.randomUUID(),
+                            price: Number(entryPrice),
+                            at: nowIso(),
+                            rules,
+                            ack: ackWarnings,
+                            recovery,
+                            guardVersion,
+                            reviewedWarnings: [...(planGuard?.violations || []), ...(planGuard?.unknown || [])],
+                          }),
+                        'Simulated position opened.'
+                      )
+                    }
+                    className="w-full py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer"
+                  >
+                    {planGuard?.allowed ? 'Open simulated position' : 'Evaluate entry / record decision'}
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="border border-dashed border-[var(--border)] p-4 text-center space-y-3">
+              <p className="text-xs text-[var(--muted)]">
+                Commit a setup before opening a simulated position.
+              </p>
+              <button
+                type="button"
+                onClick={onNewPlan}
+                className="w-full py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
+              >
+                Create commitment blueprint
+              </button>
+            </div>
+          )}
+
+          {usedPlans.length > 0 && (
+            <div className="pt-3 border-t border-[var(--border)] space-y-2 text-xs">
+              <label className="block space-y-1">
+                <span className="text-[11px] text-[var(--muted)]">Recommit Prior Setup</span>
+                <select
+                  value={reuseId || usedPlans.at(-1)?.id || ''}
+                  onChange={(e) => setReuseId(e.target.value)}
+                  className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-[11px]"
+                >
+                  {usedPlans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.market} · {p.side} · {p.entry}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
+                  if (p) {
+                    void runAction(async () => {
+                      const newId = await onRecommit(p);
+                      setSelectedPlanId(newId);
+                    }, 'New independent plan committed.');
+                  }
+                }}
+                className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
+              >
+                Recommit setup
+              </button>
+            </div>
+          )}
+
+          {/* Collapsible Standalone Sizing Calculator */}
+          <details className="pt-3 border-t border-[var(--border)] text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--fg)]">
+              Position Sizing Calculator
+            </summary>
+            <div className="mt-3 space-y-2.5">
+              <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
+              {activePlan && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalc({
+                      entry: String(activePlan.entry),
+                      stop: String(activePlan.stop),
+                      target: String(activePlan.target),
+                      quantity: String(activePlan.size),
+                      leverage: String(activePlan.leverage),
+                      side: activePlan.side,
+                    })
+                  }
+                  className="w-full py-1 border border-[var(--border)] text-[11px] cursor-pointer"
+                >
+                  Copy committed setup
+                </button>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[10px] text-[var(--muted)]">Side</span>
+                  <select
+                    value={calc.side}
+                    onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
+                    className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs"
+                  >
+                    <option value="long">Long</option>
+                    <option value="short">Short</option>
+                  </select>
+                </label>
+                {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
+                  <label key={k} className="space-y-1">
+                    <span className="text-[10px] text-[var(--muted)] capitalize">{k}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={calc[k]}
+                      onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
+                      className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs"
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-1">
+                {[25, 50, 75, 100].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
+                    onClick={() =>
+                      setCalc({
+                        ...calc,
+                        quantity: (
+                          (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
+                          Number(calc.entry)
+                        ).toFixed(4),
+                      })
+                    }
+                    className="flex-1 py-1 border border-[var(--border)] font-mono text-[10px] disabled:opacity-40 cursor-pointer"
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+              {calcEstimate && (
+                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border border-[var(--border)] p-2 bg-[var(--bg)]">
+                  <div>Margin: {money(calcEstimate.margin)}</div>
+                  <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
+                  <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
+                  <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
+                </div>
+              )}
+            </div>
+          </details>
+
+          {ticketMsg && (
+            <div role="status" className="text-[11px] font-mono border border-[var(--border)] bg-[var(--bg)] p-2">
+              {ticketMsg}
+            </div>
+          )}
+
+          <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-[11px]">
+            <button type="button" onClick={onLantern} className="underline text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer">
+              Lantern Coaching ↗
+            </button>
+            <span className="text-[var(--muted)]">Simulated equity only</span>
+          </div>
+        </section>
+
+        {activePlan && (
+          <section className="ledger-glass ledger-terminal-plan-card" aria-label="Selected plan">
+            <h2>Plan</h2>
+                  <div className="ledger-terminal-plan-values">
+                    <div>
+                      <div className="text-[var(--muted)]">Entry</div>
+                      <div>{activePlan.entry}</div>
+                    </div>
+                    <div>
+                      <div className="text-[var(--muted)]">Stop</div>
+                      <div className="text-[var(--fin-down)]">{activePlan.stop}</div>
+                    </div>
+                    <div>
+                      <div className="text-[var(--muted)]">Target</div>
+                      <div className="text-[var(--fin-up)]">{activePlan.target}</div>
+                    </div>
+                  </div>
+                  {ticketMetrics && (
+                    <dl className="ledger-terminal-plan-values">
+                      <div>
+                        <dt className="text-[var(--muted)] font-sans">Notional</dt>
+                        <dd>{money(ticketMetrics.notional)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)] font-sans">Est. Margin</dt>
+                        <dd>{money(ticketMetrics.margin)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)] font-sans">Risk at Stop</dt>
+                        <dd className="text-[var(--fin-down)]">{money(ticketMetrics.risk)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[var(--muted)] font-sans">Reward / Risk</dt>
+                        <dd>{ticketMetrics.ratio.toFixed(2)}R</dd>
+                      </div>
+                    </dl>
+                  )}
+          </section>
+        )}
+        {showDepth && (
+          <section className="ledger-glass ledger-terminal-depth flex flex-col">
+            <div className="border-b border-[var(--border)] px-3 py-2 flex items-center justify-between">
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => setBookTab('depth')}
+                  className={`px-2 py-1 text-[11px] font-medium cursor-pointer ${
+                    bookTab === 'depth' ? 'bg-[var(--bg-muted)] text-[var(--fg)] border border-[var(--border)]' : 'text-[var(--muted)]'
+                  }`}
+                >
+                  Order Book
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBookTab('trades')}
+                  className={`px-2 py-1 text-[11px] font-medium cursor-pointer ${
+                    bookTab === 'trades' ? 'bg-[var(--bg-muted)] text-[var(--fg)] border border-[var(--border)]' : 'text-[var(--muted)]'
+                  }`}
+                >
+                  Fills ({book.events.length})
+                </button>
+              </div>
+              {bookTab === 'depth' && (
+                <div className="flex gap-1 text-[10px] font-mono">
+                  {(['both', 'bids', 'asks'] as const).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setDepthSide(s)}
+                      className={`px-1.5 py-0.5 uppercase cursor-pointer ${
+                        depthSide === s ? 'text-[var(--fg)] underline' : 'text-[var(--muted)]'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {bookTab === 'depth' ? (
+              <div className="p-3 text-xs font-mono space-y-2 flex-1">
+                <div className="grid grid-cols-3 text-[10px] text-[var(--muted)] pb-1 border-b border-[var(--border)]">
+                  <span>Price</span>
+                  <span className="text-right">Size</span>
+                  <span className="text-right">Total</span>
+                </div>
+
+                {currentBook ? (
+                  <>
+                    {(depthSide === 'both' || depthSide === 'asks') && (
+                      <div className="space-y-0.5">
+                        {currentBook.asks
+                          .slice(0, depthSide === 'both' ? 7 : 14)
+                          .reverse()
+                          .map((r) => (
+                            <div key={`a-${r.price}`} className="relative grid grid-cols-3 py-0.5 px-1">
+                              <span
+                                className="absolute inset-y-0 right-0 opacity-15 pointer-events-none"
+                                style={{ width: `${(r.total / maxDepthTotal) * 100}%`, background: 'var(--fin-down)' }}
+                              />
+                              <span className="relative text-[var(--fin-down)]">{numFmt(r.price)}</span>
+                              <span className="relative text-right">{numFmt(r.size, 3)}</span>
+                              <span className="relative text-right text-[var(--muted)]">{numFmt(r.total, 3)}</span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+
+                    <div className="py-1.5 px-2 border-y border-[var(--border)] bg-[var(--bg)] flex items-center justify-between text-[11px]">
+                      <span className="text-[var(--muted)]">Spread</span>
+                      <span>{spread !== null ? `${spread.toFixed(3)}%` : '—'}</span>
+                    </div>
+
+                    {(depthSide === 'both' || depthSide === 'bids') && (
+                      <div className="space-y-0.5">
+                        {currentBook.bids.slice(0, depthSide === 'both' ? 7 : 14).map((r) => (
+                          <div key={`b-${r.price}`} className="relative grid grid-cols-3 py-0.5 px-1">
+                            <span
+                              className="absolute inset-y-0 right-0 opacity-15 pointer-events-none"
+                              style={{ width: `${(r.total / maxDepthTotal) * 100}%`, background: 'var(--fin-up)' }}
+                            />
+                            <span className="relative text-[var(--fin-up)]">{numFmt(r.price)}</span>
+                            <span className="relative text-right">{numFmt(r.size, 3)}</span>
+                            <span className="relative text-right text-[var(--muted)]">{numFmt(r.total, 3)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <div className="pt-2 text-[10px] font-sans text-[var(--muted)]">
+                      Coinbase Exchange spot L2 · Updated {new Date(currentBook.observedAt).toLocaleTimeString()}
+                    </div>
+                  </>
+                ) : (
+                  <div className="py-6 text-center space-y-2">
+                    <div className="text-[var(--muted)] font-sans">{depthError || 'Waiting for spot order book…'}</div>
+                    {bestBid && bestAsk && (
+                      <div className="text-[11px]">
+                        Level 1 fallback: <span className="text-[var(--fin-up)]">{numFmt(bestBid)}</span> /{' '}
+                        <span className="text-[var(--fin-down)]">{numFmt(bestAsk)}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-3 text-xs font-mono space-y-2">
+                {book.events.length ? (
+                  book.events
+                    .slice(-12)
+                    .reverse()
+                    .map((ev, idx) => {
+                      const pos = book.positions.find((p) => p.id === ev.position);
+                      return (
+                        <div key={idx} className="flex items-center justify-between py-1.5 border-b border-[var(--border)]">
+                          <span>
+                            {pos?.plan.market ?? 'SIM'} · {ev.kind}
+                          </span>
+                          <span>
+                            {ev.size} @ {numFmt(ev.price)}
+                          </span>
+                        </div>
+                      );
+                    })
+                ) : (
+                  <div className="py-6 text-center font-sans text-[var(--muted)]">
+                    No simulated fills recorded yet.
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+      </div>
     </div>
   );
 }
