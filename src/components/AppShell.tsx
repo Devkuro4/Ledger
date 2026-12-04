@@ -8,7 +8,7 @@ import './workspace-design.css';
 
 const NAV_GROUPS = [
   { label: 'Workspace', items: ['Home', 'Trade', 'Commit', 'Guard'] },
-  { label: 'Review', items: ['Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse'] },
+  { label: 'Review', items: ['Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse', 'Journal'] },
   { label: 'Account', items: ['Connections', 'Privacy & Trust'] },
 ];
 
@@ -21,6 +21,7 @@ const PAGE_ICONS: Record<string, typeof LayoutGrid> = {
   Guard: ShieldCheck,
   Mirror: ScanEye,
   Replay: History,
+  Journal: History,
   Lantern: Sparkles,
   Progress: TrendingUp,
   Eclipse: CircleDot,

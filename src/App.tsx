@@ -30,6 +30,8 @@ import {
   editMatch,
   emptyRecovery,
 } from './review-model';
+import { changeLedger, getBehavior, recordTransitions, type LedgerAction } from './behavioral-ledger';
+import { BehavioralJournal, BehavioralPrivacy } from './components/BehavioralJournal';
 import { canonical } from './journal-sync';
 
 import { LandingPage } from './components/LandingPage';
@@ -59,6 +61,7 @@ const PAGES = [
   'Progress',
   'Eclipse',
   'Connections',
+  'Journal',
   'Privacy & Trust',
 ];
 
@@ -117,6 +120,7 @@ export default function App() {
     goal: '',
   });
   const [selected, setSelected] = useState('');
+  const [replayExecution, setReplayExecution] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
   const [journalEpoch, setJournalEpoch] = useState(0);
   const cloud = useRef<AccountController | null>(null);
@@ -278,12 +282,16 @@ export default function App() {
     });
 
   const commit = async (change: Mutation): Promise<Journal> => {
+    const id = crypto.randomUUID();
+    const at = new Date().toISOString();
+    const record: Mutation = (j) => recordTransitions(j, change(j), id, at);
     if (!local) {
       if (!cloud.current)
         throw Error('Account is connecting. Try again in a moment.');
-      return cloud.current.commit(change);
+      return cloud.current.commit(record);
     }
-    const next = change({
+    const next = record({
+      behavioral: w.behavioral,
       version: 1,
       plans: w.plans,
       executions: w.executions,
@@ -295,6 +303,7 @@ export default function App() {
     });
     setW((old) => ({
       ...old,
+      behavioral: next.behavioral,
       plans: next.plans,
       executions: next.executions,
       guardState: next.guardState,
@@ -340,7 +349,7 @@ export default function App() {
     let count = 0;
     await commit((j) => {
       const next = importExternal(
-        { ...w, plans: j.plans, executions: j.executions },
+        { ...w, behavioral: j.behavioral, plans: j.plans, executions: j.executions },
         input
       );
       count = next.executions.length - j.executions.length;
@@ -349,7 +358,12 @@ export default function App() {
     return count;
   };
 
+  const ledgerAction = async (action: LedgerAction) => {
+    await commit(j => changeLedger(j, action));
+  };
+
   const handlePage = (p: string) => {
+    setReplayExecution('');
     setPage(p);
     setNotice('');
   };
@@ -692,6 +706,7 @@ export default function App() {
           onRestore={(j) => {
             setW((old) => ({
               ...old,
+              behavioral: j.behavioral,
               plans: j.plans,
               executions: j.executions,
               guardState: j.guardState,
@@ -815,6 +830,7 @@ export default function App() {
       {page === 'Replay' && (
         <ReplayPage
           w={w}
+          initialExecution={replayExecution}
           paper={paper}
           onEditMatch={async (id, next, reason, expected) => {
             await commit((j) => ({
@@ -837,8 +853,12 @@ export default function App() {
       {page === 'Lantern' && (
         <LanternPage
           w={w}
-          onSaveCoaching={async (value, expected) => {
+          signedIn={Boolean(session && !local)}
+          onSaveCoaching={async (value, expected, expectedMemory) => {
             await commit((j) => {
+              if (value && canonical(getBehavior(j)) !== expectedMemory) {
+                throw Error('Journal privacy or records changed during this review. Review consent and try again.');
+              }
               if (canonical(j.coaching ?? null) !== canonical(expected ?? null)) {
                 throw Error('Coaching cache changed; refresh and retry.');
               }
@@ -850,6 +870,16 @@ export default function App() {
           }}
         />
       )}
+
+      {page === 'Journal' && (
+        <BehavioralJournal journal={{ version: 1, ...w, paper }} workspace={w} onAction={ledgerAction}
+          onReplay={id => {
+            handlePage('Replay');
+            setReplayExecution(id);
+          }} />
+      )}
+
+      {page === 'Privacy & Trust' && <BehavioralPrivacy journal={w} onAction={ledgerAction} signedIn={Boolean(session && !local)} />}
 
       {page === 'Progress' && <ProgressPage w={w} paper={paper} />}
 

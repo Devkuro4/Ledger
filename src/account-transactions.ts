@@ -10,12 +10,13 @@ import {freshPaper,openPaper,closePaper,tick,closedExecutions} from './paper.ts'
 import type {Paper} from './paper.ts';
 import type {Plan,Execution,Rules} from './engine.ts';
 import {validatePlan,matchPlans} from './engine.ts';
-export type Journal={version:1;plans:Plan[];executions:Execution[];paper:Paper;guardState?:GuardState;recovery?:Recovery;coaching?:Coaching;reviewSettings?:ReviewSettings;appliedOps?:string[]};
+import type {BehavioralLedger} from './behavioral-ledger.ts';
+export type Journal={version:1;plans:Plan[];executions:Execution[];paper:Paper;guardState?:GuardState;recovery?:Recovery;coaching?:Coaching;reviewSettings?:ReviewSettings;appliedOps?:string[];behavioral?:BehavioralLedger};
 export type AccountRow={revision:string;payload:Journal};
 export type Mutation=(journal:Journal)=>Journal;
 export type Store={read:()=>Promise<AccountRow|null>;write:(journal:Journal,expected:string|null)=>Promise<AccountRow|null>};
 export const emptyJournal=():Journal=>({version:1,plans:[],executions:[],paper:freshPaper()});
-export const snapshot=(j:Journal)=>canonical({version:1,plans:j.plans,executions:j.executions,paper:j.paper,guardState:j.guardState??freshGuard(),recovery:j.recovery??emptyRecovery(),coaching:j.coaching??null,reviewSettings:j.reviewSettings??defaultReviewSettings()});
+export const snapshot=(j:Journal)=>canonical({version:1,behavioral:j.behavioral??null,plans:j.plans,executions:j.executions,paper:j.paper,guardState:j.guardState??freshGuard(),recovery:j.recovery??emptyRecovery(),coaching:j.coaching??null,reviewSettings:j.reviewSettings??defaultReviewSettings()});
 export const availablePlans=(plans:Plan[],book:Paper,now=Date.now(),executions:Execution[]=[])=>{const linked=linkedExecutions({plans,executions});return plans.filter(p=>activeAt(p,plans,now)&&p.accountId==='preview'&&(!p.platform||p.platform==='simulation')&&!book.positions.some(x=>x.plan.id===p.id)&&!linked.some(e=>e.planId===p.id));};
 export function linkedExecutions(j:Pick<Journal,'plans'|'executions'>){return j.executions.map(e=>{const m=matchPlans(e,j.plans);return {...e,planId:m.status==='matched'?m.candidates[0]:undefined}});}
 export function appendPlan(j:Journal,p:Plan):Journal{const errors=validatePlan(p);if(errors.length)throw Error(errors.join('; '));const old=j.plans.find(x=>x.id===p.id);if(old){if(canonical(old)===canonical(p))return j;throw Error('Plan ID already exists');}if(p.supersedes){const prior=j.plans.find(x=>x.id===p.supersedes);if(!prior||!['committed','draft','expired'].includes(planState(prior,j.plans,linkedExecutions(j),j.paper.positions))||Date.parse(p.committedAt)<=Date.parse(prior.committedAt)||j.plans.some(x=>x.supersedes===prior.id&&!x.draft))throw Error('Previous plan can no longer be revised. Reuse it as a new setup.');if(p.draft)throw Error('Save a revision as a committed plan.');}return {...j,plans:[...j.plans,p]};}

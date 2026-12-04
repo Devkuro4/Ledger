@@ -326,17 +326,19 @@ export function MirrorPage({
 export function ReplayPage({
   w,
   paper,
+  initialExecution,
   onEditMatch,
   onGoConnections,
 }: {
   w: Workspace;
   paper: Paper;
+  initialExecution?: string;
   onEditMatch: (id: string, next: string | null, reason: string, expected: number) => Promise<void>;
   onGoConnections: () => void;
 }) {
   const allReports = reports(w);
   const [sourceFilter, setSourceFilter] = useState('all');
-  const [activeId, setActiveId] = useState('');
+  const [activeId, setActiveId] = useState(initialExecution ?? '');
   const [cursor, setCursor] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);

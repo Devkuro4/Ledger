@@ -12,6 +12,8 @@ import {
   type CoachEntry,
   type Coaching,
 } from '../review-model';
+import { canonical } from '../journal-sync';
+import { getBehavior, memorySummary } from '../behavioral-ledger';
 import { apiPost } from '../api';
 
 const TOPICS = [
@@ -25,9 +27,11 @@ const TOPICS = [
 export function LanternPage({
   w,
   onSaveCoaching,
+  signedIn,
 }: {
   w: Workspace;
-  onSaveCoaching: (value: Coaching | undefined, expected: Coaching | undefined) => Promise<void>;
+  signedIn: boolean;
+  onSaveCoaching: (value: Coaching | undefined, expected: Coaching | undefined, expectedMemory?: string) => Promise<void>;
 }) {
   const [topic, setTopic] = useState<string>('overview');
   const [consent, setConsent] = useState(false);
@@ -52,15 +56,17 @@ export function LanternPage({
       topic,
       focus: a.focus,
       streak: a.streak,
-      riskKnown: riskRows.filter((r) => r.status !== 'unknown').length,
-      riskFailed: riskRows.filter((r) => r.status === 'fail').length,
-      rapidReentry: b.rapid,
-      lossOpportunities: b.lossOpportunities,
+      summary: {
+        riskKnown: riskRows.filter((r) => r.status !== 'unknown').length,
+        riskFailed: riskRows.filter((r) => r.status === 'fail').length,
+        rapid: b.rapid,
+        lossOpportunities: b.lossOpportunities,
+      },
     }),
     [w, topic, a.focus, a.streak, riskRows, b.rapid, b.lossOpportunities]
   );
 
-  const key = evidenceKey(payload);
+  const key = evidenceKey({ ...payload, ...(signedIn ? memorySummary(w) : {}) });
   const cached = cachedCoaching(w.coaching, key);
   const historyEntries: CoachEntry[] = w.coaching
     ? [{ key: w.coaching.key, text: w.coaching.text, at: w.coaching.at }, ...(w.coaching.previous ?? [])]
@@ -73,7 +79,7 @@ export function LanternPage({
     setBusy(true);
     setStatusMsg('');
     try {
-      const res = await apiPost('/api/coach', { consent: true, evidence: payload });
+      const res = await apiPost('/api/coach', { consent: true, includeMindset: signedIn && getBehavior(w).memory, evidence: payload }, signedIn);
       const text = String(res.text || '').trim();
       if (!text) throw Error('No coaching response returned.');
       const nextCache = saveCoaching(w.coaching, {
@@ -81,7 +87,7 @@ export function LanternPage({
         at: new Date().toISOString(),
         text,
       });
-      await onSaveCoaching(nextCache, w.coaching);
+      await onSaveCoaching(nextCache, w.coaching, canonical(getBehavior(w)));
       setConsent(false);
       setStatusMsg('Coaching review saved to journal memory.');
     } catch (e) {
