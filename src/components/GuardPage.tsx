@@ -2,6 +2,12 @@ import React, { useState } from 'react';
 import { Lock } from 'lucide-react';
 import type { GuardRules, GuardState } from '../guard-model';
 
+const MODES = [
+  { value: 'observer', label: 'Observer', detail: 'Log warnings without blocking entries.' },
+  { value: 'coach', label: 'Coach', detail: 'Ask for acknowledgement when an entry triggers a warning.' },
+  { value: 'strict', label: 'Strict', detail: 'Block simulated entries that break your risk rules.' },
+] as const;
+
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export function GuardPage({
@@ -76,28 +82,22 @@ export function GuardPage({
             <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
               Accountability mode
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {([
-                ['observer', 'Observer', 'Log warnings without blocking'],
-                ['coach', 'Coach', 'Require explicit warning acknowledgement'],
-                ['strict', 'Strict', 'Reject non-compliant simulated entries'],
-              ] as const).map(([mode, title, desc]) => (
+            <div className="ledger-segments ledger-guard-modes" role="group" aria-label="Accountability mode">
+              {MODES.map(({ value, label }) => (
                 <button
-                  key={mode}
+                  key={value}
                   type="button"
-                  onClick={() => setDraft({ ...draft, mode })}
-                  aria-pressed={draft.mode === mode}
-                  className={`p-3 border text-left transition-colors cursor-pointer ${
-                    draft.mode === mode
-                      ? 'border-[var(--fg)] bg-[var(--bg-muted)]'
-                      : 'border-[var(--border)] bg-[var(--bg)] hover:border-[var(--border-strong)]'
-                  }`}
+                  onClick={() => setDraft({ ...draft, mode: value })}
+                  aria-pressed={draft.mode === value}
+                  className="ledger-feedback-control"
                 >
-                  <div className="font-semibold text-[var(--fg)]">{title}</div>
-                  <div className="text-[11px] text-[var(--muted)] mt-1">{desc}</div>
+                  {label}
                 </button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-[var(--muted)]" aria-live="polite">
+              {MODES.find(({ value }) => value === draft.mode)?.detail}
+            </p>
           </div>
 
           {/* 02 Exposure Limits */}
@@ -105,7 +105,7 @@ export function GuardPage({
             <h3 className="text-xs font-mono uppercase tracking-[0.12em] text-[var(--muted)] mb-2">
               Risk limits
             </h3>
-            <div className="ledger-form-grid">
+            <div className="ledger-form-grid ledger-risk-inputs">
               <label className="space-y-1">
                 <span className="text-[11px] text-[var(--muted)]">Max Risk per Trade (%)</span>
                 <input

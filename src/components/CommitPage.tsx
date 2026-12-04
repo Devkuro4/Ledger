@@ -188,7 +188,7 @@ export function CommitPage({
         </div>
       </header>
 
-      <div className="ledger-detail-split">
+      <div className="ledger-detail-split ledger-activity-surface">
         {/* Left: Planning Controls */}
         <section className="ledger-detail-panel space-y-5">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
@@ -240,23 +240,22 @@ export function CommitPage({
               />
             </label>
 
-            <label className="space-y-1">
-              <span className="text-[11px] text-[var(--muted)]">Direction</span>
-              <div className="grid grid-cols-2 border border-[var(--border-strong)] bg-[var(--bg)] p-0.5">
+            <div className="space-y-1">
+              <span id="commit-direction-label" className="text-[11px] text-[var(--muted)]">Direction</span>
+              <div role="group" aria-labelledby="commit-direction-label" className="ledger-segments grid grid-cols-2">
                 {(['long', 'short'] as const).map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setForm({ ...form, side: s })}
-                    className={`py-1.5 text-xs uppercase font-mono cursor-pointer ${
-                      form.side === s ? 'bg-[var(--accent)] text-[var(--accent-fg)] font-semibold' : 'text-[var(--muted)]'
-                    }`}
+                    aria-pressed={form.side === s}
+                    className="ledger-feedback-control capitalize"
                   >
                     {s}
                   </button>
                 ))}
               </div>
-            </label>
+            </div>
           </div>
 
           {form.platform !== 'simulation' && (
@@ -567,7 +566,7 @@ export function CommitPage({
             </div>
           )}
 
-          <dl className="grid grid-cols-3 gap-3 border-t border-[var(--border)] pt-4 font-mono text-xs">
+          <dl className="ledger-stat-rack ledger-stat-rack-three">
             <div>
               <dt className="font-sans text-[11px] text-[var(--muted)]">Planned Risk</dt>
               <dd className="text-sm font-semibold text-[var(--fin-down)] mt-0.5">{fmt(metrics.risk)}</dd>

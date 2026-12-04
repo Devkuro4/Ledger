@@ -112,7 +112,7 @@ export function LanternPage({
       <section className="ledger-detail-panel ledger-calm-panel space-y-5">
         <h2 className="text-sm font-semibold">Coaching topic</h2>
           {/* Topic Selector & Suggested Prompts */}
-          <div className="flex flex-wrap gap-1.5">
+          <div className="ledger-topic-list" role="group" aria-label="Coaching topic">
             {TOPICS.map((t) => (
               <button
                 key={t.id}
@@ -128,7 +128,7 @@ export function LanternPage({
 
         <div className="ledger-calm-grid">
           <article className="ledger-reading-panel space-y-4">
-            <h2 className="ledger-reflection-prompt">{currentTopic.prompt}</h2>
+            <h2 key={topic} className="ledger-reflection-prompt ledger-reveal">{currentTopic.prompt}</h2>
 
             {cached ? (
               <div className="border-t border-[var(--border)] pt-4 space-y-2">

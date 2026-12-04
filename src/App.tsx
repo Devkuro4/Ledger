@@ -851,7 +851,7 @@ export default function App() {
         />
       )}
 
-      {page === 'Progress' && <ProgressPage w={w} />}
+      {page === 'Progress' && <ProgressPage w={w} paper={paper} />}
 
       {page === 'Eclipse' && (
         <EclipsePage

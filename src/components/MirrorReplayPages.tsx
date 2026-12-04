@@ -15,10 +15,8 @@ import {
   decodeReviewSettings,
   editMatch,
 } from '../review-model';
-import { replayEvents, planLevels, priceScale } from '../visual-model';
-import { bounds } from '../commit-model';
-import { replayWindow } from '../pro-chart-model';
-import { apiPost } from '../api';
+import { replayEvents, planLevels } from '../visual-model';
+import { ReplayChart } from './ReplayChart';
 
 const fmt = (n: number | null | undefined, dp = 4) =>
   n === null || n === undefined || !Number.isFinite(n) ? 'Unknown' : String(Number(n.toFixed(dp)));
@@ -128,21 +126,18 @@ export function MirrorPage({
         </div>
       </header>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--border)]">
+      <dl className="ledger-stat-rack" aria-label="Discipline overview">
         {[
           ['Discipline Score', stats.score === null ? '—' : `${stats.score} / 100`],
           ['Adherent Trades', String(stats.adherent)],
           ['Complete Evidence', `${Math.round(stats.coverage * 100)}%`],
           ['Discipline Gap', intel.gapCount ? `$${intel.gap.toFixed(2)}` : '—'],
         ].map(([k, v]) => (
-          <div key={k} className="p-4">
-            <div className="text-[11px] text-[var(--muted)]">{k}</div>
-            <div className="font-mono text-lg font-semibold mt-1">{v}</div>
-          </div>
+          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
         ))}
-      </div>
+      </dl>
 
-      <div className="ledger-detail-split ledger-mirror-split">
+      <div className="ledger-detail-split ledger-mirror-split ledger-activity-surface">
         <section className="ledger-detail-panel space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
@@ -206,14 +201,14 @@ export function MirrorPage({
                   Evidence for {axes.find((a) => a.key === selectedAxis)?.label ?? selectedAxis}
                 </h2>
                 <p className="text-[11px] text-[var(--muted)]">
-                  Never fabricated when evidence is incomplete or unmatched
+                  Most recent records for this dimension
                 </p>
               </div>
-              <span className="font-mono text-xs">{evidenceForAxis.length} records</span>
+              <span className="font-mono text-xs" aria-live="polite">{evidenceForAxis.length} records</span>
             </div>
 
             {evidenceForAxis.length ? (
-              <div className="divide-y divide-[var(--border)] mt-2 max-h-72 overflow-y-auto">
+              <div key={selectedAxis} className="divide-y divide-[var(--border)] mt-2 max-h-72 overflow-y-auto ledger-reveal">
                 {evidenceForAxis.slice(-8).reverse().map(({ execution: e, result: r }) => {
                   const chk = r?.checks.find((c) => c.name === selectedAxis);
                   return (
@@ -346,15 +341,6 @@ export function ReplayPage({
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);
 
-  // Historical spot playback state
-  const [candles, setCandles] = useState<{ time: number; open: number; high: number; low: number; close: number }[]>([]);
-  const [candleCursor, setCandleCursor] = useState(0);
-  const [candlePlay, setCandlePlay] = useState(false);
-  const [candleBusy, setCandleBusy] = useState(false);
-  const [candleError, setCandleError] = useState('');
-  const [candlesLoaded, setCandlesLoaded] = useState(false);
-  const [reviewTime] = useState(() => Date.now());
-
   const filtered = allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter);
   const active = filtered.find((r) => r.execution.id === activeId) ?? filtered[0] ?? null;
 
@@ -366,15 +352,12 @@ export function ReplayPage({
     [execution, matchedPlan, paper]
   );
 
+  const entryIndex = Math.max(0, events.findIndex((event) => event.label.endsWith('entry')));
+
   useEffect(() => {
-    setCursor(0);
+    setCursor(entryIndex);
     setPlaying(false);
-    setCandles([]);
-    setCandlesLoaded(false);
-    setCandleError('');
-    setCandlePlay(false);
-    setCandleCursor(0);
-  }, [execution?.id]);
+  }, [execution?.id, entryIndex]);
 
   useEffect(() => {
     if (!playing) return;
@@ -386,60 +369,24 @@ export function ReplayPage({
     return () => window.clearTimeout(id);
   }, [playing, cursor, events.length, speedMs]);
 
-  useEffect(() => {
-    if (!candlePlay) return;
-    if (candleCursor >= candles.length - 1) {
-      setCandlePlay(false);
-      return;
-    }
-    const id = window.setTimeout(() => setCandleCursor((c) => c + 1), Math.max(180, speedMs / 2));
-    return () => window.clearTimeout(id);
-  }, [candlePlay, candleCursor, candles.length, speedMs]);
-
-  const windowRange =
-    execution?.closedAt ? replayWindow(execution.openedAt, execution.closedAt, reviewTime) : null;
-  const spotSupported =
-    !!execution &&
-    ['SOL-PERP', 'BTC-PERP', 'ETH-PERP'].includes(execution.market) &&
-    execution.source === 'simulation' &&
-    windowRange !== null;
-
-  const loadHistoricalCandles = async () => {
-    if (!execution || !windowRange || !spotSupported) return;
-    setCandleBusy(true);
-    setCandleError('');
-    try {
-      const res = await apiPost('/api/market/candles', {
-        market: execution.market,
-        interval: windowRange.interval,
-        start: windowRange.start,
-        end: windowRange.end,
-      });
-      setCandles(res.candles || []);
-      setCandleCursor(0);
-      setCandlesLoaded(true);
-    } catch {
-      setCandleError('Historical spot candles unavailable for this window. Recorded execution events remain active.');
-    } finally {
-      setCandleBusy(false);
-    }
-  };
-
   if (!active || !execution) {
     return (
-      <section className="border border-[var(--border)] bg-[var(--bg-elevated)] p-10 text-center space-y-3">
-        <h2 className="text-base font-semibold">No executions available to replay</h2>
-        <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
-          Complete a simulated trade in the Terminal or import a closed execution in Connections to reconstruct it here.
-        </p>
-        <button
-          type="button"
-          onClick={onGoConnections}
-          className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
-        >
-          Open Connections
-        </button>
-      </section>
+      <div className="ledger-detail-page space-y-6">
+        <header className="ledger-overview-heading"><h1>Replay</h1></header>
+        <section className="ledger-detail-panel min-h-56 grid content-center justify-items-center gap-3 text-center">
+          <h2 className="text-base font-semibold">No executions available to replay</h2>
+          <p className="text-xs text-[var(--muted)] max-w-md mx-auto">
+            Complete a simulated trade in the Terminal or import a closed execution in Connections to reconstruct it here.
+          </p>
+          <button
+            type="button"
+            onClick={onGoConnections}
+            className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
+          >
+            Open Connections
+          </button>
+        </section>
+      </div>
     );
   }
 
@@ -459,7 +406,7 @@ export function ReplayPage({
       </header>
 
       <section className="ledger-detail-panel flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs">
+        <div className="ledger-replay-filters">
           <select
             aria-label="Execution source"
             value={sourceFilter}
@@ -491,7 +438,7 @@ export function ReplayPage({
 
       </section>
 
-      <div className="ledger-detail-split ledger-replay-split">
+      <div className="ledger-detail-split ledger-replay-split ledger-activity-surface">
         <section className="ledger-detail-panel space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
             <div>
@@ -512,6 +459,7 @@ export function ReplayPage({
                   key={label}
                   type="button"
                   onClick={() => setSpeedMs(Number(ms))}
+                  aria-pressed={speedMs === ms}
                   className={`px-2 py-1 border cursor-pointer ${
                     speedMs === ms ? 'border-[var(--fg)] bg-[var(--bg-muted)] font-semibold' : 'border-[var(--border)] text-[var(--muted)]'
                   }`}
@@ -539,7 +487,7 @@ export function ReplayPage({
               type="button"
               disabled={events.length < 2}
               onClick={() => {
-                if (cursor >= events.length - 1) setCursor(0);
+                if (cursor >= events.length - 1) setCursor(entryIndex);
                 setPlaying((p) => !p);
               }}
               className="px-4 py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
@@ -609,143 +557,17 @@ export function ReplayPage({
 
         </section>
 
-        <section className="ledger-detail-panel space-y-4">
-          <h2 className="text-sm font-semibold">Execution prices</h2>
-          <ReplayPricePlot events={events} cursor={cursor} onSelect={(index) => {
+        <ReplayChart
+          key={JSON.stringify([execution.id, execution.source, execution.market, execution.openedAt, execution.closedAt])}
+          execution={execution}
+          plan={matchedPlan}
+          events={events}
+          cursor={cursor}
+          onSelect={(index) => {
             setPlaying(false);
             setCursor(index);
-          }} />
-
-          {/* Historical Spot Candle Context (when supported) */}
-          <div className="border-t border-[var(--border)] pt-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium">Historical Spot Candle Context (Coinbase Exchange)</span>
-              {spotSupported ? (
-                !candlesLoaded && (
-                  <button
-                    type="button"
-                    disabled={candleBusy}
-                    onClick={() => void loadHistoricalCandles()}
-                    className="px-3 py-1.5 border border-[var(--border-strong)] text-xs cursor-pointer"
-                  >
-                    {candleBusy ? 'Loading spot candles…' : 'Load historical candles'}
-                  </button>
-                )
-              ) : (
-                <span className="text-[11px] text-[var(--muted)]">
-                  Historical spot playback unavailable for this source or time window
-                </span>
-              )}
-            </div>
-
-            {candleError && <p className="text-xs text-[var(--fin-warn)]">{candleError}</p>}
-
-            {candlesLoaded && candles.length > 0 && windowRange && (
-              <div className="space-y-3">
-                {(() => {
-                  const visible = candles.slice(0, candleCursor + 1);
-                  const allLevels = matchedPlan
-                    ? [
-                        { price: bounds(matchedPlan)[0], label: 'Entry low' },
-                        { price: bounds(matchedPlan)[1], label: 'Entry high' },
-                        { price: matchedPlan.stop, label: 'Stop' },
-                        { price: matchedPlan.target, label: 'Target' },
-                      ]
-                    : [];
-                  const lo = Math.min(
-                    ...candles.map((c) => c.low),
-                    ...allLevels.map((l) => l.price),
-                    ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
-                  );
-                  const hi = Math.max(
-                    ...candles.map((c) => c.high),
-                    ...allLevels.map((l) => l.price),
-                    ...events.flatMap((ev) => (ev.price && ev.price > 0 ? [ev.price] : []))
-                  );
-                  const pad = Math.max((hi - lo) * 0.06, hi * 0.0001);
-                  const cy = (v: number) => 20 + ((hi + pad - v) / (hi - lo + 2 * pad)) * 170;
-                  const cx = (t: number) =>
-                    20 + ((t - windowRange.start) / Math.max(1, windowRange.end - windowRange.start)) * 440;
-                  const cw = (440 * windowRange.seconds) / Math.max(1, windowRange.end - windowRange.start);
-
-                  return (
-                    <svg viewBox="0 0 560 225" className="w-full h-56 border border-[var(--border)] bg-[var(--chart-bg)]">
-                      {allLevels.map((l, i) => (
-                        <g key={i}>
-                          <line x1="20" x2="460" y1={cy(l.price)} y2={cy(l.price)} stroke="var(--muted)" strokeDasharray="4 4" />
-                          <text x="466" y={cy(l.price) + 4} fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
-                            {l.label} {l.price}
-                          </text>
-                        </g>
-                      ))}
-                      {visible.map((c) => (
-                        <g key={c.time}>
-                          <line
-                            x1={cx(c.time) + cw / 2}
-                            x2={cx(c.time) + cw / 2}
-                            y1={cy(c.high)}
-                            y2={cy(c.low)}
-                            stroke="var(--fg)"
-                          />
-                          <rect
-                            x={cx(c.time) + cw * 0.18}
-                            width={Math.max(1.5, cw * 0.64)}
-                            y={Math.min(cy(c.open), cy(c.close))}
-                            height={Math.max(1.5, Math.abs(cy(c.open) - cy(c.close)))}
-                            fill={c.close >= c.open ? 'var(--chart-bull)' : 'var(--chart-bear)'}
-                          />
-                        </g>
-                      ))}
-                      {events
-                        .filter((ev) => ev.price && Date.parse(ev.at) / 1000 >= windowRange.start)
-                        .map((ev, i) => (
-                          <circle
-                            key={i}
-                            cx={cx(Date.parse(ev.at) / 1000)}
-                            cy={cy(ev.price!)}
-                            r="4.5"
-                            fill="var(--fg)"
-                            stroke="var(--bg)"
-                            strokeWidth="1.5"
-                          >
-                            <title>{`${ev.label} · ${ev.price}`}</title>
-                          </circle>
-                        ))}
-                    </svg>
-                  );
-                })()}
-                <div className="flex items-center gap-3 text-xs font-mono">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (candleCursor >= candles.length - 1) setCandleCursor(0);
-                      setCandlePlay((p) => !p);
-                    }}
-                    className="px-3 py-1 border border-[var(--border-strong)] cursor-pointer"
-                  >
-                    {candlePlay ? 'Pause candles' : 'Play candles'}
-                  </button>
-                  <input
-                    type="range"
-                    min={0}
-                    max={candles.length - 1}
-                    value={candleCursor}
-                    onChange={(e) => {
-                      setCandlePlay(false);
-                      setCandleCursor(Number(e.target.value));
-                    }}
-                    aria-label="Scrub historical candles"
-                    className="flex-1 accent-[var(--fg)]"
-                  />
-                  <span>
-                    {candleCursor + 1}/{candles.length}
-                  </span>
-                </div>
-              </div>
-            )}
-          </div>
-        </section>
-
+          }}
+        />
       </div>
 
       {/* Split-Screen Plan vs. Actual Comparison */}
@@ -820,48 +642,6 @@ export function ReplayPage({
         onGoConnections={onGoConnections}
       />
     </div>
-  );
-}
-
-function ReplayPricePlot({
-  events, cursor, onSelect,
-}: {
-  events: ReturnType<typeof replayEvents>;
-  cursor: number;
-  onSelect: (index: number) => void;
-}) {
-  const fills = events.flatMap((event, index) =>
-    event.price !== undefined && Number.isFinite(event.price) && event.price > 0 ? [{ ...event, price: event.price, index }] : []
-  );
-  const scale = priceScale(fills.map((fill) => fill.price));
-  if (!scale) return <p className="ledger-empty">No recorded prices for this execution.</p>;
-
-  const first = Date.parse(fills[0].at);
-  const duration = Date.parse(fills[fills.length - 1].at) - first;
-  const x = (at: string, position: number) => 44 + 420 * (duration > 0 ? (Date.parse(at) - first) / duration : position / Math.max(1, fills.length - 1));
-  const y = (price: number) => 20 + 160 * (scale.hi - price) / (scale.hi - scale.lo);
-
-  return (
-    <>
-      <svg viewBox="0 0 510 200" className="ledger-replay-plot" role="img" aria-label="Recorded execution prices by time">
-        {[scale.hi, (scale.hi + scale.lo) / 2, scale.lo].map((price) => (
-          <g key={price}>
-            <text x="4" y={y(price) + 4} fill="var(--muted)" fontSize="10">{fmt(price, 2)}</text>
-            <line x1="44" x2="493" y1={y(price)} y2={y(price)} stroke="var(--border-strong)" />
-          </g>
-        ))}
-        {fills.map((fill, position) => (
-          <circle key={fill.index} cx={x(fill.at, position)} cy={y(fill.price)}
-            r={fill.index === cursor ? 7 : 4}
-            fill={fill.index === cursor ? 'var(--ledger-chart-focus)' : 'var(--muted)'}
-            className="ledger-plot-point"
-            onClick={() => onSelect(fill.index)}>
-            <title>{fill.label} · {fmt(fill.price)}</title>
-          </circle>
-        ))}
-      </svg>
-      <p className="text-xs text-[var(--muted)]">Select a price point or use the timeline to inspect an event.</p>
-    </>
   );
 }
 

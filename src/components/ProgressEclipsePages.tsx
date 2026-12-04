@@ -1,19 +1,31 @@
 import React, { useState } from 'react';
 import { CheckSquare, Square, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
+import type { Paper } from '../paper';
 import { summary } from '../workspace';
 import { intelligence, weeklyReview } from '../intelligence';
 import { behavior, dailyProgress, type Recovery } from '../review-model';
 import { recoverySteps } from '../safety';
+import { DailyProgressReport } from './DailyProgressReport';
 
-export function ProgressPage({ w }: { w: Workspace }) {
+export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
   const a = intelligence(w);
   const weekly = weeklyReview(w);
   const b = behavior(w);
   const stats = summary(w);
-  const allDays = dailyProgress(w);
+  const asOf = Date.now();
+  const allDays = dailyProgress(w, asOf, 30);
+  const activityDates = new Set([
+    ...paper.events.map((event) => event.at),
+    ...w.executions.map((execution) => execution.openedAt),
+    ...w.plans.map((plan) => plan.committedAt),
+    ...(w.guardState?.decisions ?? []).map((decision) => decision.at),
+  ].flatMap((value) => {
+    const time = Date.parse(value);
+    return Number.isFinite(time) && time <= asOf ? [new Date(time).toISOString().slice(0, 10)] : [];
+  }));
 
-  const [windowDays, setWindowDays] = useState<7 | 14>(7);
+  const [windowDays, setWindowDays] = useState<7 | 14 | 30>(7);
   const [selectedDate, setSelectedDate] = useState<string>(allDays.at(-1)?.at ?? '');
 
   const visibleDays = allDays.slice(-windowDays);
@@ -27,19 +39,16 @@ export function ProgressPage({ w }: { w: Workspace }) {
       <header className="ledger-overview-heading">
         <div><h1>Progress</h1><p>Track adherence and review individual trading days.</p></div>
       </header>
-      <div className="grid grid-cols-2 lg:grid-cols-4 border border-[var(--border)] bg-[var(--bg-elevated)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--border)]">
+      <dl className="ledger-stat-rack" aria-label="Progress overview">
         {[
-          ['Eligible Execution Streak', String(a.streak)],
-          ['Personal Best Streak', String(a.best)],
-          ['Complete Evidence Trades', String(a.eligible)],
+          ['Current streak', String(a.streak)],
+          ['Best streak', String(a.best)],
+          ['Complete evidence', String(a.eligible)],
           ['Average Complete Score', stats.score === null ? '—' : `${stats.score} / 100`],
         ].map(([k, val]) => (
-          <div key={k} className="p-4">
-            <div className="text-[11px] text-[var(--muted)]">{k}</div>
-            <div className="font-mono text-xl font-semibold mt-1">{val}</div>
-          </div>
+          <div key={k}><dt>{k}</dt><dd>{val}</dd></div>
         ))}
-      </div>
+      </dl>
 
       <section className="ledger-detail-panel space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-3">
@@ -51,7 +60,7 @@ export function ProgressPage({ w }: { w: Workspace }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex border border-[var(--border)] bg-[var(--bg)] p-0.5 text-[11px] font-mono">
-              {([7, 14] as const).map((d) => (
+              {([7, 14, 30] as const).map((d) => (
                 <button
                   key={d}
                   type="button"
@@ -77,34 +86,26 @@ export function ProgressPage({ w }: { w: Workspace }) {
                 type="button"
                 onClick={() => setSelectedDate(d.at)}
                 aria-pressed={active}
+                aria-controls="daily-progress-report"
                 className="ledger-day"
+                data-day-state={d.riskFailed > 0 ? 'warning' : d.rest ? 'rest' : d.count || activityDates.has(d.at) ? 'recorded' : 'empty'}
               >
                 <time dateTime={d.at} className="text-xs">
                   {new Date(d.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })}
                 </time>
                 <div className="text-[11px] text-[var(--muted)] mt-1">
-                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}` : 'No activity'}
+                  {d.rest ? 'Rest day' : d.riskFailed > 0 ? `${d.riskFailed} risk ${d.riskFailed === 1 ? 'failure' : 'failures'}` : d.count ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}` : activityDates.has(d.at) ? 'Activity' : 'No activity'}
                 </div>
               </button>
             );
           })}
         </div>
-
-        {selectedDay && (
-          <div key={selectedDay.at} role="status" className="ledger-selection-strip ledger-reveal">
-            <div>
-              <strong>{selectedDay.at}</strong>
-              {selectedDay.rest && <span className="ml-2 text-[var(--muted)]">· Scheduled rest day</span>}
-            </div>
-            <div className="flex flex-wrap gap-4 text-[11px]">
-              <span>Executions: {selectedDay.count}</span>
-              <span>Guard warnings/blocks: {selectedDay.guardViolations}</span>
-              <span>Risk failures: {selectedDay.riskFailed}</span>
-              <span>Unmatched: {selectedDay.unmatched}</span>
-            </div>
-          </div>
-        )}
+        {selectedDay && <a className="ledger-button" href="#daily-progress-report">View selected day</a>}
       </section>
+
+      {selectedDay && (
+        <DailyProgressReport key={selectedDay.at} w={w} paper={paper} date={selectedDay.at} asOf={asOf} restDay={selectedDay.rest} />
+      )}
 
       <details className="ledger-detail-panel ledger-more text-xs">
         <summary>Weekly comparison</summary>
@@ -193,7 +194,7 @@ export function EclipsePage({
       <header className="ledger-overview-heading">
         <div><h1>Eclipse</h1><p>Take a pause before your next paper trade.</p></div>
       </header>
-      <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid">
+      <section className="ledger-detail-panel ledger-calm-panel ledger-calm-grid ledger-eclipse-surface">
         <div className="ledger-reading-panel space-y-4">
           <div role="status" className="ledger-calm-status">
             <span aria-hidden="true" /> {r.active ? 'Paper entries paused' : 'Paper entries open'}
@@ -257,11 +258,7 @@ export function EclipsePage({
                   onClick={() =>
                     setCompleted((old) => (old.includes(i) ? old.filter((v) => v !== i) : [...old, i]))
                   }
-                  className={`w-full text-left p-3 border flex items-start gap-3 text-xs transition-colors cursor-pointer ${
-                    checked
-                      ? 'border-[var(--fg)] bg-[var(--bg-muted)] text-[var(--fg)]'
-                      : 'border-[var(--border)] bg-[var(--bg)] text-[var(--fg-secondary)]'
-                  }`}
+                  className="ledger-check-item"
                 >
                   {checked ? (
                     <CheckSquare className="w-4 h-4 shrink-0 mt-0.5" />
