@@ -174,6 +174,31 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
+.cx-float-card {
+  box-sizing: border-box;
+  background: var(--cx-card-bg);
+  border: 1px solid var(--cx-card-border);
+  border-radius: 18px;
+  padding: 18px;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.cx-float-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+[data-theme="light"] .cx-float-card {
+  box-shadow: 0 18px 40px rgba(17, 17, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-theme="light"] .cx-float-card:hover {
+  border-color: rgba(17, 17, 19, 0.26);
+}
+
 .cx-k {
   font-size: 11px;
   letter-spacing: 0.09em;
@@ -277,7 +302,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-bottom: 56px;
+  padding-bottom: 24px;
 }
 
 .cx-page {
