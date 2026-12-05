@@ -43,6 +43,9 @@ const compactLevel = (n: number) =>
       ? n.toLocaleString('en-US', { maximumFractionDigits: 0 })
       : String(Number(n.toFixed(2)));
 
+const ILLUSTRATIVE_WAVE =
+  'M0 250 C120 240 180 190 300 205 S470 150 560 160 S760 90 860 105 S1000 45 1092 30';
+
 function buildSmoothCurve(points: { time: number; value: number }[]): { area: string; line: string; lastY: number; isFlat: boolean } {
   let min = Infinity, max = -Infinity;
   for (const point of points) {
@@ -51,9 +54,9 @@ function buildSmoothCurve(points: { time: number; value: number }[]): { area: st
   }
   if (points.length === 1 || max - min < 0.01) {
     return {
-      area: 'M0 150 L1092 150 V320 H0 Z',
-      line: 'M0 150 L1092 150',
-      lastY: 150,
+      area: `${ILLUSTRATIVE_WAVE} V320 H0 Z`,
+      line: ILLUSTRATIVE_WAVE,
+      lastY: 30,
       isFlat: true,
     };
   }
@@ -155,23 +158,22 @@ export function OverviewPage({
     onPage('Trade');
   };
 
+  const pauseActive = w.recovery.active;
   const guardLocked = guard.lockedUntil > live.now;
+  const entryStatus = pauseActive ? 'entries paused' : guardLocked ? 'locked' : 'open';
   const guardModeText = guard.rules.mode.charAt(0).toUpperCase() + guard.rules.mode.slice(1);
   const dotTopPct = `${((curve.lastY / 320) * 100).toFixed(2)}%`;
 
   return (
     <div className="overview-board">
-      {/* Unboxed Edge-to-Edge Equity Wave Layer behind everything */}
-      <div
-        className="overview-wave"
-        aria-hidden="true"
-      >
+      <div className="overview-wave">
         <div className="relative w-full h-full">
           <svg
             className="block w-full h-full"
             style={{ color: 'var(--cx-text)' }}
             viewBox="0 0 1100 320"
             preserveAspectRatio="none"
+            aria-hidden="true"
           >
             <defs>
               <linearGradient id="ov-stroke" x1="0" x2="1">
@@ -182,35 +184,31 @@ export function OverviewPage({
                 <stop offset="0" stopColor="var(--cx-text)" stopOpacity=".22" />
                 <stop offset="1" stopColor="var(--cx-text)" stopOpacity="0" />
               </linearGradient>
-              <linearGradient id="ov-fill-flat" x1="0" y1="150" x2="0" y2="320" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stopColor="var(--cx-text)" stopOpacity=".08" />
-                <stop offset="1" stopColor="var(--cx-text)" stopOpacity="0" />
-              </linearGradient>
               <filter id="ov-blur" x="-5%" y="-30%" width="110%" height="160%">
                 <feGaussianBlur stdDeviation="7" />
               </filter>
             </defs>
-            <path d={curve.area} fill={curve.isFlat ? 'url(#ov-fill-flat)' : 'url(#ov-fill)'} />
+            <path d={curve.area} fill="url(#ov-fill)" />
             <path
               d={curve.line}
               fill="none"
               stroke="currentColor"
-              strokeWidth={curve.isFlat ? '4' : '8'}
-              opacity={curve.isFlat ? '.2' : '.42'}
+              strokeWidth="8"
+              opacity=".42"
               filter="url(#ov-blur)"
             />
             <path
               d={curve.line}
               fill="none"
-              stroke={curve.isFlat ? 'var(--cx-muted)' : 'url(#ov-stroke)'}
-              strokeOpacity={curve.isFlat ? '.5' : '1'}
-              strokeWidth={curve.isFlat ? '2' : '3'}
+              stroke="url(#ov-stroke)"
+              strokeWidth="3"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
           {/* Crisp non-distorted endpoint orb anchored to x=1092/1100 */}
           <span
             className="absolute w-3 h-3 rounded-full"
+            aria-hidden="true"
             style={{
               right: '0.73%',
               top: dotTopPct,
@@ -219,6 +217,11 @@ export function OverviewPage({
               boxShadow: '0 0 14px var(--cx-text)',
             }}
           />
+          {curve.isFlat && (
+            <p className="overview-caption overview-wave-caption">
+              Equity unchanged · illustrative wave
+            </p>
+          )}
         </div>
       </div>
 
@@ -308,11 +311,11 @@ export function OverviewPage({
               </div>
               <button
                 type="button"
-                onClick={() => onPage('Guard')}
+                onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}
                 className="cx-k bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
                 style={{ color: 'var(--cx-text)' }}
               >
-                Guard · {guardModeText} · {guardLocked ? 'locked' : 'open'}
+                Guard · {guardModeText} · {entryStatus}
               </button>
             </div>
           </div>
