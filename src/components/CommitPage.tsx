@@ -60,9 +60,18 @@ export function CommitPage({
   const [form, setForm] = useState(DEFAULT_FORM);
   const [supersedes, setSupersedes] = useState<string | undefined>(undefined);
   const [editingInline, setEditingInline] = useState(false);
+  const [calcBalance, setCalcBalance] = useState(() => String(Number((paper.equity || 1000).toFixed(2))));
+  const [balanceTouched, setBalanceTouched] = useState(false);
+  const [calcRiskPct, setCalcRiskPct] = useState('1');
   const [filter, setFilter] = useState<'all' | 'committed' | 'draft' | 'history'>('all');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+
+  React.useEffect(() => {
+    if (!balanceTouched && Number.isFinite(paper.equity) && paper.equity > 0) {
+      setCalcBalance(String(Number(paper.equity.toFixed(2))));
+    }
+  }, [paper.equity, balanceTouched]);
 
   const candidate: Plan = useMemo(() => {
     const eMin = Number(form.entryMin);
@@ -97,6 +106,39 @@ export function CommitPage({
 
   const issues = useMemo(() => commitmentIssues(candidate), [candidate]);
   const metrics = useMemo(() => plannedMetrics(candidate), [candidate]);
+
+  const riskCalc = useMemo(() => {
+    const balance = Number(calcBalance);
+    const riskPct = Number(calcRiskPct);
+    const [lo, hi] = bounds(candidate);
+    const worstEntry = candidate.side === 'long' ? hi : lo;
+    const stopDist = candidate.side === 'long' ? worstEntry - candidate.stop : candidate.stop - worstEntry;
+    const multiplier = candidate.platform === 'metatrader' ? Number(form.unitMultiplier) : 1;
+    const validInputs =
+      Number.isFinite(balance) &&
+      balance > 0 &&
+      Number.isFinite(riskPct) &&
+      riskPct > 0 &&
+      Number.isFinite(lo) &&
+      Number.isFinite(hi) &&
+      lo > 0 &&
+      lo <= hi &&
+      Number.isFinite(stopDist) &&
+      stopDist > 0 &&
+      Number.isFinite(multiplier) &&
+      multiplier > 0;
+    if (!validInputs) {
+      return { valid: false as const, dollarRisk: null, size: null };
+    }
+    const dollarRisk = (balance * riskPct) / 100;
+    const rawSize = dollarRisk / (stopDist * multiplier);
+    const flooredSize = Math.floor(rawSize * 10000) / 10000;
+    return {
+      valid: flooredSize > 0,
+      dollarRisk,
+      size: flooredSize > 0 ? flooredSize : null,
+    };
+  }, [calcBalance, calcRiskPct, candidate, form.unitMultiplier]);
 
   const ladder = useMemo(() => {
     const rewardDist = Math.abs(candidate.target - candidate.entry);
@@ -268,110 +310,197 @@ export function CommitPage({
 
         {/* Right Plan & Lock Stack */}
         <div className="flex flex-col gap-5">
-          <section className="cx-g flex-1">
-            <div className="flex items-center justify-between">
-              <div className="cx-k">{supersedes ? 'Revise plan' : 'Plan'}</div>
-              <button
-                type="button"
-                onClick={() => setEditingInline((v) => !v)}
-                className="text-[11px] text-[var(--cx-muted)] hover:text-[var(--cx-text)] inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
-              >
-                <SlidersHorizontal size={11} />
-                {editingInline ? 'Done' : 'Edit'}
-              </button>
-            </div>
-            {!editingInline ? (
-              <div className="mt-2">
-                <div className="cx-r cx-m">
-                  <span style={{ color: 'var(--cx-muted)' }}>Size</span>
-                  <span>{Number(form.size || 0).toFixed(2)}</span>
-                </div>
-                <div className="cx-r cx-m">
-                  <span style={{ color: 'var(--cx-muted)' }}>Leverage</span>
-                  <span>{form.leverage}×</span>
-                </div>
-                <div className="cx-r cx-m">
-                  <span style={{ color: 'var(--cx-muted)' }}>Account</span>
-                  <span>{form.platform === 'simulation' ? 'preview' : form.accountId || form.platform}</span>
-                </div>
-                <div className="cx-r">
-                  <span style={{ color: 'var(--cx-muted)' }}>Rationale</span>
-                  <span className="truncate max-w-[175px] text-right">{form.rationale || 'Reclaim of range low'}</span>
-                </div>
+          <section className="cx-g flex-1 flex flex-col justify-between" aria-label="Plan Preview">
+            <div>
+              <div className="flex items-center justify-between">
+                <div className="cx-k">{supersedes ? 'Revise plan · Preview' : 'Plan Preview'}</div>
+                <button
+                  type="button"
+                  onClick={() => setEditingInline((v) => !v)}
+                  className="text-[11px] text-[var(--cx-muted)] hover:text-[var(--cx-text)] inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
+                >
+                  <SlidersHorizontal size={11} />
+                  {editingInline ? 'Done' : 'Edit'}
+                </button>
               </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Market</span>
-                  <input
-                    className="cx-input cx-m !py-1.5"
-                    value={form.market}
-                    onChange={(e) => setForm({ ...form, market: e.target.value })}
-                  />
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Side</span>
-                  <select
-                    className="cx-select !py-1.5"
-                    value={form.side}
-                    onChange={(e) => setForm({ ...form, side: e.target.value as 'long' | 'short' })}
-                  >
-                    <option value="long">Long</option>
-                    <option value="short">Short</option>
-                  </select>
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Entry</span>
-                  <input
-                    type="number"
-                    step="any"
-                    className="cx-input cx-m !py-1.5"
-                    value={form.entryMin}
-                    onChange={(e) => setForm({ ...form, entryMin: e.target.value, entryMax: e.target.value })}
-                  />
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Target</span>
-                  <input
-                    type="number"
-                    step="any"
-                    className="cx-input cx-m !py-1.5"
-                    value={form.target}
-                    onChange={(e) => setForm({ ...form, target: e.target.value })}
-                  />
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Stop</span>
-                  <input
-                    type="number"
-                    step="any"
-                    className="cx-input cx-m !py-1.5"
-                    value={form.stop}
-                    onChange={(e) => setForm({ ...form, stop: e.target.value })}
-                  />
-                </label>
-                <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Size / Lev</span>
-                  <div className="flex gap-1">
+              {!editingInline ? (
+                <div className="mt-2">
+                  <div className="cx-r cx-m">
+                    <span style={{ color: 'var(--cx-muted)' }}>Size</span>
+                    <span>{Number(form.size || 0).toFixed(2)}</span>
+                  </div>
+                  <div className="cx-r cx-m">
+                    <span style={{ color: 'var(--cx-muted)' }}>Leverage</span>
+                    <span>{form.leverage}×</span>
+                  </div>
+                  <div className="cx-r cx-m">
+                    <span style={{ color: 'var(--cx-muted)' }}>Account</span>
+                    <span>{form.platform === 'simulation' ? 'preview' : form.accountId || form.platform}</span>
+                  </div>
+                  <div className="cx-r">
+                    <span style={{ color: 'var(--cx-muted)' }}>Rationale</span>
+                    <span className="truncate max-w-[175px] text-right">{form.rationale || 'Reclaim of range low'}</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Market</span>
+                    <input
+                      className="cx-input cx-m !py-1.5"
+                      value={form.market}
+                      onChange={(e) => setForm({ ...form, market: e.target.value })}
+                    />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Side</span>
+                    <select
+                      className="cx-select !py-1.5"
+                      value={form.side}
+                      onChange={(e) => setForm({ ...form, side: e.target.value as 'long' | 'short' })}
+                    >
+                      <option value="long">Long</option>
+                      <option value="short">Short</option>
+                    </select>
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Entry</span>
                     <input
                       type="number"
                       step="any"
                       className="cx-input cx-m !py-1.5"
-                      value={form.size}
-                      onChange={(e) => setForm({ ...form, size: e.target.value })}
+                      value={form.entryMin}
+                      onChange={(e) => setForm({ ...form, entryMin: e.target.value, entryMax: e.target.value })}
                     />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Target</span>
                     <input
                       type="number"
-                      step="1"
-                      min="1"
-                      className="cx-input cx-m !py-1.5 w-14"
-                      value={form.leverage}
-                      onChange={(e) => setForm({ ...form, leverage: e.target.value })}
+                      step="any"
+                      className="cx-input cx-m !py-1.5"
+                      value={form.target}
+                      onChange={(e) => setForm({ ...form, target: e.target.value })}
                     />
-                  </div>
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Stop</span>
+                    <input
+                      type="number"
+                      step="any"
+                      className="cx-input cx-m !py-1.5"
+                      value={form.stop}
+                      onChange={(e) => setForm({ ...form, stop: e.target.value })}
+                    />
+                  </label>
+                  <label className="space-y-0.5">
+                    <span className="text-[10px] text-[var(--cx-muted)]">Size / Lev</span>
+                    <div className="flex gap-1">
+                      <input
+                        type="number"
+                        step="any"
+                        className="cx-input cx-m !py-1.5"
+                        value={form.size}
+                        onChange={(e) => setForm({ ...form, size: e.target.value })}
+                      />
+                      <input
+                        type="number"
+                        step="1"
+                        min="1"
+                        className="cx-input cx-m !py-1.5 w-14"
+                        value={form.leverage}
+                        onChange={(e) => setForm({ ...form, leverage: e.target.value })}
+                      />
+                    </div>
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {/* Risk-per-Trade Position Size Calculator */}
+            <div className="mt-4 pt-3.5 border-t border-[var(--cx-line)] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="cx-k">Risk calculator</div>
+                <div className="flex items-center gap-1">
+                  {(['0.5', '1', '2'] as const).map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setCalcRiskPct(pct)}
+                      aria-pressed={calcRiskPct === pct}
+                      className={`cx-pill cx-pill-btn !py-0.5 !px-2 text-[10px] cx-m ${
+                        calcRiskPct === pct ? 'on' : ''
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <label className="space-y-0.5">
+                  <span className="text-[10px] text-[var(--cx-muted)]">Balance ($)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-label="Account balance"
+                    className="cx-input cx-m !py-1.5 text-xs"
+                    value={calcBalance}
+                    onChange={(e) => {
+                      setBalanceTouched(true);
+                      setCalcBalance(e.target.value);
+                    }}
+                  />
+                </label>
+                <label className="space-y-0.5">
+                  <span className="text-[10px] text-[var(--cx-muted)]">Risk (%)</span>
+                  <input
+                    type="number"
+                    min="0.01"
+                    max="100"
+                    step="any"
+                    aria-label="Risk percentage"
+                    className="cx-input cx-m !py-1.5 text-xs"
+                    value={calcRiskPct}
+                    onChange={(e) => setCalcRiskPct(e.target.value)}
+                  />
                 </label>
               </div>
-            )}
+
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                <div className="cx-m text-[11px] text-[var(--cx-muted)] truncate">
+                  {riskCalc.valid && riskCalc.size != null && riskCalc.dollarRisk != null ? (
+                    <>
+                      <span>${riskCalc.dollarRisk.toFixed(2)}</span>
+                      <span> → </span>
+                      <b className="text-[var(--cx-text)]">
+                        {riskCalc.size} {form.platform === 'metatrader' ? 'lots' : 'units'}
+                      </b>
+                    </>
+                  ) : (
+                    <span>Enter valid balance, risk &amp; stop</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={!riskCalc.valid || riskCalc.size == null || riskCalc.dollarRisk == null}
+                  onClick={() => {
+                    if (riskCalc.size == null || riskCalc.dollarRisk == null) return;
+                    setForm((old) => ({
+                      ...old,
+                      size: String(riskCalc.size),
+                      riskLimit: (Math.ceil(riskCalc.dollarRisk! * 100) / 100).toFixed(2),
+                    }));
+                    setError('');
+                  }}
+                  className="cx-pill cx-pill-btn on !py-1 !px-3 text-[11px] shrink-0 disabled:opacity-40"
+                >
+                  Apply size
+                </button>
+              </div>
+            </div>
           </section>
 
           <section className="cx-g text-center flex flex-col justify-center">
