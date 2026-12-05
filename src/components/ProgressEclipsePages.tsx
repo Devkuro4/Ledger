@@ -241,17 +241,19 @@ export function EclipsePage({
         r
       );
       setMsg(activeState ? 'Eclipse pause active. Reflection saved.' : 'Returned to workspace readiness.');
+      return true;
     } catch (e) {
       setMsg(e instanceof Error ? e.message : String(e));
+      return false;
     } finally {
       setBusy(false);
     }
   };
 
   const handleReturn = async () => {
-    if (r.active) {
-      await saveState(false);
-    }
+    const changed = notes !== r.notes || completed.length !== (r.completed ?? []).length ||
+      completed.some(idx => !(r.completed ?? []).includes(idx));
+    if ((r.active || changed) && !(await saveState(false))) return;
     onReturnWorkspace?.();
   };
 
@@ -259,7 +261,7 @@ export function EclipsePage({
     <div className="cx-page">
       {/* Centered Eclipse Sanctuary Card / Stack */}
       <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-6">
-        <div
+        <button type="button" aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'}
           className={phase !== 'rest' ? 'cx-eclipse-disc-breathe' : ''}
           onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
           title="Click to toggle breathing guide"

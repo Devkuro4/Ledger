@@ -85,10 +85,11 @@ export function LanternPage({
   }, [a.dimensions]);
 
   const manualExitsCount = w.executions.filter(
-    (e) => e.exitEvidence === 'unknown' || !e.exitEvidence
+    (e) => e.exitEvidence === 'manual'
   ).length;
 
   const heroHeadline = useMemo(() => {
+    if (weakest?.score === 100) return { before: 'Your recorded checks', highlight: 'follow', after: 'your plan' };
     if (!weakest) return { before: 'Review your', highlight: 'habits', after: 'from evidence' };
     if (weakest.name === 'Exit') {
       return { before: 'Your', highlight: 'exits', after: 'drift from your stops' };
@@ -107,12 +108,13 @@ export function LanternPage({
       return 'Commit plans and record executions to surface deterministic discipline patterns across entry, sizing, leverage, and exits.';
     }
     if (manualExitsCount > 0) {
-      return `Entries and sizing are consistent. In ${manualExitsCount} of ${w.executions.length} recent trades the exit was manual, which can’t be verified against your plan.`;
+      return `In ${manualExitsCount} of ${w.executions.length} recent trades the exit was manual, which can’t be verified against your plan.`;
     }
     if (weakest && (weakest.score ?? 100) < 75) {
       return `${weakest.name} adherence is currently ${weakest.score}% across ${weakest.count} observations. Review deviations before your next session.`;
     }
-    return `Across ${w.executions.length} recorded trades, your adherence averages ${stats.score ?? 0}% with a ${a.streak}-trade compliant streak.`;
+    if (stats.score == null) return 'Complete execution evidence is needed for an overall discipline score.';
+    return `Across ${w.executions.length} recorded trades, your adherence averages ${stats.score}% with a ${a.streak}-trade compliant streak.`;
   }, [hasAnyEvidence, manualExitsCount, w.executions.length, weakest, stats.score, a.streak]);
 
   const requestCoaching = async () => {
@@ -151,7 +153,7 @@ export function LanternPage({
   return (
     <div className="cx-page">
       {/* Main 2-Column Aligned Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,42%)_minmax(0,1fr)] gap-6 items-center">
         {/* Centered Lantern Orb */}
         <div className="flex items-center justify-center">
           <svg
@@ -192,7 +194,7 @@ export function LanternPage({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-[1fr_230px] gap-4 items-stretch">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(160px,.62fr)] gap-4 items-stretch">
             <div className="cx-g">
               <div className="cx-k">Aggregate checks</div>
               {a.dimensions.map((dimension) => {

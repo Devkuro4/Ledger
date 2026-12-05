@@ -22,7 +22,7 @@ import './workspace-design.css';
 import './ledger-glass.css';
 import './concept.css';
 
-const PRIMARY_PAGES = ['Home', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'];
+const PRIMARY_PAGES = ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'];
 
 const PAGE_LABELS: Record<string, string> = {
   Home: 'Overview',
@@ -40,7 +40,7 @@ const PAGE_LABELS: Record<string, string> = {
 };
 
 const NAV_GROUPS = [
-  { label: 'Core Workspace', items: ['Home', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'] },
+  { label: 'Core Workspace', items: ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'] },
   { label: 'Execution & Risk', items: ['Trade', 'Guard', 'Progress'] },
   { label: 'Records & Trust', items: ['Journal', 'Connections', 'Privacy & Trust'] },
 ];
@@ -86,7 +86,7 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
-  const isConceptPage = PRIMARY_PAGES.includes(page);
+  const isConceptPage = page !== 'Trade' && PRIMARY_PAGES.includes(page);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -255,15 +255,6 @@ export function AppShell({
         </nav>
 
         <div className="cx-corner-right">
-          <button
-            type="button"
-            className="cx-corner-pill"
-            onClick={() => selectPage('Trade')}
-            title="Open Paper Trading Terminal"
-          >
-            <CandlestickChart size={14} strokeWidth={1.7} />
-            <span>Trade</span>
-          </button>
           <button
             type="button"
             className="cx-corner-pill"

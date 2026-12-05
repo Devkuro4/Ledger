@@ -4,23 +4,24 @@ import type { Paper } from '../paper';
 import { reports, summary } from '../workspace';
 import { useLivePrices } from '../live-prices';
 import { valuation, freshQuote, positionValue } from '../valuation';
-import { equitySeries } from '../appearance-model';
+import { balanceHistory, equityWindow, type EquityRange } from './overview-history';
+import './overview.css';
 import { intelligence } from '../intelligence';
 import { freshGuard } from '../guard-model';
 import { spotChange } from '../market-ribbon-model';
 import { planState } from '../commit-model';
 
 const MARKETS = [
-  { id: 'SOL-PERP', symbol: 'SOL', name: 'Solana', fallbackPrice: 152.4, fallbackPct: 1.2 },
-  { id: 'BTC-PERP', symbol: 'BTC', name: 'Bitcoin', fallbackPrice: 97310, fallbackPct: 0.4 },
-  { id: 'ETH-PERP', symbol: 'ETH', name: 'Ethereum', fallbackPrice: 3640, fallbackPct: -0.8 },
+  { id: 'SOL-PERP', symbol: 'SOL', name: 'Solana' },
+  { id: 'BTC-PERP', symbol: 'BTC', name: 'Bitcoin' },
+  { id: 'ETH-PERP', symbol: 'ETH', name: 'Ethereum' },
 ];
 
 const RANGES = [
-  { id: '1W', label: '1W', count: 7 },
-  { id: '1D', label: '1D', count: 2 },
-  { id: '1M', label: '1M', count: 30 },
-  { id: 'All', label: 'All', count: 0 },
+  { id: '1W', label: '1W' },
+  { id: '1D', label: '1D' },
+  { id: '1M', label: '1M' },
+  { id: 'All', label: 'All' },
 ] as const;
 
 const moneyFmt = new Intl.NumberFormat('en-US', {
@@ -42,18 +43,12 @@ const compactLevel = (n: number) =>
       ? n.toLocaleString('en-US', { maximumFractionDigits: 0 })
       : String(Number(n.toFixed(2)));
 
-function buildSmoothCurve(points: { value: number }[]): { area: string; line: string; lastY: number; isFlat: boolean } {
-  if (!points.length) {
-    return {
-      area: 'M0 265C120 255 180 200 300 215S470 155 560 168S760 95 860 110S1000 46 1092 34V320H0Z',
-      line: 'M0 265C120 255 180 200 300 215S470 155 560 168S760 95 860 110S1000 46 1092 34',
-      lastY: 34,
-      isFlat: false,
-    };
+function buildSmoothCurve(points: { time: number; value: number }[]): { area: string; line: string; lastY: number; isFlat: boolean } {
+  let min = Infinity, max = -Infinity;
+  for (const point of points) {
+    min = Math.min(min, point.value);
+    max = Math.max(max, point.value);
   }
-  const vals = points.map((p) => p.value);
-  const min = Math.min(...vals);
-  const max = Math.max(...vals);
   if (points.length === 1 || max - min < 0.01) {
     return {
       area: 'M0 150 L1092 150 V320 H0 Z',
@@ -63,22 +58,18 @@ function buildSmoothCurve(points: { value: number }[]): { area: string; line: st
     };
   }
   const span = Math.max(max - min, 1);
-  const coords = vals.map((val, i) => ({
-    x: (i * 1092) / Math.max(1, vals.length - 1),
-    y: 30 + ((max - val) / span) * 210,
+  const from = points[0].time;
+  const duration = Math.max(1, points[points.length - 1].time - from);
+  const coords = points.map(({ time, value }) => ({
+    x: (time - from) * 1092 / duration,
+    y: 30 + ((max - value) / span) * 210,
   }));
 
   let line = `M${coords[0].x.toFixed(1)} ${coords[0].y.toFixed(1)}`;
   for (let i = 0; i < coords.length - 1; i++) {
-    const p0 = coords[Math.max(0, i - 1)];
-    const p1 = coords[i];
-    const p2 = coords[i + 1];
-    const p3 = coords[Math.min(coords.length - 1, i + 2)];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    line += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)} ${cp2x.toFixed(1)} ${cp2y.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    const left = coords[i], right = coords[i + 1];
+    const middle = ((left.x + right.x) / 2).toFixed(1);
+    line += ` C${middle} ${left.y.toFixed(1)} ${middle} ${right.y.toFixed(1)} ${right.x.toFixed(1)} ${right.y.toFixed(1)}`;
   }
   const lastY = coords[coords.length - 1].y;
   const area = `${line} V320 H0 Z`;
@@ -114,19 +105,15 @@ export function OverviewPage({
   const stats = summary(w);
   const intel = intelligence(w);
   const guard = w.guardState ?? freshGuard();
-  const [activeRange, setActiveRange] = useState<'1W' | '1D' | '1M' | 'All'>('1W');
-
-  const allPoints = useMemo(() => equitySeries(paper), [paper]);
-  const selectedRangeObj = RANGES.find((r) => r.id === activeRange) ?? RANGES[0];
-  const points = selectedRangeObj.count ? allPoints.slice(-selectedRangeObj.count - 1) : allPoints;
+  const [activeRange, setActiveRange] = useState<EquityRange>('1W');
+  const history = useMemo(() => balanceHistory(paper), [paper]);
+  const points = useMemo(() => equityWindow(history, activeRange, live.now, v.equity),
+    [history, activeRange, live.now, v.equity]);
   const curve = useMemo(() => buildSmoothCurve(points), [points]);
-
   const currentEquity = v.equity ?? v.balance;
-  const startVal = points[0]?.value ?? currentEquity;
-  const deltaVal = currentEquity - startVal;
+  const deltaVal = currentEquity - points[0].value;
   const deltaSign = deltaVal >= 0 ? '+' : '−';
-  const deltaPeriodLabel =
-    activeRange === '1D' ? 'today' : activeRange === '1W' ? 'this week' : activeRange === '1M' ? 'this month' : 'overall';
+  const deltaPeriodLabel = { '1D': 'past day', '1W': 'past week', '1M': 'past month', All: 'all time' }[activeRange];
 
   const disciplineScore = stats.score ?? 0;
   const ringCircumference = 251;
@@ -138,19 +125,12 @@ export function OverviewPage({
     for (const pos of openPositions) {
       const sym = pos.plan.market.replace(/-PERP$/i, '').toUpperCase();
       const pv = positionValue(pos, live.quotes, live.now);
-      const notional = Math.max(1, (pv?.mark ?? pos.entry) * pos.remaining);
+      const notional = Math.max(0, (pv?.mark ?? pos.entry) * pos.remaining);
       bySymbol.set(sym, (bySymbol.get(sym) ?? 0) + notional);
     }
-    const entries = Array.from(bySymbol.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    if (!entries.length) {
-      return [
-        { symbol: 'SOL', pct: 0, market: 'SOL-PERP' },
-        { symbol: 'BTC', pct: 0, market: 'BTC-PERP' },
-        { symbol: 'ETH', pct: 0, market: 'ETH-PERP' },
-      ];
-    }
+    const entries = Array.from(bySymbol.entries()).sort((a, b) => b[1] - a[1]);
     const total = entries.reduce((acc, [, val]) => acc + val, 0) || 1;
-    return entries.map(([sym, val]) => ({
+    return entries.slice(0, 3).map(([sym, val]) => ({
       symbol: sym,
       pct: Math.round((val / total) * 100),
       market: `${sym}-PERP`,
@@ -159,33 +139,16 @@ export function OverviewPage({
 
   const commitmentRows = useMemo(() => {
     return w.plans
-      .slice()
-      .reverse()
-      .slice(0, 3)
-      .map((plan) => {
-        const st = planState(plan, w.plans, w.executions, paper.positions);
-        let badge = 'Open';
-        if (st === 'committed') {
-          if (plan.expiresAt) {
-            const hrs = Math.max(1, Math.round((Date.parse(plan.expiresAt) - live.now) / 3600000));
-            badge = `Locked ${hrs}h`;
-          } else {
-            badge = 'Locked';
-          }
-        } else if (st === 'matched') {
-          badge = 'Open';
-        } else if (st === 'completed') {
-          badge = 'Closed';
-        } else if (st === 'draft') {
-          badge = 'Draft';
-        } else {
-          badge = st.charAt(0).toUpperCase() + st.slice(1);
-        }
-        return { plan, badge };
-      });
+      .map(plan => ({plan, state: planState(plan, w.plans, w.executions, paper.positions, live.now)}))
+      .filter(({state}) => state === 'committed' || state === 'matched')
+      .sort((a,b) => Date.parse(b.plan.committedAt) - Date.parse(a.plan.committedAt))
+      .slice(0,3)
+      .map(({plan,state}) => ({plan, badge: state === 'matched' ? 'Open' : 'Committed'}));
   }, [w.plans, w.executions, paper.positions, live.now]);
 
-  const recentReports = useMemo(() => reports(w).slice(-3).reverse(), [w]);
+  const recentReports = useMemo(() => reports(w)
+    .sort((a,b) => Date.parse(b.execution.closedAt ?? b.execution.openedAt) - Date.parse(a.execution.closedAt ?? a.execution.openedAt))
+    .slice(0,3), [w]);
 
   const openMarket = (marketId: string) => {
     onSelectMarket?.(marketId);
@@ -197,10 +160,10 @@ export function OverviewPage({
   const dotTopPct = `${((curve.lastY / 320) * 100).toFixed(2)}%`;
 
   return (
-    <div className="relative w-full min-h-[calc(100dvh-96px)] flex flex-col justify-between gap-10 overflow-x-clip pb-2">
+    <div className="overview-board">
       {/* Unboxed Edge-to-Edge Equity Wave Layer behind everything */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-[145px] sm:top-[165px] bottom-0 w-full select-none z-0"
+        className="overview-wave"
         aria-hidden="true"
       >
         <div className="relative w-full h-full">
@@ -260,14 +223,12 @@ export function OverviewPage({
       </div>
 
       {/* Top Hero Content */}
-      <div className="cx-page relative z-10 !mt-4">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-6 items-start">
+      <div className="overview-hero">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-x-6 gap-y-1.5">
-              {MARKETS.map(({ id, symbol, fallbackPrice, fallbackPct }) => {
+              {MARKETS.map(({ id, symbol }) => {
                 const quote = freshQuote(live.quotes[id], live.now);
-                const price = quote?.price ?? fallbackPrice;
-                const chg = quote ? spotChange(quote.price, quote.stats?.open) : fallbackPct;
+                const chg = quote ? spotChange(quote.price, quote.stats?.open) : null;
                 const pctStr = chg == null ? '' : ` ${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`;
                 return (
                   <button
@@ -276,7 +237,7 @@ export function OverviewPage({
                     onClick={() => openMarket(id)}
                     className="cx-m bg-transparent border-0 p-0 text-left cursor-pointer text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors text-[11px]"
                   >
-                    {symbol} <b className="text-[var(--cx-text)] font-semibold">{compactPrice(price)}</b>
+                    {symbol} <b className="text-[var(--cx-text)] font-semibold">{quote ? compactPrice(quote.price) : '—'}</b>
                     {pctStr}
                   </button>
                 );
@@ -284,7 +245,8 @@ export function OverviewPage({
             </div>
 
             <div>
-              <div className="cx-k">Paper equity</div>
+              <div className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</div>
+              {v.equity === null && <p className="overview-caption">Awaiting fresh position prices</p>}
               <div
                 className="tabular-nums mt-0.5"
                 style={{ fontSize: 'clamp(44px, 5vw, 64px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.04 }}
@@ -312,13 +274,13 @@ export function OverviewPage({
             </div>
           </div>
 
-          <div className="cx-float-card flex items-center gap-4 min-h-[128px] lg:mt-3">
+          <div className="overview-score cx-float-card flex items-center gap-4 min-h-[128px]">
             <svg
               width="88"
               height="88"
               viewBox="0 0 96 96"
               role="img"
-              aria-label={`Discipline ${stats.score ?? 0} of 100`}
+              aria-label={stats.score === null ? 'Discipline score unavailable' : `Discipline ${stats.score} of 100`}
               className="shrink-0"
             >
               <circle cx="48" cy="48" r="40" fill="none" stroke="var(--cx-line)" strokeWidth="9" />
@@ -354,15 +316,13 @@ export function OverviewPage({
               </button>
             </div>
           </div>
-        </div>
       </div>
 
-      {/* Three Floating Responsive Cards Over Open Curve Background */}
-      <div className="w-[min(1120px,calc(100%-32px))] mx-auto relative z-10 mt-auto pt-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-          <div className="cx-float-card flex flex-col justify-between min-h-[156px]">
+      <div className="overview-cards">
+          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
             <div className="cx-k">Exposure</div>
             <div className="flex items-center justify-around gap-3 pt-3 pb-1">
+              {!exposureSpheres.length && <p className="overview-caption">No open positions</p>}
               {exposureSpheres.map((s, idx) => {
                 const styles = [
                   {
@@ -413,12 +373,12 @@ export function OverviewPage({
             </div>
           </div>
 
-          <div className="cx-float-card flex flex-col justify-between min-h-[156px]">
+          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
             <div className="cx-k mb-1">Active commitments</div>
             <div className="flex-1 flex flex-col justify-center">
               {commitmentRows.length > 0 ? (
                 commitmentRows.map(({ plan, badge }) => (
-                  <div
+                  <button type="button"
                     key={plan.id}
                     className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
                     onClick={() => onPage('Commit')}
@@ -431,11 +391,11 @@ export function OverviewPage({
                       </span>
                     </span>
                     <span className="cx-pill !py-0.5 !px-2.5 text-[11px] shrink-0">{badge}</span>
-                  </div>
+                  </button>
                 ))
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No commitments yet.{' '}
+                  No active commitments.{' '}
                   <button type="button" onClick={() => onPage('Commit')} className="underline text-[var(--cx-text)] cursor-pointer">
                     Create plan
                   </button>
@@ -444,16 +404,16 @@ export function OverviewPage({
             </div>
           </div>
 
-          <div className="cx-float-card md:col-span-2 lg:col-span-1 flex flex-col justify-between min-h-[156px]">
+          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
             <div className="cx-k mb-1">Recent executions · checks passed</div>
             <div className="flex-1 flex flex-col justify-center">
               {recentReports.length > 0 ? (
                 recentReports.map(({ execution, result }) => {
                   const checks = result?.checks ?? [];
                   const passed = checks.filter((c) => c.status === 'pass').length;
-                  const total = checks.length || 4;
+                  const total = checks.length;
                   return (
-                    <div
+                    <button type="button"
                       key={execution.id}
                       className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
                       onClick={() => onPage('Mirror')}
@@ -462,13 +422,13 @@ export function OverviewPage({
                         {execution.market}
                         <span className="cx-m text-[var(--cx-muted)]">
                           {' '}
-                          {relativeDayLabel(execution.openedAt)}
+                          {relativeDayLabel(execution.closedAt ?? execution.openedAt)}
                         </span>
                       </span>
                       <span className="cx-m" style={{ color: passed >= 3 ? 'var(--cx-text)' : 'var(--cx-muted)' }}>
-                        {passed} / {total}
+                        {total ? `${passed} / ${total}` : 'Unverified'}
                       </span>
-                    </div>
+                    </button>
                   );
                 })
               ) : (
@@ -481,7 +441,6 @@ export function OverviewPage({
               )}
             </div>
           </div>
-        </div>
       </div>
     </div>
   );

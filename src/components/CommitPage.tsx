@@ -32,7 +32,7 @@ const DEFAULT_FORM = {
   mood: 'focused' as Mood | '',
   setup: '',
   expiresHours: '24',
-  rationale: 'Reclaim of range low',
+  rationale: '',
 };
 
 function formatLockDuration(hoursStr: string): string {
@@ -97,7 +97,7 @@ export function CommitPage({
       riskLimit: Number(form.riskLimit) > 0 ? Number(form.riskLimit) : undefined,
       mood: form.mood ? (form.mood as Mood) : undefined,
       setup: form.setup.trim() || undefined,
-      rationale: form.rationale.trim() || 'Reclaim of range low',
+      rationale: form.rationale.trim(),
       committedAt: new Date(now).toISOString(),
       expiresAt: expH > 0 ? new Date(now + expH * 3600000).toISOString() : undefined,
       ...(supersedes ? { supersedes } : {}),
@@ -141,14 +141,10 @@ export function CommitPage({
   }, [calcBalance, calcRiskPct, candidate, form.unitMultiplier]);
 
   const ladder = useMemo(() => {
-    const rewardDist = Math.abs(candidate.target - candidate.entry);
-    const riskDist = Math.abs(candidate.entry - candidate.stop);
-    const total = Math.max(rewardDist + riskDist, 0.0001);
-    const spanY = 300; // 36 to 336 inside 380 height
-    const rewardH = Math.max(75, Math.min(225, Math.round((rewardDist / total) * spanY)));
-    const targetY = 36;
-    const entryY = targetY + rewardH;
-    const stopY = 336;
+    const high = Math.max(candidate.target,candidate.stop,candidate.entry);
+    const low = Math.min(candidate.target,candidate.stop,candidate.entry);
+    const y = (price: number) => high === low ? 186 : 36 + 300 * (high - price) / (high - low);
+    const targetY = y(candidate.target), entryY = y(candidate.entry), stopY = y(candidate.stop);
     const rewardUnit = candidate.side === 'long' ? candidate.target - candidate.entry : candidate.entry - candidate.target;
     const riskUnit = candidate.side === 'long' ? candidate.entry - candidate.stop : candidate.stop - candidate.entry;
     const ratio = metrics.ratio;
@@ -178,6 +174,10 @@ export function CommitPage({
       committedAt: new Date().toISOString(),
       ...(asDraft ? { draft: true as const } : {}),
     };
+    if (!asDraft && !p.rationale) {
+      setError('Add a rationale in Blueprint controls before committing.');
+      return;
+    }
     const check = commitmentIssues(p);
     if (check.length) {
       setError(check.join(' · '));
@@ -233,7 +233,7 @@ export function CommitPage({
 
   const hatchPaths = useMemo(() => {
     const paths: string[] = [];
-    const yStart = ladder.entryY + 18;
+    const yStart = ladder.riskMidY - 10;
     for (let x = 160; x <= 620; x += 28) {
       paths.push(`M${x} ${yStart}l24 24`);
     }
@@ -276,7 +276,7 @@ export function CommitPage({
                 <feGaussianBlur stdDeviation="6" />
               </filter>
             </defs>
-            <rect x="160" y={ladder.targetY} width="500" height={ladder.entryY - ladder.targetY} fill="url(#cm-f)" />
+            <rect x="160" y={Math.min(ladder.targetY,ladder.entryY)} width="500" height={Math.abs(ladder.entryY-ladder.targetY)} fill="url(#cm-f)" />
             <g stroke="currentColor" strokeWidth="1" opacity=".18">
               <path d={hatchPaths} />
             </g>
@@ -339,7 +339,7 @@ export function CommitPage({
                   </div>
                   <div className="cx-r">
                     <span style={{ color: 'var(--cx-muted)' }}>Rationale</span>
-                    <span className="truncate max-w-[175px] text-right">{form.rationale || 'Reclaim of range low'}</span>
+                    <span className="truncate max-w-[175px] text-right">{form.rationale || 'Add rationale'}</span>
                   </div>
                 </div>
               ) : (

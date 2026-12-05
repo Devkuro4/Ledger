@@ -3,7 +3,7 @@ import { GitCompare } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
 import { matchPlans } from '../engine';
-import { summary, reports } from '../workspace';
+import { reports } from '../workspace';
 import { intelligence, disciplineGap } from '../intelligence';
 import {
   behavior,
@@ -67,9 +67,8 @@ export function MirrorPage({
   const checkByName = (name: string) => checks.find((c) => c.name === name);
   const passed = checks.filter((c) => c.status === 'pass').length;
   const totalChecks = checks.length || 4;
-  const stats = summary(w);
   const displayScore =
-    activeRecord?.result?.score != null ? Math.round(activeRecord.result.score) : stats.score ?? 0;
+    activeRecord?.result?.score != null ? Math.round(activeRecord.result.score) : null;
 
   const statusText = useMemo(() => {
     if (!activeRecord?.result) return 'Awaiting evidence';
@@ -121,9 +120,10 @@ export function MirrorPage({
       value: execution?.exit != null ? fmt(execution.exit) : '—',
       sub: (() => {
         const c = checkByName('Exit');
-        if (!execution) return 'No exit recorded';
+        if (execution?.exit == null) return 'No exit recorded';
+        if (!c || !matchedPlan) return 'Unverified exit';
         if (execution.exitEvidence === 'unknown' || c?.status === 'unknown') {
-          return matchedPlan ? `Manual close. Plan stop ${fmt(matchedPlan.stop)}. Unverified` : 'Manual close. Unverified';
+          return matchedPlan ? `Exit unverified. Plan stop ${fmt(matchedPlan.stop)}. Unverified` : 'Exit reason unverified';
         }
         return matchedPlan
           ? `Plan ${execution.exitEvidence === 'target' ? 'target' : 'stop'} ${fmt(
@@ -193,7 +193,7 @@ export function MirrorPage({
       </div>
 
       {/* Symmetric 3-Column Bento Grid: Left Cards | Center Discipline Ring | Right Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-[270px_1fr_270px] gap-5 items-center">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,270px)_minmax(0,1fr)_minmax(0,270px)] gap-5 items-center">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
           {checkCards.slice(0, 2).map((card) => (
             <button
@@ -214,7 +214,7 @@ export function MirrorPage({
           ))}
         </div>
 
-        <div className="relative flex items-center justify-center py-2">
+        <div className="order-first lg:order-none relative flex items-center justify-center py-2">
           <svg
             width="320"
             height="320"
@@ -268,7 +268,7 @@ export function MirrorPage({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div className="cx-t text-[76px] sm:text-[84px] font-bold tracking-[-0.04em] leading-none">
-              {activeRecord ? displayScore : '—'}
+              {displayScore ?? '—'}
             </div>
             <div className="cx-k mt-2">{statusText}</div>
           </div>
@@ -422,11 +422,11 @@ export function ReplayPage({
     [execution, matchedPlan, paper]
   );
 
-  const totalSteps = Math.max(5, events.length);
-  const clampedCursor = Math.min(cursor, totalSteps - 1);
+  const totalSteps = events.length;
+  const clampedCursor = Math.max(0, Math.min(cursor, totalSteps - 1));
 
   useEffect(() => {
-    setCursor(Math.min(3, totalSteps - 1));
+    setCursor(0);
     setPlaying(false);
   }, [execution?.id, totalSteps]);
 
@@ -440,50 +440,9 @@ export function ReplayPage({
     return () => window.clearTimeout(id);
   }, [playing, clampedCursor, totalSteps, speedMs]);
 
-  const targetPrice = matchedPlan?.target ?? (execution ? execution.entry * 1.06 : 159);
-  const entryPrice = matchedPlan?.entry ?? execution?.entry ?? 150;
-  const stopPrice = matchedPlan?.stop ?? (execution ? execution.entry * 0.98 : 147);
-  const exitPrice = execution?.exit ?? stopPrice;
-
-  const stepXs = [40, 320, 590, 850, 1060];
-  const scrubX = stepXs[Math.min(clampedCursor, stepXs.length - 1)] ?? 850;
-  const timelineXs = [40, 230, 420, 600, 790];
-  const lineEndX = timelineXs[Math.min(clampedCursor, timelineXs.length - 1)] ?? 600;
-
-  const exitY = useMemo(() => {
-    const span = Math.max(Math.abs(targetPrice - stopPrice), 0.0001);
-    const ratio = (targetPrice - exitPrice) / span;
-    return Math.max(50, Math.min(265, Math.round(50 + ratio * 205)));
-  }, [targetPrice, stopPrice, exitPrice]);
-
-  const polylinePoints = `40,210 130,195 220,208 320,170 410,145 500,115 590,130 680,165 770,210 850,${exitY} 930,${Math.min(275, exitY + 12)} 1060,${Math.min(280, exitY + 16)}`;
-
-  const entryDeltaPct =
-    execution && matchedPlan && matchedPlan.entry
-      ? ((execution.entry - matchedPlan.entry) / matchedPlan.entry) * 100
-      : 0.08;
-
-  const exitDistancePct =
-    execution?.exit != null && stopPrice
-      ? Math.abs(((execution.exit - stopPrice) / stopPrice) * 100)
-      : 0.3;
-
-  const headline = useMemo(() => {
-    if (!execution) return { lead: 'Execution', accent: 'replay' };
-    if (clampedCursor === 0) return { lead: 'Plan committed', accent: `${execution.market}` };
-    if (clampedCursor === 1) return { lead: 'Entry filled', accent: 'on plan' };
-    if (clampedCursor === 2) return { lead: 'Position held', accent: 'within rules' };
-    if (clampedCursor === 3) {
-      if (execution.exitEvidence === 'target') return { lead: 'Exit landed', accent: 'on your target' };
-      if (execution.exitEvidence === 'stop') return { lead: 'Exit landed', accent: 'on your stop' };
-      return { lead: 'Position closed', accent: execution.exit != null ? `at ${fmt(execution.exit)}` : 'recorded' };
-    }
-    const r = active?.result;
-    return {
-      lead: 'Review complete ·',
-      accent: r ? `${r.score ?? '—'}/100` : 'audited',
-    };
-  }, [execution, clampedCursor, active?.result]);
+  const currentEvent = events[clampedCursor];
+  const entryDeltaPct = execution && matchedPlan && matchedPlan.entry > 0
+    ? (execution.entry - matchedPlan.entry) * 100 / matchedPlan.entry : null;
 
   const d = execution ? replayDetails(matchedPlan, execution) : null;
   const risk = execution ? riskCheck(execution, matchedPlan) : null;
@@ -495,14 +454,14 @@ export function ReplayPage({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="cx-k">
-            Replay · step {clampedCursor + 1} of {totalSteps}
+            Replay{totalSteps > 0 ? ` · step ${clampedCursor + 1} of ${totalSteps}` : ''}
           </div>
           <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
-            {headline.lead} <span className="cx-t">{headline.accent}</span>
+            {currentEvent?.label ?? 'Execution replay'}
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
           <select
             aria-label="Execution source"
             value={sourceFilter}
@@ -553,52 +512,31 @@ export function ReplayPage({
 
       {/* Main Chart + Docked Telemetry Footer */}
       <section className="cx-g !p-0 overflow-hidden">
-        <div className="p-4 sm:p-5 pb-2">
-          <svg
-            className="w-full"
-            style={{ height: 270 }}
-            viewBox="0 0 1100 300"
-            role="img"
-            aria-label="Price with plan lines and execution markers"
-          >
-            <defs>
-              <filter id="rp-b" x="-5%" y="-30%" width="110%" height="160%">
-                <feGaussianBlur stdDeviation="6" />
-              </filter>
-            </defs>
-            <g strokeWidth="1.2" strokeDasharray="6 5">
-              <line x1="0" y1="50" x2="1100" y2="50" stroke="#e4e4e7" opacity=".6" />
-              <line x1="0" y1="170" x2="1100" y2="170" stroke="#a1a1aa" />
-              <line x1="0" y1="255" x2="1100" y2="255" stroke="#71717a" />
-            </g>
-            <g fontFamily="JetBrains Mono, monospace" fontSize="11" fill="#a1a1aa">
-              <text x="16" y="42">PLAN TARGET {fmt(targetPrice)}</text>
-              <text x="16" y="162">PLAN ENTRY {fmt(entryPrice)}</text>
-              <text x="16" y="247">PLAN STOP {fmt(stopPrice)}</text>
-            </g>
-            <polyline points={polylinePoints} fill="none" stroke="#fff" strokeWidth="6" opacity=".4" filter="url(#rp-b)" />
-            <polyline points={polylinePoints} fill="none" stroke="currentColor" strokeWidth="2.5" />
-            {scrubX < 1100 && <rect x={scrubX} y="0" width={1100 - scrubX} height="300" fill="var(--cx-shroud, #050505)" opacity=".72" />}
-            <line x1={scrubX} y1="0" x2={scrubX} y2="300" stroke="currentColor" strokeWidth="1.5" />
-            {scrubX >= 320 && <path d="M320 156l11 18h-22z" fill="currentColor" />}
-            {scrubX >= 850 && <circle cx="850" cy={exitY} r="8" fill="var(--cx-shroud, #050505)" stroke="currentColor" strokeWidth="2.5" />}
-          </svg>
-        </div>
+        {execution ? (
+          <ReplayChart
+              execution={execution}
+              plan={matchedPlan}
+              events={events}
+              cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
+              onSelect={(idx) => {
+                setPlaying(false);
+                setCursor(Math.min(totalSteps - 1, idx));
+              }}
+            />
+        ) : <p className="p-6 text-sm">No recorded executions for this source.</p>}
 
         {/* Clean Docked Execution Readout Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs">
           <div className="px-4 py-3">
             <div className="cx-k">Entry</div>
             <div className="cx-m text-sm mt-1">
-              {fmt(execution?.entry ?? 150.12)} · {entryDeltaPct >= 0 ? '+' : '−'}
-              {Math.abs(entryDeltaPct).toFixed(2)}%
+              {fmt(execution?.entry)}{entryDeltaPct != null && ` · ${entryDeltaPct >= 0 ? '+' : ''}${entryDeltaPct.toFixed(2)}%`}
             </div>
           </div>
           <div className="px-4 py-3">
             <div className="cx-k">Exit</div>
             <div className="cx-m text-sm mt-1">
-              {execution?.exit != null ? fmt(execution.exit) : '—'} ·{' '}
-              {execution?.exitEvidence === 'unknown' ? 'manual' : `within ${Math.max(0.1, exitDistancePct).toFixed(1)}%`}
+              {fmt(execution?.exit)}{execution?.exit != null && execution.exitEvidence && ` · ${execution.exitEvidence}`}
             </div>
           </div>
           <div className="px-4 py-3">
@@ -619,6 +557,7 @@ export function ReplayPage({
         <button
           type="button"
           className="cx-btn !py-2 !px-5"
+          disabled={totalSteps < 2}
           aria-label={playing ? 'Pause replay' : 'Play replay'}
           onClick={() => {
             if (clampedCursor >= totalSteps - 1) setCursor(0);
@@ -627,49 +566,22 @@ export function ReplayPage({
         >
           {playing ? 'Pause' : 'Play'}
         </button>
-        <svg width="100%" height="24" viewBox="0 0 800 24" className="cursor-pointer" aria-label="Replay timeline">
-          <line x1="0" y1="12" x2="800" y2="12" stroke="rgba(255,255,255,.2)" strokeWidth="2" />
-          <line x1="0" y1="12" x2={lineEndX} y2="12" stroke="currentColor" strokeWidth="2" />
-          {timelineXs.map((cx, i) => {
-            const activeNode = i === clampedCursor;
-            const done = i <= clampedCursor;
-            return (
-              <circle
-                key={cx}
-                cx={cx}
-                cy="12"
-                r={activeNode ? 8 : 5}
-                fill={done ? 'currentColor' : '#52525b'}
-                onClick={() => {
-                  setPlaying(false);
-                  setCursor(i);
-                }}
-              />
-            );
-          })}
-        </svg>
+        <input className="w-full min-w-0 accent-current" type="range" aria-label="Replay timeline"
+          min={0} max={Math.max(0,totalSteps-1)} value={clampedCursor} disabled={totalSteps < 2}
+          aria-valuetext={currentEvent?.label} onChange={e=>{setPlaying(false);setCursor(Number(e.target.value));}}/>
       </div>
 
       {/* Historical Candles & Gap Audit */}
       {execution && (
         <details className="cx-details">
           <summary>
-            <span>Historical spot chart &amp; execution metrics</span>
+            <span>Execution metrics and gap audit</span>
             <span className="cx-k">
               {execution.market} · {risk?.status ?? 'checked'}
             </span>
           </summary>
           <div className="space-y-4">
-            <ReplayChart
-              execution={execution}
-              plan={matchedPlan}
-              events={events}
-              cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
-              onSelect={(idx) => {
-                setPlaying(false);
-                setCursor(Math.min(totalSteps - 1, idx));
-              }}
-            />
+
             {d && (
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs cx-m">
                 <div className="border border-[var(--cx-line)] rounded-xl p-3">
