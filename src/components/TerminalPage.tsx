@@ -175,7 +175,8 @@ export function TerminalPage({
   const [selectedPlanId, setSelectedPlanId] = useState(preferredPlan || committedSimPlans.find(p => p.market === market)?.id || '');
   const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId && p.market === market) ?? committedSimPlans.find(p => p.market === market);
 
-  const [entryPrice, setEntryPrice] = useState('');
+  const [entryPrice, setEntryPrice] = useState(activePlan ? String(activePlan.entry) : '');
+  const effectiveFill = entryPrice.trim() === '' ? (activePlan?.entry ?? NaN) : Number(entryPrice);
   const [ackWarnings, setAckWarnings] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ticketMsg, setTicketMsg] = useState('');
@@ -198,7 +199,7 @@ export function TerminalPage({
     if (preferredPlan) { setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
   }, [preferredPlan]);
 
-  useEffect(() => { setEntryPrice(''); setAckWarnings(false); }, [activePlan?.id]);
+  useEffect(() => { setEntryPrice(activePlan ? String(activePlan.entry) : ''); setAckWarnings(false); }, [activePlan?.id, activePlan?.entry]);
   useEffect(() => { setAckWarnings(false); }, [guardVersion, market]);
 
   useEffect(() => {
@@ -505,15 +506,12 @@ export function TerminalPage({
   const nowIso = () => new Date().toISOString();
   const planGuard =
     activePlan && market === activePlan.market
-      ? fillAssessment(book, rules, activePlan, Number(entryPrice) > 0 ? Number(entryPrice) : activePlan.entry, nowIso(), ackWarnings)
+      ? fillAssessment(book, rules, activePlan, effectiveFill, nowIso(), ackWarnings)
       : null;
 
   const ticketMetrics =
-    activePlan && Number(entryPrice) > 0
-      ? sizing(Number(entryPrice), activePlan.stop, activePlan.target, activePlan.size, activePlan.leverage, activePlan.side)
-      : activePlan
-        ? sizing(activePlan.entry, activePlan.stop, activePlan.target, activePlan.size, activePlan.leverage, activePlan.side)
-        : null;
+    activePlan && Number.isFinite(effectiveFill) && effectiveFill > 0
+      ? sizing(effectiveFill, activePlan.stop, activePlan.target, activePlan.size, activePlan.leverage, activePlan.side) : null;
 
   const calcEstimate = sizing(
     Number(calc.entry),
@@ -1222,17 +1220,17 @@ export function TerminalPage({
                     <line x1={(hoverIdx + 0.5) * stepX} x2={(hoverIdx + 0.5) * stepX} y1="12" y2="294" stroke="var(--muted)" strokeDasharray="3 4" />
                   )}
                 </g>
-                {[0, Math.floor(rows.length / 2), rows.length - 1].map((idx, k) => (
+                {[...new Set(compactChart ? [0, rows.length - 1] : [0, Math.floor(rows.length / 2), rows.length - 1])].map((idx) => (
                   <text
-                    key={k}
-                    x={k === 2 ? chartPlotW : idx * stepX}
+                    key={idx}
+                    x={idx === rows.length - 1 && idx !== 0 ? chartPlotW : idx * stepX}
                     y="314"
-                    textAnchor={k === 2 ? 'end' : k === 1 ? 'middle' : 'start'}
+                    textAnchor={idx === 0 ? 'start' : idx === rows.length - 1 ? 'end' : 'middle'}
                     fill="var(--muted)"
                     fontSize="10"
                     fontFamily="JetBrains Mono"
                   >
-                    {new Date(rows[idx].time * 1000).toISOString().slice(5, 16).replace('T', ' ')} UTC
+                    {new Date(rows[idx].time * 1000).toISOString().slice(compactChart ? 11 : 5, 16).replace('T', ' ')}{compactChart ? '' : ' UTC'}
                   </text>
                 ))}
               </svg>
@@ -1338,6 +1336,7 @@ export function TerminalPage({
                   }}
                   className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 text-xs font-mono"
                 >
+                  {!activePlan && <option value="" disabled>Select a plan or switch market</option>}
                   {committedSimPlans.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.market} · {p.side.toUpperCase()} · {p.entry} ({p.leverage}x)
@@ -1346,6 +1345,7 @@ export function TerminalPage({
                 </select>
               </label>
 
+              {!activePlan && <div className="space-y-2 border border-[var(--border)] p-3"><p>No committed plan for {market}. Select another plan above or create one for this market.</p><button type="button" className="terminal-ticket-primary w-full py-2" onClick={onNewPlan}>Create plan</button></div>}
               {activePlan && (
                 <>
                   <div className="terminal-ticket-direction" aria-label={`Committed direction: ${activePlan.side}`}>
@@ -1359,9 +1359,9 @@ export function TerminalPage({
                     <div><dt>Take profit</dt><dd>{numFmt(activePlan.target)}</dd></div>
                   </dl>
 
-                  <label className="block space-y-1">
+                  <div className="block space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-1">
-                      <span className="text-[11px] text-[var(--muted)]">Simulated Fill Price</span>
+                      <label htmlFor="paper-fill-price" className="text-xs text-[var(--muted)]">Simulated Fill Price</label>
                       <button
                         type="button"
                         disabled={busy || !freshQuote(live.quotes[activePlan.market], live.now)}
@@ -1373,13 +1373,13 @@ export function TerminalPage({
                             setAckWarnings(false);
                           }
                         }}
-                        className="text-[11px] font-mono underline text-[var(--fg)] disabled:opacity-40 cursor-pointer"
+                        className="terminal-spot-preset text-xs font-medium text-[var(--fg)] disabled:opacity-40 cursor-pointer"
                       >
                         Use spot mark
                       </button>
                     </div>
                     <input
-                      aria-label="Simulated Fill Price"
+                      id="paper-fill-price"
                       type="number"
                       min="0"
                       step="any"
@@ -1389,10 +1389,12 @@ export function TerminalPage({
                         setEntryPrice(e.target.value);
                         setAckWarnings(false);
                       }}
-                      placeholder={String(activePlan.entry)}
+                      placeholder={`Default: ${activePlan.entry}`}
+                      aria-describedby="paper-fill-help"
                       className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 font-mono text-xs"
                     />
-                  </label>
+                    <p id="paper-fill-help" className="text-xs text-[var(--muted)]">Blank uses your planned entry. Live spot marks must still meet the commitment and risk limits.</p>
+                  </div>
 
                   <button type="button" className="terminal-entry-preset" disabled={busy || market !== activePlan.market} onClick={() => {
                     setEntryPrice(String(activePlan.entry));
@@ -1403,10 +1405,10 @@ export function TerminalPage({
                   {(() => {
                     const issuesList = [...(planGuard?.violations || []), ...(planGuard?.unknown || [])];
                     const hasIssues = issuesList.length > 0;
-                    const isBlocked = !planGuard?.allowed;
+                    const isBlocked = recovery || !planGuard?.allowed;
                     const maxRiskCap = (book.equity * rules.maxRiskPct) / 100;
                     const estRisk = ticketMetrics?.risk ?? null;
-                    const headline = !hasIssues
+                    const headline = recovery ? 'New entries paused · Eclipse' : busy ? 'Processing order…' : !hasIssues
                       ? `Ready · Guard (${rules.mode}) passed`
                       : planGuard?.hard
                         ? `Invalid simulated fill · ${issuesList.find(issue => ['Invalid fill price','Price moved outside planned entry tolerance','Fill crosses planned stop or target','Planned risk limit'].includes(issue)) || 'Review commitment'}`
@@ -1415,7 +1417,7 @@ export function TerminalPage({
                         : rules.mode === 'coach'
                           ? `Warning · Confirm before entry`
                           : `Logged · ${planGuard?.violations[0] || 'Rule breach recorded'}`;
-                    const reasonText = !hasIssues
+                    const reasonText = recovery ? 'Resume new entries in Eclipse. Existing positions can still be reduced or closed.' : planGuard?.violations.includes('Planned risk limit') ? `Estimated loss at the selected fill is ${money(estRisk)}; your committed cap is ${money(activePlan.riskLimit ?? null)}. Use a fill within that cap or revise the plan before entering.` : !hasIssues
                       ? `Estimated loss at stop (${activePlan.stop}) is ${money(estRisk)} before fees and slippage; per-trade limit ${money(maxRiskCap)}.`
                       : planGuard?.violations.includes('Risk limit') && estRisk !== null
                         ? `Estimated loss at your stop is ${money(estRisk)} before fees and slippage. Your per-trade limit is ${money(maxRiskCap)} (${rules.maxRiskPct}% of ${money(book.equity)}).`
@@ -1462,7 +1464,7 @@ export function TerminalPage({
                               </summary>
                               <div className="mt-1.5 p-2 border border-[var(--border)] font-mono text-[10px] text-[var(--muted)] space-y-0.5">
                                 <div>
-                                  |Entry ({Number(entryPrice) > 0 ? entryPrice : activePlan.entry}) − Stop ({activePlan.stop})| × {activePlan.size} = {money(estRisk)}
+                                  |Entry ({effectiveFill}) − Stop ({activePlan.stop})| × {activePlan.size} = {money(estRisk)}
                                 </div>
                                 <div>
                                   Per-trade cap: {rules.maxRiskPct}% × {money(book.equity)} = {money(maxRiskCap)}
@@ -1497,7 +1499,8 @@ export function TerminalPage({
 
                   <button
                     type="button"
-                    disabled={busy || recovery || market !== activePlan.market || !(Number(entryPrice) > 0) || Boolean(planGuard?.hard) || (rules.mode === 'coach' && !planGuard?.allowed)}
+                    disabled={busy || recovery || market !== activePlan.market || !Number.isFinite(effectiveFill) || effectiveFill <= 0 || Boolean(planGuard?.hard) || (rules.mode === 'coach' && !planGuard?.allowed)}
+                    aria-describedby="paper-order-status"
                     onClick={() =>
                       void runAction(
                         () =>
@@ -1505,7 +1508,7 @@ export function TerminalPage({
                             type: 'open',
                             planId: activePlan.id,
                             id: crypto.randomUUID(),
-                            price: Number(entryPrice),
+                            price: effectiveFill,
                             at: nowIso(),
                             rules,
                             ack: ackWarnings,
@@ -1524,9 +1527,10 @@ export function TerminalPage({
                         ? 'Record blocked attempt'
                         : 'Acknowledge & open position'}
                   </button>
+                  <p id="paper-order-status" role="status" className="text-xs text-[var(--muted)]">{busy ? 'Processing the order.' : recovery ? 'New entries paused in Eclipse.' : !Number.isFinite(effectiveFill) || effectiveFill <= 0 ? 'Enter a positive fill price or clear the field to use the planned entry.' : planGuard?.hard ? planGuard.violations.join(' · ') : rules.mode === 'coach' && !planGuard?.allowed ? 'Acknowledge the current Guard warnings to continue.' : planGuard?.allowed ? 'Ready to simulate your entry.' : 'Guard will record a blocked attempt without opening a position.'}</p>
                   {ticketMetrics && (
                     <dl className="terminal-ticket-estimates">
-                      <div><dt>Notional</dt><dd>{money(Number(entryPrice || activePlan.entry) * activePlan.size)}</dd></div>
+                      <div><dt>Notional</dt><dd>{money(effectiveFill * activePlan.size)}</dd></div>
                       <div><dt>Est. margin</dt><dd>{money(ticketMetrics.margin)}</dd></div>
                       <div><dt>Risk at stop</dt><dd>{money(ticketMetrics.risk)}</dd></div>
                       <div><dt>Reward / risk</dt><dd>{ticketMetrics.ratio.toFixed(2)}R</dd></div>
@@ -2085,7 +2089,7 @@ export function TerminalPage({
           </button>
         ))}
       </nav>
-      {renderLantern?.(terminalCoachContext(market,book,rules,recovery,activePlan,planGuard,entryPrice))}
+      {renderLantern?.(terminalCoachContext(market,book,rules,recovery,activePlan,planGuard,String(effectiveFill)))}
     </div>
   );
 }

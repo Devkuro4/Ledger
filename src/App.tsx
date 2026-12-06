@@ -21,7 +21,6 @@ import {
 } from './account-transactions';
 import { importExternal } from './intelligence';
 import { initial, type Profile, type Workspace } from './workspace';
-import { createPreviewSeed } from './preview-seed';
 import type { Plan } from './engine';
 import { freshPaper, type Paper } from './paper';
 import { readSession, writeSession, sessionKey } from './paper-persistence';
@@ -84,12 +83,14 @@ function pageFromLocation() {
   return PAGES.find((page) => pageSlug(page) === slug) ?? 'Home';
 }
 
-const DEFAULT_SEED = createPreviewSeed();
+const PREVIEW_KEY = 'ledger-preview-paper-v1';
+function readGuestSnapshot(): { workspace: Workspace; paper: Paper } | null {
+  try { const raw = localStorage.getItem(PREVIEW_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+}
 
 function readLocalWorkspace(): Workspace {
   try {
-    const raw = sessionStorage.getItem('ledger-preview');
-    const saved: Workspace = raw ? JSON.parse(raw) : DEFAULT_SEED.workspace;
+    const saved: Workspace = readGuestSnapshot()?.workspace ?? initial();
     if (!saved.guardState) {
       const defaults = freshGuard();
       const rules = { ...defaults.rules, ...saved.rules };
@@ -102,16 +103,15 @@ function readLocalWorkspace(): Workspace {
     }
     return saved;
   } catch {
-    return DEFAULT_SEED.workspace;
+    return initial();
   }
 }
 
 function readLocalPaper(): Paper {
   try {
-    const raw = sessionStorage.getItem('ledger-paper');
-    return raw ? JSON.parse(raw) : DEFAULT_SEED.paper;
+    return readGuestSnapshot()?.paper ?? freshPaper();
   } catch {
-    return DEFAULT_SEED.paper;
+    return freshPaper();
   }
 }
 
@@ -203,8 +203,7 @@ export default function App() {
   useEffect(() => {
     if (local) {
       try {
-        sessionStorage.setItem('ledger-preview', JSON.stringify(w));
-        sessionStorage.setItem('ledger-paper', JSON.stringify(paper));
+        localStorage.setItem(PREVIEW_KEY, JSON.stringify({ workspace: w, paper }));
       } catch {
         setNotice('Browser storage unavailable; changes may be lost on reload.');
       }
@@ -582,6 +581,7 @@ export default function App() {
         sessionStorage.removeItem(`ledger-cloud-baseline:${session.user.id}`);
       }
       setLoadedUser('');
+      if (local) localStorage.removeItem(PREVIEW_KEY);
       sessionStorage.removeItem('ledger-preview');
       sessionStorage.removeItem('ledger-paper');
       setW(initial());
@@ -644,18 +644,12 @@ export default function App() {
           setLanding(false);
         }}
         onPreview={() => {
-          if (!w.profile) {
-            setW(DEFAULT_SEED.workspace);
-            setPaper(DEFAULT_SEED.paper);
-          }
+          if (!local) { setW(readLocalWorkspace()); setPaper(readLocalPaper()); }
           setLocal(true);
           setLanding(false);
         }}
         onPractice={() => {
-          if (!w.profile) {
-            setW(DEFAULT_SEED.workspace);
-            setPaper(DEFAULT_SEED.paper);
-          }
+          if (!local) { setW(readLocalWorkspace()); setPaper(readLocalPaper()); }
           setLocal(true);
           setLanding(false);
           startPracticeGuide();
@@ -749,7 +743,8 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setW(initial());
+                setW(readLocalWorkspace());
+                setPaper(readLocalPaper());
                 setLocal(true);
               }}
               className="py-2 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
@@ -1197,6 +1192,7 @@ export default function App() {
               setJournalEpoch((x) => x + 1);
               setW({ ...initial(), profile: w.profile });
               setPaper(freshPaper());
+              if (local) localStorage.removeItem(PREVIEW_KEY);
               sessionStorage.removeItem('ledger-preview');
               sessionStorage.removeItem('ledger-paper');
               if (session) sessionStorage.removeItem(sessionKey(session.user.id));

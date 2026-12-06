@@ -2,6 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { ArrowUpRight, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
+import { useLivePrices } from '../live-prices';
+import { freshQuote } from '../valuation';
 import {
   bounds,
   commitmentIssues,
@@ -12,7 +14,7 @@ import {
 } from '../commit-model';
 
 const fmt = (v: number | null | undefined) =>
-  v == null || !Number.isFinite(v)
+  v == null || !Number.isFinite(v) || v <= 0
     ? '—'
     : v.toLocaleString('en-US', { minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -21,15 +23,15 @@ const DEFAULT_FORM = {
   accountId: 'preview',
   market: 'SOL-PERP',
   side: 'long' as 'long' | 'short',
-  entryMin: '150',
-  entryMax: '150',
-  stop: '147',
-  target: '159',
+  entryMin: '',
+  entryMax: '',
+  stop: '',
+  target: '',
   size: '1.00',
   leverage: '3',
   unitMultiplier: '1',
   riskLimit: '25',
-  mood: 'focused' as Mood | '',
+  mood: '' as Mood | '',
   setup: '',
   expiresHours: '24',
   rationale: '',
@@ -59,7 +61,9 @@ export function CommitPage({
 }) {
   const [form, setForm] = useState(DEFAULT_FORM);
   const [supersedes, setSupersedes] = useState<string | undefined>(undefined);
-  const [editingInline, setEditingInline] = useState(false);
+  const [editingInline, setEditingInline] = useState(true);
+  const live = useLivePrices();
+  const reference = form.platform === 'simulation' ? freshQuote(live.quotes[form.market.trim().toUpperCase()], live.now) : null;
   const [calcBalance, setCalcBalance] = useState(() => String(Number((paper.equity || 1000).toFixed(2))));
   const [balanceTouched, setBalanceTouched] = useState(false);
   const [calcRiskPct, setCalcRiskPct] = useState('1');
@@ -209,7 +213,7 @@ export function CommitPage({
       leverage: String(p.leverage),
       unitMultiplier: String(p.unitMultiplier ?? 1),
       riskLimit: p.riskLimit !== undefined ? String(p.riskLimit) : '25',
-      mood: p.mood ?? 'focused',
+      mood: p.mood ?? '',
       setup: p.setup ?? '',
       expiresHours: '24',
       rationale: p.rationale,
@@ -338,6 +342,7 @@ export function CommitPage({
                   {editingInline ? 'Done editing' : 'Edit prices & size'}
                 </button>
               </div>
+              {editingInline && form.platform === 'simulation' && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><button type="button" disabled={!reference} className="cx-pill cx-pill-btn min-h-11" onClick={() => { if(reference) setForm(old => ({ ...old, entryMin: String(reference.price), entryMax: String(reference.price) })); }}>Use live spot reference{reference ? ` · ${fmt(reference.price)}` : ' · unavailable'}</button><span className="text-[var(--cx-muted)]">Sets entry only. Choose your own stop and target.</span></div>}
               {!editingInline ? (
                 <div className="mt-2">
                   <div className="cx-r cx-m">
@@ -441,7 +446,7 @@ export function CommitPage({
                 <input
                   type="text"
                   maxLength={240}
-                  placeholder="e.g., Reclaim of support; exit below $147"
+                  placeholder="e.g., Reclaim of support; exit if the setup fails"
                   className="cx-input !py-1.5 text-xs"
                   value={form.rationale}
                   onChange={(e) => setForm({ ...form, rationale: e.target.value })}
@@ -539,10 +544,10 @@ export function CommitPage({
           </section>
 
           <section className="cx-g text-center flex flex-col justify-center">
-            <div className="cx-k">Commitment lock</div>
+            <div className="cx-k">Plan expiry</div>
             <div className="cx-m text-4xl font-medium my-2.5">{formatLockDuration(form.expiresHours)}</div>
             <div className="text-xs text-[var(--cx-muted)] mb-4">
-              Loosening rules is blocked. Safe exits stay open.
+              Your unused commitment expires after this period. Guard rules are managed separately.
             </div>
             <div>
               <button

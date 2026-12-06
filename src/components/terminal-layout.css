@@ -532,3 +532,9 @@
     padding: 10px;
   }
 }
+
+.terminal-spot-preset{min-height:44px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:6px;}
+.terminal-ticket-primary{min-height:44px;}
+@media(max-width:700px){.terminal-mobile-nav button{min-height:44px;font-size:11px;}}
+
+@media(max-width:800px){.terminal-intervals button,.ledger-terminal-dock [role="tab"]{min-height:44px;}.terminal-intervals button{min-width:32px;font-size:11px;}}

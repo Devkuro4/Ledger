@@ -6,6 +6,7 @@ LEDGER is a trading discipline and behavioral intelligence workspace connecting 
 
 ## Start here
 - [Submission guide, demo walkthrough and remaining release checks](SUBMISSION.md)
+- [Current verification and audit fixes](docs/RELEASE_VERIFICATION.md)
 - [Historical development notes](docs/history/README-historical.md)
 
 ## Quick start
@@ -27,6 +28,6 @@ python -m unittest discover -s tools -p 'test_*.py'
 - Paper trading: plan-first simulated long/short positions, guarded entries, partial and full closes, paper stop/target triggers, journal and behavioral review. Coinbase spot candles, ticker and depth are reference data, not perpetual liquidity. Fees, funding, liquidation and real fill slippage are not modeled.
 - Solana: optional Solflare or Phantom public wallet connection. Phoenix perpetual order books are available as an independent market reference where reachable. Mainnet execution is planned for production, subject to integration and security testing; no on-chain orders or funding are enabled.
 - Coaching: shared Lantern, Mini Lantern and Eclipse chat; provider availability and user consent are required. Browser voice support varies. Deterministic review remains available without AI.
-- Persistence: local preview and signed-in Supabase journal with revision-based sync; live RLS and cross-device acceptance must be checked before release.
+- Persistence: local preview starts at $1,000 with no fabricated trades, saves in browser local storage (same browser/origin, not cross-device), and signed-in Supabase journal with revision-based sync; live RLS and cross-device acceptance must be checked before release.
 
 Deployment configuration lives in `render.yaml`. See `SUBMISSION.md` for environment variables, final smoke checks and limitations. No profit guarantee, medical diagnosis, or automated trade execution.

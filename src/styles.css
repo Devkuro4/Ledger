@@ -5,7 +5,7 @@
   --surface-raised: oklch(0.96 0 0);
   --foreground: oklch(0.19 0 0);
   --secondary-foreground: oklch(0.36 0 0);
-  --muted-foreground: oklch(0.49 0 0);
+  --muted-foreground: oklch(0.45 0 0);
   --line: oklch(0.88 0 0);
   --line-strong: oklch(0.7 0 0);
   --primary: oklch(0.2 0 0);
@@ -22,7 +22,7 @@
   --surface-raised: oklch(0.205 0 0);
   --foreground: oklch(0.96 0 0);
   --secondary-foreground: oklch(0.79 0 0);
-  --muted-foreground: oklch(0.65 0 0);
+  --muted-foreground: oklch(0.72 0 0);
   --line: oklch(0.27 0 0);
   --line-strong: oklch(0.43 0 0);
   --primary: oklch(0.96 0 0);
@@ -391,4 +391,16 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
   .calm-eclipse .eclipse-orbit { padding: 8px 0; gap: 16px; }
   .calm-eclipse .eclipse-disc { width: 150px; height: 150px; }
   .calm-eclipse .eclipse-content { gap: 20px; }
+}
+
+/* Release accessibility: retain the quiet rail, make every destination visible. */
+.workspace-icon{min-width:44px;min-height:44px;}
+.workspace-brand small,.workspace-header-context span{font-size:11px;}
+.workspace-mobile-nav .workspace-nav-item{font-size:11px;}
+@media(min-width:1180px){
+ .cx-canvas.ledger-shell{padding-left:108px;}
+ .workspace-sidebar{width:108px;gap:12px;padding:12px 4px;}
+ .workspace-rail{width:100%;overflow-y:auto;min-height:0;gap:4px;justify-items:center;}
+ .workspace-rail .workspace-nav-item{width:94px;height:auto;min-height:44px;padding:5px 2px;gap:3px;font-size:11px;}
+ .workspace-rail .workspace-nav-item span{display:block;line-height:1.2;text-align:center;}
 }
