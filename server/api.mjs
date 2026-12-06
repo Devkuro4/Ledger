@@ -29,13 +29,36 @@ export function createApi(env=process.env,fetcher=fetch,probe=velocityProbe){
  async function verifyGenesis(){if(Date.now()<verifiedUntil)return;if(!genesisCheck)genesisCheck=(async()=>{if(await rpc('getGenesisHash',[])!==GENESIS)throw new Fault(503,'Devnet identity verification failed');verifiedUntil=Date.now()+60000;})().finally(()=>{genesisCheck=undefined});await genesisCheck;}
  return createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Vary','Origin');const reply=(status,data)=>{res.statusCode=status;res.end(JSON.stringify(data))};try{
  if(req.url==='/health'&&req.method==='GET')return reply(200,{status:'ok',network:'devnet',version:'0.25.0'});
- if(!['/api/coach','/api/rpc','/api/velocity/probe','/api/market/candles','/api/market/depth'].includes(req.url))return reply(404,{error:'Not found'});
+ if(!['/api/coach','/api/rpc','/api/velocity/probe','/api/devnet/receipt','/api/market/candles','/api/market/depth'].includes(req.url))return reply(404,{error:'Not found'});
  if(req.headers.origin!==origin.origin)throw new Fault(403,'Origin not allowed');res.setHeader('Access-Control-Allow-Origin',origin.origin);res.setHeader('Access-Control-Allow-Methods','POST, OPTIONS');res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
  if(req.method==='OPTIONS'){res.statusCode=204;return res.end()}if(req.method!=='POST')throw new Fault(405,'POST required');
  if(!allow('global',180,60000))throw new Fault(429,'Service busy; retry later');const body=await readBody(req);const user=await verifyUser(req);
  if(req.url==='/api/market/depth'){const q=marketQuery({market:body?.market,interval:'1m'});if(!q)throw new Fault(400,'Unsupported market');if(!allow(`depth:${user}`,12,60000))throw new Fault(429,'Depth quota reached');const key='depth:'+q.market;const cached=marketCache.get(key);if(cached&&Date.now()-cached.at<10000)return reply(200,cached.data);if(!marketPending.has(key)){if(!allow('depth-global',30,60000))throw new Fault(429,'Depth service busy');marketPending.set(key,readBook(q,fetcher).then(data=>{if(marketCache.size>=200&&!marketCache.has(key))marketCache.delete(marketCache.keys().next().value);marketCache.set(key,{at:Date.now(),data});return data}).finally(()=>marketPending.delete(key)))}try{return reply(200,await marketPending.get(key))}catch{throw new Fault(502,'Spot depth unavailable; retry later')}}
  if(req.url==='/api/market/candles'){const q=marketQuery(body);if(!q)throw new Fault(400,'Unsupported market or timeframe');if(!allow(`market:${user}`,30,60000))throw new Fault(429,'Market data quota reached');const key=q.market+':'+q.interval+':'+(q.start??'latest')+':'+(q.end??'latest');const cached=marketCache.get(key);if(cached&&Date.now()-cached.at<30000)return reply(200,cached.data);if(!marketPending.has(key)){if(!allow('market-global',60,60000))throw new Fault(429,'Market data service busy');marketPending.set(key,readMarket(q,fetcher).then(data=>{if(marketCache.size>=200&&!marketCache.has(key))marketCache.delete(marketCache.keys().next().value);marketCache.set(key,{at:Date.now(),data});return data}).finally(()=>marketPending.delete(key)));}try{return reply(200,await marketPending.get(key))}catch{throw new Fault(502,'Reference market data unavailable; retry later')}}
  if(req.url==='/api/velocity/probe'){if(!allow(`probe:${user}`,2,60000))throw new Fault(429,'SDK probe quota reached');await verifyGenesis();if(body?.address!==undefined){if(!validAddress(body.address))throw new Fault(400,'Invalid public wallet address');if(!allow('wallet-probe-global',6,60000))throw new Fault(429,'Wallet probe service busy');try{return reply(200,await probe(env,body.address))}catch{throw new Fault(502,'Wallet SDK probe unavailable')}}if(probeCache&&Date.now()-probeCache.at<60000)return reply(200,probeCache.data);if(!probePending)probePending=Promise.resolve().then(()=>probe(env)).then(data=>{probeCache={at:Date.now(),data};return data}).finally(()=>{probePending=undefined});try{return reply(200,await probePending)}catch{throw new Fault(502,'Velocity SDK probe failed; check backend installation and devnet market availability')}}
+ if (req.url === '/api/devnet/receipt') {
+   if (!validSignature(body?.signature)) throw new Fault(400, 'Enter a valid Solana transaction signature');
+   if (!allow(`receipt:${user}`, 12, 60000)) throw new Fault(429, 'Receipt quota reached');
+   await verifyGenesis();
+   const tx = await rpc('getTransaction', [
+     body.signature, { commitment: 'finalized', encoding: 'json', maxSupportedTransactionVersion: 0 },
+   ]);
+   const receipt = { network: 'devnet', signature: body.signature };
+   if (tx === null) return reply(200, { ...receipt, status: 'not-found', slot: null, networkFeeLamports: null });
+   if (!Number.isSafeInteger(tx?.slot) || tx.slot < 0 || tx.transaction?.signatures?.[0] !== body.signature) {
+     throw new Fault(502, 'Devnet provider returned a mismatched or invalid transaction');
+   }
+   if (tx.meta === null) {
+     return reply(200, { ...receipt, status: 'metadata-unavailable', slot: tx.slot, networkFeeLamports: null });
+   }
+   if (!Number.isSafeInteger(tx.meta?.fee) || tx.meta.fee < 0 || !Object.hasOwn(tx.meta, 'err')) {
+     throw new Fault(502, 'Devnet provider returned invalid fee metadata');
+   }
+   return reply(200, {
+     ...receipt, status: tx.meta.err === null ? 'succeeded' : 'failed', slot: tx.slot,
+     networkFeeLamports: tx.meta.fee,
+   });
+ }
  if(req.url==='/api/rpc'){if(!allow(`rpc:${user}`,40,60000))throw new Fault(429,'RPC rate limit');if(!rpcAllowed(body?.method,body?.params))throw new Fault(400,'RPC method or parameters not allowed');await verifyGenesis();return reply(200,{jsonrpc:'2.0',id:1,result:await rpc(body.method,body.params)});}
  const d=dimensions(body);if(!d)throw new Fault(400,'Consent and valid aggregate evidence required');if(!allow(`coach:${user}`,3,60000)||!allow(`day:${user}`,20,86400000)||!allow('coach-global',20,60000)||!allow('coach-global-day',200,86400000))throw new Fault(429,'Coaching quota reached; retry later');
  let mindset;

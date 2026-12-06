@@ -1147,6 +1147,8 @@ export default function App() {
       {page === 'Eclipse' && (
         <EclipsePage
           w={w}
+          paper={paper}
+          onOpenCommit={() => handlePage('Commit')}
           onReturnWorkspace={() => handlePage('Home')}
           onSaveRecovery={async (r, expected) => {
             await commit((j) => {

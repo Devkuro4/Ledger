@@ -4,7 +4,15 @@ import type {Workspace} from './workspace.ts';
 import {plannedMetrics} from './commit-model.ts';
 import {canonical} from './journal-sync.ts';
 export type MatchEdit={at:string;previous:string|null;next:string|null;reason:string};
-export type Recovery={active:boolean;notes:string;completed?:number[];startedAt?:string;until?:string;endedAt?:string};
+export type Recovery = {
+  active: boolean;
+  notes: string;
+  completed?: number[];
+  startedAt?: string;
+  until?: string;
+  endedAt?: string;
+  planReview?: { planId: string; confirmedStop?: number };
+};
 export type CoachEntry={key:string;text:string;at:string};
 export type Coaching=CoachEntry&{previous?:CoachEntry[]};
 export type ReviewSettings={tolerancePct:number};
@@ -12,7 +20,14 @@ export const defaultReviewSettings=():ReviewSettings=>({tolerancePct:0.5});
 export function decodeReviewSettings(x:unknown):ReviewSettings{const s=x as ReviewSettings;if(!s||typeof s.tolerancePct!=='number'||!Number.isFinite(s.tolerancePct)||s.tolerancePct<0||s.tolerancePct>5)throw Error('Tolerance must be 0–5%');return {tolerancePct:s.tolerancePct};}
 export const emptyRecovery=():Recovery=>({active:false,notes:'',completed:[]});
 const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v));
-export function decodeRecovery(x:unknown):Recovery{const r=x as Recovery;if(!r||typeof r.active!=='boolean'||typeof r.notes!=='string'||r.notes.length>4000||r.completed!==undefined&&(!Array.isArray(r.completed)||r.completed.length>4||new Set(r.completed).size!==r.completed.length||r.completed.some(i=>!Number.isInteger(i)||i<0||i>3))||[r.startedAt,r.until,r.endedAt].some(t=>t!==undefined&&!date(t)))throw Error('Invalid recovery record');return r;}
+export function decodeRecovery(x:unknown):Recovery{const r=x as Recovery;if(!r||typeof r.active!=='boolean'||typeof r.notes!=='string'||r.notes.length>4000||r.completed!==undefined&&(!Array.isArray(r.completed)||r.completed.length>4||new Set(r.completed).size!==r.completed.length||r.completed.some(i=>!Number.isInteger(i)||i<0||i>3))||[r.startedAt,r.until,r.endedAt].some(t=>t!==undefined&&!date(t)))throw Error('Invalid recovery record');
+  const planReview = r.planReview;
+  if (planReview !== undefined && (
+    !planReview || typeof planReview.planId !== 'string' || !planReview.planId.trim() || planReview.planId.length > 2000 ||
+    (planReview.confirmedStop !== undefined && (!Number.isFinite(planReview.confirmedStop) || planReview.confirmedStop <= 0))
+  )) throw Error('Invalid recovery plan review');
+  return r;
+}
 const validCoach=(c:CoachEntry)=>!!c&&typeof c.key==='string'&&c.key.length<=4000&&typeof c.text==='string'&&!!c.text.trim()&&c.text.length<=8000&&date(c.at);
 export function decodeCoaching(x:unknown):Coaching{const c=x as Coaching;if(!validCoach(c)||c.previous!==undefined&&(!Array.isArray(c.previous)||c.previous.length>4||!c.previous.every(validCoach)))throw Error('Invalid coaching record');return {key:c.key,text:c.text,at:c.at,...(c.previous?{previous:c.previous.map(({key,text,at})=>({key,text,at}))}:{})};}
 export function cachedCoaching(c:Coaching|undefined,key:string){return c?.key===key?c:c?.previous?.find(e=>e.key===key);}

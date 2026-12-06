@@ -1,0 +1,93 @@
+.eclipse-step-controls,
+.eclipse-feelings {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.eclipse-step-controls .eclipse-step-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.eclipse-step-button[aria-expanded="true"],
+.eclipse-step-button:hover {
+  border-color: var(--cx-text);
+}
+
+.eclipse-step-indicator {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--cx-muted);
+  border-radius: 50%;
+}
+
+.eclipse-step-indicator[data-complete="true"] {
+  background: var(--cx-text);
+  color: var(--cx-shroud);
+}
+
+.eclipse-step-panel {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  width: min(100%, 580px);
+  text-align: left;
+}
+
+.eclipse-step-panel h2 {
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.eclipse-step-panel p,
+.eclipse-field > span,
+.eclipse-plan-levels dt {
+  color: var(--cx-muted);
+  font-size: 12px;
+}
+
+.eclipse-field {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+
+.eclipse-feelings {
+  justify-content: start;
+}
+
+.eclipse-plan-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.eclipse-plan-levels > div {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.eclipse-plan-levels dd {
+  margin-top: 4px;
+  font-family: var(--font-mono, ui-monospace), monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.eclipse-step-panel .cx-btn:disabled {
+  opacity: .55;
+  cursor: default;
+}

@@ -7,6 +7,7 @@ import { initial } from '../workspace';
 import { freshPaper } from '../paper';
 import { supabase } from '../auth';
 import { DevnetStatus } from '../devnet-ui';
+import { DevnetFeeReceipt } from './DevnetFeeReceipt';
 
 export function ConnectionsPage({
   w,
@@ -274,6 +275,7 @@ export function ConnectionsPage({
       </div>
 
         </div>
+        <DevnetFeeReceipt />
       </details>
     </div>
   );
