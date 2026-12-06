@@ -85,6 +85,8 @@ export function TerminalPage({
   onNewPlan,
   preferredPlan,
   initialMarket,
+  behavioralAdvice,
+  onOpenJournal,
   onLantern,
   onReplay,
 }: {
@@ -99,6 +101,8 @@ export function TerminalPage({
   onNewPlan: () => void;
   preferredPlan: string;
   initialMarket?: string;
+  behavioralAdvice?: string | null;
+  onOpenJournal?: () => void;
   onLantern: () => void;
   onReplay: (id: string) => void;
 }) {
@@ -1315,6 +1319,7 @@ export function TerminalPage({
             )}
           </div>
 
+          {behavioralAdvice && <aside className="dh-ticket-advice" role="status"><strong>Optional reflection</strong><p>{behavioralAdvice}</p><button type="button" onClick={onOpenJournal}>Review your session</button><small>Advisory only. Closing or reducing stays available.</small></aside>}
           {committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">

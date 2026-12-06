@@ -1,6 +1,8 @@
 import type { Journal } from './account-transactions.ts';
 import { matchPlans, type Execution } from './engine.ts';
 import { canonical } from './journal-sync.ts';
+import {validateGoals,updateGoals,type PersonalGoal,type GoalAction} from './components/personal-goals.ts';
+import { evictedReviews, clearCoachNotes, remapCoachNotes } from './components/discipline-evidence.ts';
 
 export type RecordKind = 'trade' | 'plan' | 'guard' | 'behavior' | 'coaching' | 'recovery' | 'session' | 'mindset' | 'account' | 'goal' | 'correction';
 type TimelineEntry = { id: string; at: string; kind: RecordKind; title: string; detail: string; data?: object };
@@ -13,6 +15,7 @@ type Correction = { id: string; at: string; tradeId: string; field: CorrectionFi
 type SessionRecord = { id: string; at: string; endedAt?: string };
 type CheckIn = Mindset & { id: string; at: string; sessionId?: string };
 export type BehavioralLedger = {
+  goals?: PersonalGoal[];
   sessions: SessionRecord[];
   checkIns: CheckIn[];
   notes: Record<string, Note>;
@@ -36,7 +39,7 @@ function validCorrectionValue(field: CorrectionField, value: number) {
 
 export function decodeBehavior(value: unknown): BehavioralLedger {
   const b = value as BehavioralLedger;
-  if (!b || typeof b.memory !== 'boolean' ||
+  if (!b || typeof b.memory !== 'boolean' || (b.goals!==undefined&&!validateGoals(b.goals)) ||
     !Array.isArray(b.sessions) || !Array.isArray(b.checkIns) || !Array.isArray(b.corrections) || !Array.isArray(b.events) ||
     !b.notes || typeof b.notes !== 'object' || Array.isArray(b.notes) ||
     b.sessions.some(s => !s || !validId(s.id) || !validDate(s.at) ||
@@ -48,7 +51,7 @@ export function decodeBehavior(value: unknown): BehavioralLedger {
       !correctionFields.includes(c.field) || !validCorrectionValue(c.field, c.after) ||
       (c.before !== null && !Number.isFinite(c.before)) || !validText(c.reason, 500) || !c.reason.trim()) ||
     b.events.some(e => !e || !validId(e.id) || !validDate(e.at) ||
-      !['guard', 'recovery', 'account'].includes(e.kind) || !validText(e.title, 200) || !validText(e.detail, 4000)) ||
+      !['guard', 'recovery', 'account', 'coaching'].includes(e.kind) || !validText(e.title, 200) || !validText(e.detail, e.kind === 'coaching' ? 8000 : 4000)) ||
     Object.values(b.notes).some(n => !n || !validText(n.text, 1000) || typeof n.bookmarked !== 'boolean' || typeof n.archived !== 'boolean') ||
     [b.sessions, b.checkIns, b.corrections, b.events].some(list => new Set(list.map(x => x.id)).size !== list.length)) {
     throw Error('Invalid Behavioral Ledger');
@@ -67,11 +70,21 @@ export type LedgerAction =
   | { type: 'note'; id: string; expected: Note; value: Note }
   | { type: 'correct'; id: string; at: string; tradeId: string; field: CorrectionField; expected: number | null; value: number; reason: string }
   | { type: 'memory'; enabled: boolean }
-  | { type: 'clear-reflections' };
+  | { type: 'clear-reflections' }
+  | GoalAction;
+
+function withoutCoachHistory(b: BehavioralLedger): BehavioralLedger {
+  return { ...b, notes: clearCoachNotes(b.notes), events: b.events.filter(e => e.kind !== "coaching") };
+}
 
 export function changeLedger(j: Journal, action: LedgerAction): Journal {
   const b = getBehavior(j);
   switch (action.type) {
+    case 'goal-create': case 'goal-update': case 'goal-delete': {
+      const notes={...b.notes};
+      if(action.type==='goal-delete')for(const k of Object.keys(notes))if(k.startsWith(`goal:${action.id}:`))delete notes[k];
+      return {...j,behavioral:{...b,notes,goals:updateGoals(b.goals??[],action)}};
+    }
     case 'start':
       if (b.sessions.some(s => s.id === action.id)) return j;
       if (b.sessions.some(s => !s.endedAt)) throw Error('End the active session before starting another.');
@@ -95,18 +108,19 @@ export function changeLedger(j: Journal, action: LedgerAction): Journal {
       const { stress, energy, confidence, note } = entry;
       if (canonical({ stress, energy, confidence, note }) !== canonical(action.expected)) throw Error('This check-in changed on another device.');
       if (!validMindset(action.value)) throw Error('Enter ratings from 0 to 10 and a note of up to 1,000 characters.');
-      return { ...j, coaching: undefined, behavioral: { ...b, checkIns: b.checkIns.map(x => x === entry ? { ...entry, ...action.value } : x) } };
+      return { ...j, coaching: undefined, behavioral: { ...withoutCoachHistory(b), checkIns: b.checkIns.map(x => x === entry ? { ...entry, ...action.value } : x) } };
     }
     case 'delete-check-in': {
-      const notes = { ...b.notes };
+      const notes = clearCoachNotes(b.notes);
       delete notes['mindset:' + action.id];
-      return { ...j, coaching: undefined, behavioral: { ...b, notes, checkIns: b.checkIns.filter(x => x.id !== action.id) } };
+      return { ...j, coaching: undefined, behavioral: { ...withoutCoachHistory(b), notes, checkIns: b.checkIns.filter(x => x.id !== action.id) } };
     }
     case 'note': {
       const current = Object.hasOwn(b.notes, action.id) ? b.notes[action.id] : blankNote;
       if (canonical(current) !== canonical(action.expected)) throw Error('This annotation changed on another device. Review it and retry.');
       if (!validText(action.value.text, 1000)) throw Error('Use up to 1,000 characters.');
       if (action.id.startsWith('mindset:') && !b.checkIns.some(x => 'mindset:' + x.id === action.id)) throw Error('This check-in was deleted.');
+      if(action.id.startsWith('goal:')&&action.id!=='goal:profile'&&!(b.goals??[]).some(g=>g.history.some((_,i)=>action.id===`goal:${g.id}:${i}`)))throw Error('This goal record was deleted.');
       const notes = { ...b.notes, [action.id]: action.value };
       if (canonical(action.value) === canonical(blankNote)) delete notes[action.id];
       return { ...j, behavioral: { ...b, notes } };
@@ -125,10 +139,10 @@ export function changeLedger(j: Journal, action: LedgerAction): Journal {
         behavioral: { ...b, corrections: [...b.corrections, correction] } };
     }
     case 'memory':
-      return { ...j, coaching: action.enabled ? j.coaching : undefined, behavioral: { ...b, memory: action.enabled } };
+      return { ...j, coaching: action.enabled ? j.coaching : undefined, behavioral: { ...(action.enabled ? b : withoutCoachHistory(b)), memory: action.enabled } };
     case 'clear-reflections':
       return { ...j, coaching: undefined, recovery: j.recovery ? { ...j.recovery, notes: '' } : undefined,
-        behavioral: { ...b, memory: false, checkIns: [], notes: {} } };
+        behavioral: { ...withoutCoachHistory(b), memory: false, checkIns: [], notes: {}, goals: [] } };
   }
 }
 
@@ -145,9 +159,12 @@ export function recordTransitions(before: Journal, after: Journal, id: string, a
   }
   const imported = after.executions.filter(e => e.source !== 'simulation' && !before.executions.some(old => old.id === e.id));
   if (imported.length) events.push({ id: 'account:' + id, at, kind: 'account', title: 'Executions imported', detail: `${imported.length} executions · ${[...new Set(imported.map(e => e.source))].join(', ')}` });
-  if (!events.length) return after;
   const behavioral = getBehavior(after);
-  return { ...after, behavioral: { ...behavioral, events: [...behavioral.events, ...events] } };
+  const retained = after.coaching ? behavioral.events : behavioral.events.filter(e => e.kind !== "coaching");
+  const archive = evictedReviews(before.coaching, after.coaching).filter(e => !retained.some(r => r.id === e.id));
+  const notes = remapCoachNotes(behavioral.notes, before.coaching, after.coaching);
+  if (!events.length && !archive.length && retained.length === behavioral.events.length && canonical(notes) === canonical(behavioral.notes)) return after;
+  return { ...after, behavioral: { ...behavioral, notes, events: [...retained, ...events, ...archive] } };
 }
 
 export function originalImport(trade: Execution, behavioral?: BehavioralLedger): Execution {
@@ -204,6 +221,7 @@ export function timeline(j: Journal, goal = ''): TimelineEntry[] {
   }
   for (const c of b.checkIns) rows.push({ id: 'mindset:' + c.id, at: c.at, kind: 'mindset', title: 'Voluntary mindset check-in', detail: `Stress ${c.stress}/10 · Energy ${c.energy}/10 · Confidence ${c.confidence}/10${c.note ? ' · ' + c.note : ''}`, data: c });
   for (const c of b.corrections) rows.push({ id: 'correction:' + c.id, at: c.at, kind: 'correction', title: 'Imported ' + c.field + ' corrected', detail: `${c.before ?? 'unrecorded'} → ${c.after} · ${c.reason}`, data: c });
+  for(const g of b.goals??[])for(const [i,h] of g.history.entries())rows.push({id:`goal:${g.id}:${i}`,at:h.at,kind:'goal',title:g.title,detail:h.status+(h.reflection?' · '+h.reflection:'')});
   if (goal.trim()) rows.push({ id: 'goal:profile', at: '', kind: 'goal', title: 'Current improvement goal', detail: goal });
   return rows.sort((a, b) => (Date.parse(b.at || '1970-01-01') - Date.parse(a.at || '1970-01-01')) || a.id.localeCompare(b.id));
 }

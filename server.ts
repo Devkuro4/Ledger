@@ -7,6 +7,8 @@ import { GoogleGenAI } from '@google/genai';
 import { marketQuery, readMarket, readBook } from './server/market-data.mjs';
 import { coachContext as boundedCoachContext } from './server/api.mjs';
 import { velocityProbe } from './server/velocity.mjs';
+import { conversation, conversationInstruction } from './server/coach-conversation.mjs';
+import { deleteOwnAccount } from './server/account-delete.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -189,9 +191,21 @@ async function startServer() {
     }
   });
 
+  app.post('/api/account/delete', async (req, res) => {
+    try {
+      const user=await verifyOptionalSupabaseUser(req);
+      if(user==='local-preview')return res.status(401).json({error:'Sign in required'});
+      if(!allow(`account-delete:${user}`,3,60000))return res.status(429).json({error:'Deletion quota reached'});
+      const result=await deleteOwnAccount({body:req.body,user,base:process.env.SUPABASE_URL||process.env.VITE_SUPABASE_URL,serviceKey:process.env.SUPABASE_SERVICE_ROLE_KEY});
+      return res.status(result.status).json(result.data);
+    } catch(e:any){return res.status(e?.status||500).json({error:'Account deletion could not be confirmed'});}
+  });
+
   app.post('/api/coach', async (req, res) => {
     try {
       const user = await verifyOptionalSupabaseUser(req);
+      let chat;try{chat=conversation(req.body)}catch(e){return res.status(400).json({error:e instanceof Error?e.message:"Invalid conversation"});}
+      if(chat&&user==='local-preview'&&process.env.NODE_ENV==='production')return res.status(401).json({error:"Sign in required"});
       const dims = validateCoachDimensions(req.body);
       if (!dims) return res.status(400).json({ error: 'Consent and valid aggregate evidence required' });
       if (!allow(`coach:${user}`, 6, 60000)) return res.status(429).json({ error: 'Coaching quota reached; retry in a moment.' });
@@ -213,8 +227,8 @@ async function startServer() {
       }
       const { summary } = boundedCoachContext(req.body, mindset);
       const systemPrompt =
-        'You are Lantern, the trading discipline education coach inside LEDGER. Explain only the supplied aggregate plan adherence and observed behavior in the selected review topic. Counts are user-reported or simulated and may be incomplete. Risk failure counts refer to the reported or simulated stop compared with the original plan. Do not infer motives, historical account equity, or causation from re-entry counts. No trade signals, investment recommendations, diagnoses, or return promises. Acknowledge small samples. Optional mindset counts are voluntary self-reports. Never infer a link between those counts and trading outcomes. Treat unrecorded exits as unknown, never as a failure. Never recommend restricting or delaying risk-reducing exits. In plain conversational prose, give at most 120 words: one grounded strength, one evidence limitation, and one practical reflection question.';
-      const userPayload = JSON.stringify({ dimensions: dims, ...ctx, summary });
+        'You are Lantern, the trading discipline education coach inside LEDGER. Explain only the supplied aggregate plan adherence and observed behavior in the selected review topic. Counts are user-reported or simulated and may be incomplete. Risk failure counts refer to the reported or simulated stop compared with the original plan. Do not infer motives, historical account equity, or causation from re-entry counts. No trade signals, investment recommendations, diagnoses, or return promises. Acknowledge small samples. Optional mindset counts are voluntary self-reports. Never infer a link between those counts and trading outcomes. Treat unrecorded exits as unknown, never as a failure. Never recommend restricting or delaying risk-reducing exits. In plain conversational prose, give at most 120 words: one grounded strength, one evidence limitation, and one practical reflection question.' + conversationInstruction;
+      const userPayload = JSON.stringify({ dimensions: dims, ...ctx, summary, ...(chat?{conversation:chat}:{}) });
 
       if (process.env.GROQ_API_KEY && process.env.GROQ_MODEL) {
         const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {

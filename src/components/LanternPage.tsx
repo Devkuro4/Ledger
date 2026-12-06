@@ -1,3 +1,4 @@
+import { BehavioralEvidence } from './DisciplineEvidence';
 import React, { useMemo, useRef, useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -13,7 +14,8 @@ import {
   type Coaching,
 } from '../review-model';
 import { canonical } from '../journal-sync';
-import { getBehavior, memorySummary } from '../behavioral-ledger';
+import { getBehavior, memorySummary, type LedgerAction } from '../behavioral-ledger';
+import { LanternConversation } from './AccountAndConversation';
 import { apiPost } from '../api';
 
 const TOPICS = [
@@ -27,10 +29,12 @@ const TOPICS = [
 export function LanternPage({
   w,
   onSaveCoaching,
+  onLedgerAction,
   signedIn,
 }: {
   w: Workspace;
   signedIn: boolean;
+  onLedgerAction?: (action: LedgerAction) => Promise<void>;
   onSaveCoaching: (
     value: Coaching | undefined,
     expected: Coaching | undefined,
@@ -170,6 +174,8 @@ export function LanternPage({
 
   return (
     <div className="cx-page">
+      <BehavioralEvidence w={w} mode="lantern" onAction={onLedgerAction} />
+      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} />
       {/* Main 2-Column Aligned Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,42%)_minmax(0,1fr)] gap-6 items-center">
         {/* Centered Lantern Orb */}

@@ -8,6 +8,7 @@ import { freshPaper } from '../paper';
 import { supabase } from '../auth';
 import { DevnetStatus } from '../devnet-ui';
 import { DevnetFeeReceipt } from './DevnetFeeReceipt';
+import { ExternalWatch } from './ExternalWatch';
 
 export function ConnectionsPage({
   w,
@@ -81,6 +82,7 @@ export function ConnectionsPage({
         <button type="button" className="ledger-secondary-button" onClick={onOpenJournal}>Open Journal</button>
       </header>
 
+      <ExternalWatch onImport={onImport} />
       {/* Normalized CSV / JSON Import */}
       <section className="cx-g space-y-4 text-xs">
         <div className="border-b border-[var(--cx-line)] pb-3">
@@ -267,7 +269,7 @@ export function ConnectionsPage({
           {selectedNode === 'metatrader' && (
             <div className="space-y-2">
               <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Continuous automated MT4/MT5 broker sync is not enabled. Import normalized CSV or JSON closed executions below; imported records are labeled user-reported.
+                MT5 demo folder synchronization is optional while this page is open. Import normalized CSV or JSON closed executions below for other workflows; records are labeled user-reported.
               </p>
             </div>
           )}

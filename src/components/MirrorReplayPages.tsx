@@ -1,3 +1,4 @@
+import { BehavioralEvidence, SessionReplay } from './DisciplineEvidence';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, GitCompare, Pause, Play } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -191,6 +192,7 @@ export function MirrorPage({
 
   return (
     <div className="cx-page">
+      <BehavioralEvidence w={w} mode="mirror" />
       {/* Unified Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -542,6 +544,7 @@ export function ReplayPage({
 
   return (
     <div className="cx-page">
+      <SessionReplay w={w} paper={paper} />
       {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">

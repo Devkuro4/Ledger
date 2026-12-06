@@ -29,7 +29,7 @@ const DEFAULT_FORM = {
   leverage: '3',
   unitMultiplier: '1',
   riskLimit: '25',
-  mood: 'focused' as Mood | '',
+  mood: '' as Mood | '',
   setup: '',
   expiresHours: '24',
   rationale: '',
@@ -209,7 +209,7 @@ export function CommitPage({
       leverage: String(p.leverage),
       unitMultiplier: String(p.unitMultiplier ?? 1),
       riskLimit: p.riskLimit !== undefined ? String(p.riskLimit) : '25',
-      mood: p.mood ?? 'focused',
+      mood: p.mood ?? '',
       setup: p.setup ?? '',
       expiresHours: '24',
       rationale: p.rationale,
@@ -242,6 +242,7 @@ export function CommitPage({
 
   return (
     <div className="cx-page">
+      <aside className="dh-evidence"><p className="dh-kicker">COMMIT · INTENTION BEFORE EXPOSURE</p><h2>Make a promise you can review.</h2><p>Document why the setup fits your strategy, what invalidates it, and when you will choose not to enter. No position is required to honor a commitment.</p></aside>
       {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">

@@ -1,3 +1,6 @@
+import { BehavioralEvidence } from './DisciplineEvidence';
+import {PersonalGoals} from './PersonalGoals';
+import type {LedgerAction} from '../behavioral-ledger';
 import React, { useRef, useState } from 'react';
 import { Check, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -9,7 +12,7 @@ import { bounds, plannedMetrics, planState } from '../commit-model';
 import './eclipse-guide.css';
 import { DailyProgressReport } from './DailyProgressReport';
 
-export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
+export function ProgressPage({ w, paper,onLedgerAction }: { w: Workspace; paper: Paper;onLedgerAction?: (a:LedgerAction)=>Promise<void> }) {
   const a = intelligence(w);
   const weekly = weeklyReview(w);
   const commitments = commitmentStreak(w);
@@ -60,6 +63,8 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
 
   return (
     <div className="cx-page">
+      <BehavioralEvidence w={w} mode="progress" />
+      {onLedgerAction&&<PersonalGoals w={w} onAction={onLedgerAction}/> }
       {/* Five-Second Readability Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -319,6 +324,7 @@ export function EclipsePage({
 
   return (
     <div className="cx-page">
+      <BehavioralEvidence w={w} mode="eclipse" />
       {/* Centered Eclipse Sanctuary Card / Stack */}
       <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-6">
         <button type="button" aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'}

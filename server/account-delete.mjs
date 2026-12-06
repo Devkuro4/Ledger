@@ -1,0 +1,7 @@
+// Called only after the access token has been verified against Supabase Auth.
+export async function deleteOwnAccount({body,user,base,serviceKey,fetcher=fetch}){
+ if(!body||body.confirm!=='DELETE MY ACCOUNT'||body.userId!==user||typeof user!=='string'||!(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(user)))return {status:400,data:{error:'Account confirmation does not match the signed-in user.'}};
+ if(typeof serviceKey!=='string'||serviceKey.length<20)return {status:503,data:{error:'Account deletion is not enabled by the administrator.'}};
+ let url;try{url=new URL(base)}catch{return {status:503,data:{error:"Account deletion provider is not configured safely."}};}if(url.protocol!=='https:'||!url.hostname.endsWith('.supabase.co')||url.username||url.password||url.pathname!=='/'||url.search||url.hash)return {status:503,data:{error:'Account deletion provider is not configured safely.'}};
+ try{const response=await fetcher(new URL('/auth/v1/admin/users/'+encodeURIComponent(user),url),{method:'DELETE',headers:{apikey:serviceKey,Authorization:'Bearer '+serviceKey,'Content-Type':'application/json'},body:JSON.stringify({should_soft_delete:false}),redirect:'error',signal:AbortSignal.timeout(15000)});return response.ok?{status:200,data:{deleted:true}}:{status:502,data:{error:'Account deletion was not confirmed by the authentication provider. Contact support if it persists.'}};}catch{return {status:502,data:{error:'Deletion could not be confirmed. Sign in again or contact support to check account status.'}};}
+}
