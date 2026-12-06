@@ -329,12 +329,12 @@ export function EclipsePage({
   const totalFlags = b.leverage + b.rapid + b.violations + b.largerAfterLoss;
 
   return (
-    <div className="cx-page">
+    <div className="cx-page calm-eclipse">
       <section className="eclipse-sanctuary">
         <div className="eclipse-orbit">
           <WorkspaceButton aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'} className="eclipse-disc" data-phase={phase}
             onClick={() => setPhase(p => p === 'rest' ? 'in' : 'rest')} title="Toggle breathing guide" />
-          <span className="eclipse-breathe-label">{phase === 'in' ? 'Breathe in · 4 seconds' : phase === 'out' ? 'Breathe out · 6 seconds' : 'Eclipse'}</span>
+          <span className="eclipse-breathe-label">{phase === 'in' ? 'Breathe in · 4 seconds' : phase === 'out' ? 'Breathe out · 6 seconds' : 'A moment for yourself'}</span>
         </div>
         <div className="eclipse-content">
         <div className="space-y-2">
@@ -343,15 +343,15 @@ export function EclipsePage({
           </div>
           <h1 className="text-2xl sm:text-5xl font-bold tracking-tight">
             {r.active ? (
-              <>New entries paused · <span className="cx-t">Closing stays open</span></>
+              <>Take your time.</>
             ) : (
-              <>Want to take a break before your <span className="cx-t">next trade?</span></>
+              <>Pause. Find your focus.</>
             )}
           </h1>
           <p className="text-xs sm:text-[15px] text-[var(--cx-muted)] max-w-xl mx-auto">
             {r.active
-              ? 'New paper entries are paused until you choose to resume. Closing or reducing open positions is always available.'
-              : 'Optional reflection and voluntary cooldown. Closing an open position is never blocked. Notes stay private and are never sent to AI.'}
+              ? 'New entries are paused. Closing positions stays available.'
+              : 'A voluntary reset. Closing positions always stays available.'}
           </p>
           {totalFlags > 0 && !r.active && (
             <p className="cx-m text-[11px] text-[var(--fin-warn)]">
@@ -372,7 +372,7 @@ export function EclipsePage({
               className="eclipse-step-button cx-g"
             >
               <span className="eclipse-step-indicator" data-complete={completed[index]} aria-hidden="true">
-                {completed[index] && <Check size={10} strokeWidth={3} />}
+                {completed[index] ? <Check size={14} strokeWidth={2} /> : index + 1}
               </span>
               {label}
               {completed[index] && <span className="sr-only"> (completed)</span>}
@@ -443,6 +443,7 @@ export function EclipsePage({
         )}
 
         {msg && <p role="status" className="text-xs text-[var(--cx-muted)]">{msg}</p>}
+        <p className="calm-private-note">Notes stay private. Never sent to AI.</p>
         <div className="eclipse-actions">
           {!r.active ? (
             <WorkspaceButton
@@ -470,6 +471,7 @@ export function EclipsePage({
         </div>
       </section>
 
+      <details className="calm-recovery-details"><summary>Pause status &amp; recovery history</summary>
       {/* Pause Status & Controls */}
       <section className="cx-g flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
@@ -503,7 +505,8 @@ export function EclipsePage({
         <p>{b.rapid > 0 || b.largerAfterLoss > 0 || b.violations > 0 ? `Your records include ${b.rapid} rapid post-loss entries, ${b.largerAfterLoss} larger same-market entries after losses and ${b.violations} recorded rule violations. These are observations, not evidence of your emotional state. Consider a voluntary break if useful.` : 'No such patterns are currently recorded. You can still take a break whenever you choose.'}</p>
         <WorkspaceButton type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</WorkspaceButton>
       </section>
-      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery />
+      </details>
+      <details className="calm-recovery-details"><summary>Reflect with Lantern</summary><LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery /></details>
     </div>
   );
 }

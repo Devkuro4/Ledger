@@ -7,7 +7,7 @@ import { valuation, freshQuote, positionValue } from '../valuation';
 import { balanceHistory, equityWindow, type EquityRange } from './overview-history';
 import './overview.css';
 import { WorkspaceButton } from './WorkspaceButton';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ShieldCheck, CirclePause, Plus, Check, Minus } from 'lucide-react';
 import { intelligence } from '../intelligence';
 import { freshGuard } from '../guard-model';
 import { spotChange } from '../market-ribbon-model';
@@ -115,6 +115,7 @@ export function OverviewPage({
   const intel = intelligence(w);
   const guard = w.guardState ?? freshGuard();
   const [activeRange, setActiveRange] = useState<EquityRange>('1W');
+  const [view, setView] = useState<'Commitments' | 'Executions' | 'Exposure'>('Commitments');
   const history = useMemo(() => balanceHistory(paper), [paper]);
   const points = useMemo(() => equityWindow(history, activeRange, live.now, v.equity),
     [history, activeRange, live.now, v.equity]);
@@ -124,9 +125,6 @@ export function OverviewPage({
   const deltaSign = deltaVal >= 0 ? '+' : '−';
   const deltaPeriodLabel = { '1D': 'past day', '1W': 'past week', '1M': 'past month', All: 'all time' }[activeRange];
 
-  const disciplineScore = stats.score ?? 0;
-  const ringCircumference = 251;
-  const ringDash = Math.round((disciplineScore / 100) * ringCircumference);
 
   const exposureSpheres = useMemo(() => {
     const openPositions = paper.positions.filter((p) => p.status === 'open');
@@ -168,250 +166,46 @@ export function OverviewPage({
   const guardLocked = guard.lockedUntil > live.now;
   const entryStatus = pauseActive ? 'entries paused' : guardLocked ? 'locked' : 'open';
   const guardModeText = guard.rules.mode.charAt(0).toUpperCase() + guard.rules.mode.slice(1);
-  const dotTopPct = `${((curve.lastY / 320) * 100).toFixed(2)}%`;
 
   return (
-    <div className="overview-board">
-      <div className="overview-heading"><div><h1>Overview</h1><p>Your performance. Your discipline.</p></div><WorkspaceButton className="cx-btn" onClick={() => onPage('Commit')}>New commitment <ArrowUpRight size={14} /></WorkspaceButton></div>
-      <div className="overview-wave">
-        <div className="relative w-full h-full">
-          <svg
-            className="block w-full h-full"
-            style={{ color: 'var(--cx-text)' }}
-            viewBox="0 0 1100 320"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <defs>
-              <linearGradient id="ov-stroke" x1="0" x2="1">
-                <stop offset="0" stopColor="var(--cx-dim)" />
-                <stop offset="1" stopColor="var(--cx-text)" />
-              </linearGradient>
-              <linearGradient id="ov-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--cx-text)" stopOpacity=".22" />
-                <stop offset="1" stopColor="var(--cx-text)" stopOpacity="0" />
-              </linearGradient>
-              <filter id="ov-blur" x="-5%" y="-30%" width="110%" height="160%">
-                <feGaussianBlur stdDeviation="7" />
-              </filter>
-            </defs>
-            <path d={curve.area} fill="url(#ov-fill)" />
-            <path
-              d={curve.line}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="8"
-              opacity=".42"
-              filter="url(#ov-blur)"
-            />
-            <path
-              d={curve.line}
-              fill="none"
-              stroke="url(#ov-stroke)"
-              strokeWidth="3"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-          {/* Crisp non-distorted endpoint orb anchored to x=1092/1100 */}
-          <span
-            className="absolute w-3 h-3 rounded-full"
-            aria-hidden="true"
-            style={{
-              right: '0.73%',
-              top: dotTopPct,
-              transform: 'translate(50%, -50%)',
-              background: 'var(--cx-text)',
-              boxShadow: '0 0 14px var(--cx-text)',
-            }}
-          />
-          {curve.isFlat && (
-            <p className="overview-caption overview-wave-caption">
-              Equity unchanged · illustrative wave
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* Top Hero Content */}
-      <div className="overview-hero">
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-x-6 gap-y-1.5">
-              {MARKETS.map(({ id, symbol }) => {
-                const quote = freshQuote(live.quotes[id], live.now);
-                const chg = quote ? spotChange(quote.price, quote.stats?.open) : null;
-                const pctStr = chg == null ? '' : ` ${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`;
-                return (
-                  <WorkspaceButton
-                    key={id}
-                    type="button"
-                    onClick={() => openMarket(id)}
-                    className="cx-m bg-transparent border-0 p-0 text-left cursor-pointer text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors text-[11px]"
-                  >
-                    {symbol} <b className="text-[var(--cx-text)] font-semibold">{quote ? compactPrice(quote.price) : '—'}</b>
-                    {pctStr}
-                  </WorkspaceButton>
-                );
-              })}
-            </div>
-
-            <div>
-              <div className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</div>
-              {v.equity === null && <p className="overview-caption">Awaiting fresh position prices</p>}
-              <div
-                className="tabular-nums mt-0.5 overview-equity"
-              >
-                {moneyFmt.format(currentEquity)}
-              </div>
-              <div className="cx-m mt-1 text-sm text-[var(--cx-subtle)]">
-                {deltaSign}
-                {moneyFmt.format(Math.abs(deltaVal))} {deltaPeriodLabel}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              {RANGES.map((r) => (
-                <WorkspaceButton
-                  key={r.id}
-                  type="button"
-                  aria-pressed={activeRange === r.id}
-                  onClick={() => setActiveRange(r.id)}
-                  className={`cx-pill cx-pill-btn ${activeRange === r.id ? 'on' : ''}`}
-                >
-                  {r.label}
-                </WorkspaceButton>
-              ))}
-            </div>
-          </div>
-
-          <div className="overview-score cx-float-card flex items-center gap-4 min-h-[128px]">
-            <svg
-              width="88"
-              height="88"
-              viewBox="0 0 96 96"
-              role="img"
-              aria-label={stats.score === null ? 'Discipline score unavailable' : `Discipline ${stats.score} of 100`}
-              className="shrink-0"
-            >
-              <circle cx="48" cy="48" r="40" fill="none" stroke="var(--cx-line)" strokeWidth="9" />
-              {stats.score != null && ringDash > 0 && (
-                <circle
-                  cx="48"
-                  cy="48"
-                  r="40"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="9"
-                  strokeLinecap="round"
-                  strokeDasharray={`${ringDash} ${ringCircumference}`}
-                  transform="rotate(-90 48 48)"
-                />
-              )}
-              <text x="48" y="55" textAnchor="middle" fontSize="22" fontWeight="700" fill="currentColor">
-                {stats.score ?? '—'}
-              </text>
+    <div className="calm-overview">
+      <header className="calm-page-heading"><div><span className="cx-k">You vs. you.</span><h1>Overview</h1></div><WorkspaceButton className="calm-command" onClick={() => onPage('Commit')}><Plus size={16} /> New commitment</WorkspaceButton></header>
+      <section className="calm-performance" aria-label="Performance and discipline">
+        <div className="calm-equity">
+          <span className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</span>
+          <div className="calm-equity-value cx-m">{moneyFmt.format(currentEquity)}</div>
+          <p className="calm-equity-change cx-m">{deltaSign}{moneyFmt.format(Math.abs(deltaVal))} <span>{deltaPeriodLabel}</span></p>
+          {v.equity === null && <p className="calm-feed-status">Awaiting fresh position prices</p>}
+          <div className="calm-range" aria-label="Equity period">{RANGES.map(r => <WorkspaceButton key={r.id} aria-pressed={activeRange === r.id} onClick={() => setActiveRange(r.id)}>{r.label}</WorkspaceButton>)}</div>
+          <div className="calm-equity-chart">
+            <svg viewBox="0 0 1100 320" preserveAspectRatio="none" role="img" aria-label={curve.isFlat ? 'Unchanged equity — illustrative curve' : 'Equity history for selected period'}>
+              <defs><linearGradient id="calm-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--foreground)" stopOpacity=".09"/><stop offset="1" stopColor="var(--foreground)" stopOpacity="0"/></linearGradient></defs>
+              {[80,160,240].map(y => <line key={y} x1="0" x2="1100" y1={y} y2={y} stroke="var(--line)" strokeDasharray="2 8" />)}
+              <path d={curve.area} fill="url(#calm-fill)"/><path d={curve.line} fill="none" stroke="var(--foreground)" strokeWidth="2" vectorEffect="non-scaling-stroke"/>
             </svg>
-            <div className="min-w-0">
-              <div className="cx-k" title={`${stats.assessed} assessed · ${stats.unresolved} unresolved`}>Discipline avg</div>
-              <div className="text-[15px] my-1.5">
-                Streak <b>{intel.streak} trades</b>
-              </div>
-              <WorkspaceButton
-                type="button"
-                onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}
-                className="cx-k bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
-                style={{ color: 'var(--cx-text)' }}
-              >
-                Guard · {guardModeText} · {entryStatus}
-              </WorkspaceButton>
-            </div>
+            {curve.isFlat && <span className="calm-feed-status">Equity unchanged · illustrative curve</span>}
           </div>
-      </div>
-
-      <div className="overview-cards">
-          <div className="cx-float-card flex flex-col min-h-[132px]">
-            <div className="cx-k">Exposure</div>
-            <div className="flex-1 pt-3">
-              {!exposureSpheres.length && <p className="overview-caption">No open positions</p>}
-              {exposureSpheres.map(s => <WorkspaceButton key={s.symbol} className="exposure-row" onClick={() => openMarket(s.market)} title={`Open ${s.market} in Terminal`}><span>{s.symbol}<span className="exposure-track"><i style={{ width: `${s.pct}%` }} /></span></span><b className="cx-m">{s.pct}%</b><ArrowUpRight size={13} /></WorkspaceButton>)}
-            </div>
+        </div>
+        <div className="calm-discipline">
+          <span className="cx-k">Discipline</span>
+          <div className="calm-discipline-ring">
+            <svg viewBox="0 0 200 200" role="img" aria-label={stats.score === null ? 'Discipline score unavailable' : `Discipline ${stats.score} of 100`}>
+              {Array.from({length:40},(_,i) => <line key={i} x1="100" x2="100" y1="12" y2="24" transform={`rotate(${i*9} 100 100)`} stroke={stats.score !== null && i < stats.score/2.5 ? 'var(--foreground)' : 'var(--line)'} strokeWidth="3" strokeLinecap="round"/>)}
+            </svg><div><strong className="cx-m">{stats.score ?? '—'}</strong><span>out of 100</span></div>
           </div>
-
-          <div className="cx-float-card flex flex-col min-h-[132px]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="cx-k">Active commitments</div>
-              <WorkspaceButton type="button" onClick={() => onPage('Commit')} className="text-xs underline underline-offset-2">
-                {commitmentRows.length ? 'View plans' : 'New plan'}
-              </WorkspaceButton>
-            </div>
-            <div className="flex-1 flex flex-col justify-center">
-              {commitmentRows.length > 0 ? (
-                commitmentRows.map(({ plan, badge }) => (
-                  <WorkspaceButton type="button"
-                    key={plan.id}
-                    className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
-                    onClick={() => onPage('Commit')}
-                  >
-                    <span className="truncate">
-                      {plan.market} {plan.side === 'long' ? 'Long' : 'Short'}
-                      <span className="cx-m text-[var(--cx-muted)]">
-                        {' '}
-                        {compactLevel(plan.entry)}→{compactLevel(plan.target)}
-                      </span>
-                    </span>
-                    <span className="cx-pill !py-0.5 !px-2.5 text-[11px] shrink-0">{badge}</span>
-                  </WorkspaceButton>
-                ))
-              ) : (
-                <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No active commitments
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="cx-float-card flex flex-col min-h-[132px]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="cx-k">Recent executions</div>
-              {recentReports.length > 0 && <span className="overview-caption">Checks passed</span>}
-            </div>
-            <div className="flex-1 flex flex-col justify-center">
-              {recentReports.length > 0 ? (
-                recentReports.map(({ execution, result }) => {
-                  const checks = result?.checks ?? [];
-                  const passed = checks.filter((c) => c.status === 'pass').length;
-                  const total = checks.length;
-                  return (
-                    <WorkspaceButton type="button"
-                      key={execution.id}
-                      className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
-                      onClick={() => onReview(execution.id)}
-                    >
-                      <span>
-                        {execution.market}
-                        <span className="cx-m text-[var(--cx-muted)]">
-                          {' '}
-                          {relativeDayLabel(execution.closedAt ?? execution.openedAt)}
-                        </span>
-                      </span>
-                      <span className="cx-m" style={{ color: passed >= 3 ? 'var(--cx-text)' : 'var(--cx-muted)' }}>
-                        {total ? `${passed} / ${total}` : '—'}
-                      </span>
-                    </WorkspaceButton>
-                  );
-                })
-              ) : (
-                <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No trades recorded yet.
-                  {onStartPractice && (
-                    <WorkspaceButton type="button" onClick={onStartPractice} className="block mt-2 underline text-[var(--cx-text)]">
-                      Try a practice trade
-                    </WorkspaceButton>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-      </div>
+          <div className="calm-streak"><span className="calm-streak-dots" aria-hidden="true">{Array.from({length:7},(_,i) => <i key={i} data-active={i < intel.streak} />)}</span><span><b>{intel.streak}</b> trade streak</span></div>
+          <WorkspaceButton className="calm-guard" onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}>{pauseActive ? <CirclePause size={16}/> : <ShieldCheck size={16}/>}<span>Guard · {guardModeText} · {entryStatus}</span><ArrowUpRight size={13}/></WorkspaceButton>
+        </div>
+      </section>
+      <section className="calm-review" aria-label="Workspace activity">
+        <div className="calm-review-header"><div role="tablist" aria-label="Activity views">{(['Commitments','Executions','Exposure'] as const).map(item => <WorkspaceButton key={item} id={`tab-${item}`} role="tab" aria-selected={view === item} aria-controls={`panel-${item}`} onClick={() => setView(item)}>{item}</WorkspaceButton>)}</div><WorkspaceButton className="calm-link" onClick={() => onPage(view === 'Commitments' ? 'Commit' : view === 'Executions' ? 'Mirror' : 'Trade')} title={`Open ${view}`}><ArrowUpRight size={18}/></WorkspaceButton></div>
+        <div className="calm-review-panel" id={`panel-${view}`} role="tabpanel" aria-labelledby={`tab-${view}`}>
+          {view === 'Commitments' && <div className="calm-plan-grid" aria-label="Active commitments">{commitmentRows.length ? commitmentRows.map(({plan,badge}) => <WorkspaceButton key={plan.id} className="calm-plan" onClick={() => onPage('Commit')}><div className="calm-plan-heading"><strong>{plan.market}</strong><span>{plan.side === 'long' ? 'Long' : 'Short'} · {badge}</span></div><div className="calm-plan-path" aria-hidden="true"><i/><span/><i/><span/><i/></div><div className="calm-plan-levels"><span><small>Stop</small><b className="cx-m">{compactLevel(plan.stop)}</b></span><span><small>Entry</small><b className="cx-m">{compactLevel(plan.entry)}</b></span><span><small>Target</small><b className="cx-m">{compactLevel(plan.target)}</b></span></div></WorkspaceButton>) : <p className="calm-empty">No active commitments</p>}</div>}
+          {view === 'Executions' && <div className="calm-execution-list" aria-label="Recent executions">{recentReports.length ? recentReports.map(({execution,result}) => <WorkspaceButton key={execution.id} className="calm-execution" onClick={() => onReview(execution.id)}><span><strong>{execution.market}</strong><small>{relativeDayLabel(execution.closedAt ?? execution.openedAt)}</small></span><span className="calm-check-strip">{(result?.checks ?? []).map((check,i) => <span key={i} data-state={check.status} title={`${check.status}`} aria-label={`Check ${i+1}: ${check.status}`}>{check.status === 'pass' ? <Check size={14}/> : <Minus size={14}/>}</span>)}</span><b className="cx-m">{result?.checks.length ? `${result.checks.filter(c => c.status === 'pass').length} / ${result.checks.length}` : '—'}</b><ArrowUpRight size={14}/></WorkspaceButton>) : <div className="calm-empty">No trades recorded yet.{onStartPractice && <WorkspaceButton className="calm-link" onClick={onStartPractice}>Try a practice trade</WorkspaceButton>}</div>}</div>}
+          {view === 'Exposure' && <div className="calm-exposure"><div className="calm-allocation" role="img" aria-label={exposureSpheres.map(s => `${s.symbol} ${s.pct}%`).join(', ') || 'No open positions'}>{exposureSpheres.map((s,i) => <span key={s.symbol} data-tone={i} style={{flexGrow:s.pct}} />)}</div><div className="calm-allocation-labels">{exposureSpheres.map((s,i) => <WorkspaceButton key={s.symbol} onClick={() => openMarket(s.market)}><i data-tone={i}/><span>{s.symbol}</span><b className="cx-m">{s.pct}%</b><ArrowUpRight size={14}/></WorkspaceButton>)}</div>{!exposureSpheres.length && <p className="calm-empty">No open positions</p>}</div>}
+        </div>
+      </section>
+      <details className="calm-markets"><summary>Market watch</summary><div>{MARKETS.map(({id,symbol}) => {const quote=freshQuote(live.quotes[id],live.now); const chg=quote ? spotChange(quote.price,quote.stats?.open) : null;return <WorkspaceButton key={id} onClick={() => openMarket(id)}><span>{symbol}</span><b className="cx-m">{quote ? compactPrice(quote.price) : '—'}</b><small>{chg === null ? 'Unavailable' : `${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`}</small><ArrowUpRight size={14}/></WorkspaceButton>;})}</div></details>
     </div>
   );
 }

@@ -1,11 +1,11 @@
-# LEDGER monochrome UI redesign
+# LEDGER calm visual-first redesign — revision 3
 
 ## Included
 
-- Desktop sidebar with every original workspace page, compact tablet navigation, and five-item mobile navigation plus the full workspace menu.
+- Quiet five-icon desktop rail, lightweight top navigation, and the full workspace drawer retaining every original page.
 - Obsidian and lunar-white styling, teal for positive financial states, crimson for caution; no orange or amber accents.
-- Clearer Overview hierarchy and readable exposure bars instead of decorative spheres.
-- Eclipse breathing area, inline checklist panels, visible completion count, private notes, and pause/resume controls.
+- One Overview story: equity curve and segmented discipline ring. Commitments, executions, and exposure appear one view at a time, using plan paths, check marks, and allocation bands.
+- Centered Eclipse breathing visual, three numbered review steps, inline panels, and private notes. Recovery history and Lantern remain available behind expandable headings.
 - Consistent shared surfaces, controls, spacing, and dark/light theme roles across the workspace.
 
 ## Preserved
