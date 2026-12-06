@@ -7,8 +7,6 @@ import type { Paper } from '../paper';
 import { initial } from '../workspace';
 import { freshPaper } from '../paper';
 import { supabase } from '../auth';
-import { DevnetStatus } from '../devnet-ui';
-import { DevnetFeeReceipt } from './DevnetFeeReceipt';
 
 import { ArrowUpRight, CandlestickChart, CircleDot, Database, Wallet } from 'lucide-react';
 import { WorkspaceButton } from './WorkspaceButton';
@@ -37,10 +35,9 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
   const sol = w.executions.filter(e => e.source === 'solana');
   const nodes = [
     { id: 'metatrader', label: 'MetaTrader', description: 'Closed trade history', status: `${meta.length} imported`, icon: CandlestickChart },
-    { id: 'solana', label: 'Solflare / Phantom', description: 'Solana Devnet wallet lookup', status: walletAddress.trim() ? 'Address entered' : 'Not configured', icon: Wallet },
+    { id: 'solana', label: 'Solflare / Phantom', description: 'Optional wallet connection', status: walletAddress.trim() ? 'Address entered' : 'Not configured', icon: Wallet },
     { id: 'paper', label: 'Paper trading', description: 'Simulated execution', status: 'Available', icon: CircleDot },
     { id: 'phoenix', label: 'Phoenix', description: 'Perpetual market reference', status: 'Read-only feed', icon: Database },
-    { id: 'world', label: 'World ID', description: 'Optional human verification', status: 'Setup required', icon: CircleDot },
     { id: 'coinbase', label: 'Coinbase', description: 'Public spot reference', status: 'Market data source', icon: Database },
   ];
   const current = selectedNode === 'solana' ? sol : meta;
@@ -80,10 +77,10 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
       <div className="connections-heading"><div><span className="cx-k">Selected source</span><h2>{nodes.find(n => n.id === selectedNode)?.label}</h2></div></div>
       {(selectedNode === 'metatrader' || selectedNode === 'solana') && <div className="connections-stats"><div><small>Imported records</small><strong className="cx-m">{current.length}</strong></div><div><small>Account references</small><strong className="cx-m">{aliases.length}</strong></div><div><small>Latest recorded close</small><strong>{latestClose ? new Date(latestClose).toLocaleDateString() : '—'}</strong></div></div>}
       {selectedNode === 'metatrader' && <><p className="connections-copy">Import closed trades into Journal. Records are user-reported, not broker-verified. Optional demo sync reads a local snapshot while this page is open.</p><details className="connections-more"><summary>Automatic demo history import</summary><ExternalWatch onImport={onImport}/></details></>}
-      {selectedNode === 'solana' && <><p className="connections-copy">Devnet only. Enter a public address for a read-only lookup. No private keys, signing or native order execution.</p><WalletConnect address={walletAddress} onAddress={onWalletAddress}/><DevnetStatus address={walletAddress.trim()}/><details className="connections-more"><summary>Transaction fee receipt</summary><DevnetFeeReceipt/></details></>}
+      {selectedNode === 'solana' && <><p className="connections-copy">Connect a wallet or enter a public address. Wallet connection is optional and does not fund paper trading. Mainnet execution is planned for production.</p><WalletConnect address={walletAddress} onAddress={onWalletAddress}/></>}
       {selectedNode === 'phoenix' && <p className="connections-copy">Select Phoenix perps in Trade → Order Book to view public perpetual bids, asks and spread. The chart and simulated execution remain Coinbase spot references. Native Phoenix orders and execution history sync are not enabled. <a href="https://www.phoenix.trade/" target="_blank" rel="noreferrer">Phoenix ↗</a></p>}
-      {selectedNode === 'world' && <p className="connections-copy">Optional World ID verification is planned for human accountability. A registered relying party and server-verified proof are required; no verification badge is issued by this build. <a href="https://developer.world.org/" target="_blank" rel="noreferrer">World developer portal ↗</a></p>}
-      {selectedNode === 'paper' && <p className="connections-copy">Paper trading uses simulated USD collateral and reference fills against your commitments. Trades are automatically recorded in Journal. Real funds, fees, funding rates and liquidation engines are not modeled.</p>}
+
+      {selectedNode === 'paper' && <p className="connections-copy">Paper trading uses simulated USD collateral and reference fills against your commitments. Trades are automatically recorded in Journal. No real funds are at risk. Fees, funding and liquidation are not simulated in this release. Mainnet execution is planned for production, subject to testing.</p>}
       {selectedNode === 'coinbase' && <p className="connections-copy">Public Coinbase Exchange spot reference prices for SOL, BTC and ETH. No account credentials are needed. Feed availability is shown in the trading terminal; these are not executable perpetual quotes.</p>}
     </section>
     <section className="connections-detail" aria-label="Import closed trades">
@@ -138,7 +135,7 @@ export function PrivacyTrustPage({
         </div>
 
         <p className="text-[var(--cx-subtle)] leading-relaxed">
-          Optional AI coaching transmits only aggregate check statistics and incomplete counts after explicit per-request consent. Blockchain lookups are read-only on Solana Devnet with zero transaction signing. Workspace records are{' '}
+          Optional AI coaching shares aggregate evidence and, for chat, your question and recent conversation context after explicit consent. Wallet connection requests a public address, not transaction signing. Workspace records are{' '}
           {local
             ? 'stored in your current browser session for local preview.'
             : 'synchronized to your private Supabase cloud account when each mutation confirms.'}
@@ -242,20 +239,20 @@ export function TrustCenterView() {
         </div>
         <h1 className="text-2xl font-bold">Privacy &amp; Trust Center</h1>
         <p className="text-xs text-[var(--cx-muted)]">
-          Development preview — paper simulation and read-only Devnet diagnostics only.
+          Paper trading release — no real orders or funds.
         </p>
         <div className="space-y-4 text-sm text-[var(--cx-subtle)] leading-relaxed">
           <div>
             <h2 className="font-semibold text-[var(--cx-text)]">Wallet Permissions</h2>
-            <p className="mt-1 text-xs">Read-only public address and transaction lookups on Solana Devnet. No custody, private keys, or signed orders.</p>
+            <p className="mt-1 text-xs">Optional public wallet connection. No custody, private keys, or signed orders.</p>
           </div>
           <div>
             <h2 className="font-semibold text-[var(--cx-text)]">AI Transparency</h2>
-            <p className="mt-1 text-xs">Optional Lantern AI requests transmit only aggregate adherence counts and dimension scores after explicit per-request consent. AI never issues signals or executes trades.</p>
+            <p className="mt-1 text-xs">Optional Lantern AI requests transmit aggregate adherence evidence and, for chat, your question and recent conversation context after explicit consent. AI never issues signals or executes trades.</p>
           </div>
           <div>
             <h2 className="font-semibold text-[var(--cx-text)]">Evidence Integrity</h2>
-            <p className="mt-1 text-xs">Paper fills are simulated; external CSV/JSON imports are user-reported. Native perpetual execution remains disabled until protocol verification completes.</p>
+            <p className="mt-1 text-xs">Paper fills are simulated; external CSV/JSON imports are user-reported. Mainnet execution is planned for production, subject to integration and security testing.</p>
           </div>
         </div>
       </div>

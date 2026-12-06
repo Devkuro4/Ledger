@@ -445,7 +445,7 @@ export function LandingPage({
             <a href="/trust" className="hover:text-[var(--fg)] transition-colors">
               Privacy &amp; Trust
             </a>
-            <span>Paper simulation · Solana Devnet read-only &amp; external sync</span>
+            <span>Paper trading · Optional wallet connection · Mainnet planned</span>
           </div>
         </div>
       </footer>

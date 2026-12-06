@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('Connections exposes existing importer, read-only diagnostics and journal navigation',()=>{
+test('Connections exposes existing importer, optional wallet connection and journal navigation',()=>{
  const s=read('src/components/ConnectionsPrivacyPages.tsx');
- for(const marker of ['<ExternalWatch onImport={onImport}', '<DevnetStatus address={walletAddress.trim()}', '<DevnetFeeReceipt/>','await onImport(parsed)','onClick={onOpenJournal}','importExternal(w, parsed)']) assert.ok(s.includes(marker),marker);
- assert.doesNotMatch(s,/Load format example/);
+ for(const marker of ['<ExternalWatch onImport={onImport}', '<WalletConnect address={walletAddress} onAddress={onWalletAddress}','await onImport(parsed)','onClick={onOpenJournal}','importExternal(w, parsed)']) assert.ok(s.includes(marker),marker);
+ assert.doesNotMatch(s,/Load format example|<DevnetStatus|<DevnetFeeReceipt/);
 });
 test('local watcher reports scope, freshness, source and account validation',()=>{
  const s=read('src/components/ExternalWatch.tsx');

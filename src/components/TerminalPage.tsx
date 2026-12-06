@@ -28,7 +28,6 @@ import type { Drawing, ChartPoint } from '../pro-chart-model';
 import { validColor } from '../appearance-model';
 import { spotStats, spotChange, spotSpread, filterMarkets } from '../market-ribbon-model';
 import { apiPost } from '../api';
-import { VelocityReadiness } from '../velocity-readiness';
 import './terminal-layout.css';
 
 const MARKETS = [
@@ -181,7 +180,7 @@ export function TerminalPage({
   const [busy, setBusy] = useState(false);
   const [ticketMsg, setTicketMsg] = useState('');
   const [reuseId, setReuseId] = useState('');
-  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets' | 'devnet'>('positions');
+  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets'>('positions');
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [reductions, setReductions] = useState<Record<string, { price?: string; quantity?: string }>>({});
 
@@ -1308,7 +1307,7 @@ export function TerminalPage({
             <div>
               <h2 className="terminal-ticket-title">Trade ticket</h2>
               <p className="text-[11px] text-[var(--muted)]">
-                Paper simulation
+                Paper trading · Virtual funds only
               </p>
             </div>
             {committedSimPlans.length > 0 && (
@@ -1322,6 +1321,7 @@ export function TerminalPage({
             )}
           </div>
 
+          <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
           {committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
@@ -1687,7 +1687,7 @@ export function TerminalPage({
 
       </div>
 
-      {/* Collapsible Bottom Positions / History / Assets / Devnet Dock */}
+      {/* Collapsible Bottom Positions / History / Assets Dock */}
       <section className="ledger-glass ledger-terminal-dock" ref={dockSection} tabIndex={-1} aria-label="Trading activity">
         <div className="px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Account dock">
@@ -1695,7 +1695,6 @@ export function TerminalPage({
               ['positions', `Positions (${openPositions.length})`],
               ['history', `Executions (${book.events.length})`],
               ['assets', 'Account'],
-              ['devnet', 'Devnet'],
             ] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -1926,11 +1925,6 @@ export function TerminalPage({
               </div>
             )}
 
-            {dockTab === 'devnet' && (
-              <div className="text-xs">
-                <VelocityReadiness />
-              </div>
-            )}
           </div>
         )}
       </section>

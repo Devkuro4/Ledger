@@ -315,8 +315,8 @@ export default function App() {
   };
 
   const modeLabel = local
-    ? 'Local preview · simulated data'
-    : 'Signed in · cloud sync workspace';
+    ? 'Local preview · virtual funds only'
+    : 'Cloud workspace · paper trading · virtual funds only';
 
   const saveProfile = (nextProfile: Profile = profile, beginPractice = false) =>
     run(async () => {
@@ -855,9 +855,9 @@ export default function App() {
                   }
                   className="w-full border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2.5"
                 >
-                  <option value="both">Both modes</option>
-                  <option value="native">Native trading</option>
-                  <option value="connected">Connected trading</option>
+                  <option value="both">Paper trading &amp; imported history</option>
+                  <option value="native">Paper trading</option>
+                  <option value="connected">Imported trading history</option>
                 </select>
               </label>
 
