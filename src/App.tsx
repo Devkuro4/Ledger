@@ -2,6 +2,8 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
+import { LanternChatProvider } from './components/LanternChatSession';
+import { TerminalLantern } from './components/TerminalLantern';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
@@ -934,6 +936,7 @@ export default function App() {
   }
 
   return (
+    <LanternChatProvider key={local ? "local-preview" : session?.user.id ?? "guest"}>
     <AppShell
       page={page}
       pages={PAGES}
@@ -1013,6 +1016,7 @@ export default function App() {
           preferredPlan={selected}
           initialMarket={preferredMarket}
           onLantern={() => handlePage('Lantern')}
+          renderLantern={(context) => <TerminalLantern w={w} signedIn={Boolean(session && !local)} onSave={saveLanternCoaching} context={context} onOpenLantern={() => handlePage('Lantern')} />}
           onReplay={(id) => openExecution('Replay', id)}
         />
       )}
@@ -1214,5 +1218,6 @@ export default function App() {
         </div>
       )}
     </AppShell>
+    </LanternChatProvider>
   );
 }

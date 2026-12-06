@@ -1,0 +1,8 @@
+# Mini Lantern — cumulative source update
+
+- Adds a bottom-right, minimizable Lantern companion to Trade. The existing trading chart, ticket, positions, market watch, and navigation layouts remain intact.
+- The terminal, Lantern, and Eclipse use one account-scoped in-memory chat session. A question can finish while moving between pages. Optional saving reuses the existing recent coaching archive; it does not add a database migration or persistent unlimited chat history.
+- On explicit AI consent, the current paper-market snapshot includes the selected matching plan's numeric parameters, market-specific open position count, Guard rules/status and issue counts, and recovery state. It excludes identifiers, rationale, wallet information, and private notes. This is client-reported paper context, not verified live market or execution evidence. The assistant cannot execute orders or approve trading actions.
+- Optional browser speech recognition requires separate consent, drafts text for review, and does not automatically send it to Lantern. Read-aloud is a user-initiated browser speech-synthesis action. Browser support, microphone permissions, and speech service availability vary. Text works independently of voice.
+- Deploy both frontend and backend. No new dependencies, secrets or migrations. Keep existing private environment variables and credentials outside the archive.
+- Automated source tests run locally; full Vite build, semantic TypeScript check, live AI, microphone and browser layout verification require the project's installed dependencies and configured services. The provided environment does not have Vite or vite/client.

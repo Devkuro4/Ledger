@@ -1,3 +1,4 @@
+import { terminalCoachContext, type TerminalCoachContext } from '../terminal-coach';
 import {entrySignal,signalText} from '../behavior-signals';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -88,6 +89,7 @@ export function TerminalPage({
   initialMarket,
   onLantern,
   onReplay,
+  renderLantern,
 }: {
   book: Paper;
   plans: Plan[];
@@ -102,6 +104,7 @@ export function TerminalPage({
   initialMarket?: string;
   onLantern: () => void;
   onReplay: (id: string) => void;
+  renderLantern?: (context: TerminalCoachContext) => React.ReactNode;
 }) {
   const live = useLivePrices();
   const [market, setMarket] = useState(initialMarket || 'SOL-PERP');
@@ -2085,6 +2088,7 @@ export function TerminalPage({
           </button>
         ))}
       </nav>
+      {renderLantern?.(terminalCoachContext(market,book,rules,recovery,activePlan,planGuard,entryPrice))}
     </div>
   );
 }
