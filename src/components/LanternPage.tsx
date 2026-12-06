@@ -1,4 +1,3 @@
-import { BehavioralEvidence } from './DisciplineEvidence';
 import React, { useMemo, useRef, useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -14,8 +13,7 @@ import {
   type Coaching,
 } from '../review-model';
 import { canonical } from '../journal-sync';
-import { getBehavior, memorySummary, type LedgerAction } from '../behavioral-ledger';
-import { LanternConversation } from './AccountAndConversation';
+import { getBehavior, memorySummary } from '../behavioral-ledger';
 import { apiPost } from '../api';
 
 const TOPICS = [
@@ -29,12 +27,10 @@ const TOPICS = [
 export function LanternPage({
   w,
   onSaveCoaching,
-  onLedgerAction,
   signedIn,
 }: {
   w: Workspace;
   signedIn: boolean;
-  onLedgerAction?: (action: LedgerAction) => Promise<void>;
   onSaveCoaching: (
     value: Coaching | undefined,
     expected: Coaching | undefined,
@@ -71,9 +67,11 @@ export function LanternPage({
         riskFailed: riskRows.filter((r) => r.status === 'fail').length,
         rapid: b.rapid,
         lossOpportunities: b.lossOpportunities,
+        largerAfterLoss: b.largerAfterLoss,
+        comparableAfterLoss: b.comparableAfterLoss,
       },
     }),
-    [w, topic, a.focus, a.streak, riskRows, b.rapid, b.lossOpportunities]
+    [w, topic, a.focus, a.streak, riskRows, b.rapid, b.lossOpportunities, b.largerAfterLoss, b.comparableAfterLoss]
   );
 
   const key = evidenceKey({ ...payload, ...(signedIn ? memorySummary(w) : {}) });
@@ -113,6 +111,8 @@ export function LanternPage({
     if (!hasAnyEvidence) {
       return 'Commit a trading plan in Commit and record your first paper or external execution to begin.';
     }
+    if (b.largerAfterLoss >= 2) return 'Before a new entry following a loss, compare the planned position size and risk with your previous trade. Taking no trade is also an option.';
+    if (b.rapid >= 2) return 'Review your recorded post-loss re-entries and consider whether a voluntary cooldown would help you follow your plan.';
     if (weakest?.name === 'Exit' || manualExitsCount > 0) {
       return 'Before entering your next voluntary trade, write down what price invalidates your setup and let your stop handle the exit.';
     }
@@ -126,12 +126,14 @@ export function LanternPage({
       return 'Verify that order leverage matches your committed plan cap before approving the trade.';
     }
     return 'Continue logging planned rationales before entry and reviewing outcomes in Mirror.';
-  }, [hasAnyEvidence, weakest?.name, manualExitsCount]);
+  }, [hasAnyEvidence, weakest?.name, manualExitsCount, b.largerAfterLoss, b.rapid]);
 
   const heroNarrative = useMemo(() => {
     if (!hasAnyEvidence) {
       return 'Commit plans and record trades to generate grounded coaching across entry, sizing, leverage, and exits.';
     }
+    if (b.largerAfterLoss >= 2) return `${b.largerAfterLoss} of ${b.comparableAfterLoss} comparable same-market entries after recorded losses used a larger position. This is an observed pattern, not an inferred emotion.`;
+    if (b.rapid >= 2) return `${b.rapid} of ${b.lossOpportunities} recorded post-loss entries occurred within 15 minutes. This does not establish why you entered.`;
     if (manualExitsCount > 0) {
       return `In ${manualExitsCount} of ${w.executions.length} recent trades the exit was manual or unverified against your plan.`;
     }
@@ -140,7 +142,7 @@ export function LanternPage({
     }
     if (stats.score == null) return 'Complete execution evidence is needed for an overall discipline score.';
     return `Across ${stats.assessed} assessed trades, your adherence averages ${stats.score}% with a ${a.streak}-trade compliant streak.`;
-  }, [hasAnyEvidence, manualExitsCount, w.executions.length, weakest, stats.assessed, stats.score, a.streak]);
+  }, [hasAnyEvidence, manualExitsCount, w.executions.length, weakest, stats.assessed, stats.score, a.streak, b.largerAfterLoss, b.comparableAfterLoss, b.rapid, b.lossOpportunities]);
 
   const requestCoaching = async () => {
     if (lockRef.current || !hasAnyEvidence || !consent || cached) return;
@@ -174,8 +176,6 @@ export function LanternPage({
 
   return (
     <div className="cx-page">
-      <BehavioralEvidence w={w} mode="lantern" onAction={onLedgerAction} />
-      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} />
       {/* Main 2-Column Aligned Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,42%)_minmax(0,1fr)] gap-6 items-center">
         {/* Centered Lantern Orb */}

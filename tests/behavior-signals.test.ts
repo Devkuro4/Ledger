@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {behaviorSignals,entrySignal,signalText} from '../src/behavior-signals.ts';
+import type {Execution} from '../src/engine.ts';
+const row:Execution={id:'a',source:'simulation',accountId:'preview',market:'SOL-PERP',side:'long',openedAt:'2026-12-01T10:00:00Z',closedAt:'2026-12-01T10:10:00Z',entry:150,size:2,exit:145,pnl:-10};
+const next:Execution={...row,id:'b',openedAt:'2026-12-01T10:15:00Z',closedAt:'2026-12-01T10:20:00Z',size:3};
+test('records shared post-loss evidence without inferring emotion',()=>{const b=behaviorSignals([row,next]);assert.equal(b.rapid,1);assert.equal(b.largerAfterLoss,1);assert.equal(b.comparableAfterLoss,1);assert.match(signalText(entrySignal([row],next)!).join(' '),/Larger same-market/)});
+test('does not compare other markets, accounts or sources',()=>{assert.equal(entrySignal([row],{...next,market:'BTC-PERP'})?.larger,false);assert.equal(entrySignal([row],{...next,accountId:'other'}),null);assert.equal(entrySignal([row],{...next,source:'solana'}),null)});
+test('unknown or profitable closest preceding close is not a loss signal',()=>{assert.equal(entrySignal([{...row,pnl:undefined}],next),null);assert.equal(entrySignal([row,{...row,id:'c',pnl:1,closedAt:'2026-12-01T10:14:00Z'}],next),null)});
+test('future closes cannot influence a historical entry',()=>assert.equal(entrySignal([{...row,closedAt:'2026-12-01T10:16:00Z'}],next),null));

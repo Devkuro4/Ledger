@@ -1,4 +1,4 @@
-import { BehavioralEvidence, SessionReplay } from './DisciplineEvidence';
+import {entrySignal,signalText} from '../behavior-signals';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, GitCompare, Pause, Play } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -192,7 +192,6 @@ export function MirrorPage({
 
   return (
     <div className="cx-page">
-      <BehavioralEvidence w={w} mode="mirror" />
       {/* Unified Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -450,6 +449,7 @@ export function MirrorPage({
               </span>
             </div>
           </div>
+          {pat.comparableAfterLoss > 0 && <p className="text-xs text-[var(--cx-muted)]">Larger same-market entries after a recorded loss: {pat.largerAfterLoss} / {pat.comparableAfterLoss} comparable entries. This is an observed size change, not evidence of motive.</p>}
         </div>
       </details>
 
@@ -544,7 +544,6 @@ export function ReplayPage({
 
   return (
     <div className="cx-page">
-      <SessionReplay w={w} paper={paper} />
       {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -565,6 +564,7 @@ export function ReplayPage({
                 : 'Unmatched execution — inspect recorded fills or link to a prior plan below.'}
             </p>
           )}
+          {execution && (() => { const signal=entrySignal(w.executions,execution); const text=signal ? signalText(signal) : []; return text.length ? <p className="text-xs text-[var(--cx-muted)]">{text.join(' · ')}</p> : null; })()}
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">

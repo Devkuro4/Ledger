@@ -22,10 +22,10 @@ import './workspace-design.css';
 import './ledger-glass.css';
 import './concept.css';
 
-const PRIMARY_PAGES = ['Home', 'Journal', 'Commit', 'Guard', 'Mirror', 'Lantern', 'Eclipse'];
+const PRIMARY_PAGES = ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'];
 
 const PAGE_LABELS: Record<string, string> = {
-  Home: 'My discipline',
+  Home: 'Overview',
   Trade: 'Trade',
   Commit: 'Commit',
   Guard: 'Guard',
@@ -40,9 +40,9 @@ const PAGE_LABELS: Record<string, string> = {
 };
 
 const NAV_GROUPS = [
-  { label: 'My journey', items: ['Home', 'Journal', 'Commit', 'Guard'] },
-  { label: 'Understand & improve', items: ['Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse'] },
-  { label: 'Trading tools', items: ['Trade', 'Connections', 'Privacy & Trust'] },
+  { label: 'Trade', items: ['Home', 'Commit', 'Trade', 'Guard'] },
+  { label: 'Review', items: ['Journal', 'Mirror', 'Replay', 'Lantern'] },
+  { label: 'Workspace', items: ['Progress', 'Eclipse', 'Connections', 'Privacy & Trust'] },
 ];
 
 const PAGE_ICONS: Record<string, typeof LayoutGrid> = {

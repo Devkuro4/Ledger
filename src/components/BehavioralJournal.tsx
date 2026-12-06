@@ -8,7 +8,6 @@ import {
   type CorrectionField, type LedgerAction, type Mindset, type Note,
 } from '../behavioral-ledger';
 import './behavioral-journal.css';
-import {PersonalGoals} from './PersonalGoals';
 
 type ActionHandler = (action: LedgerAction) => Promise<void>;
 const kinds = ['trade', 'plan', 'guard', 'behavior', 'coaching', 'recovery', 'session', 'mindset', 'account', 'goal', 'correction'];
@@ -73,7 +72,7 @@ export function BehavioralPrivacy({ journal, onAction, signedIn }: { journal: Pi
       {!signedIn && <p>Sign in to use mindset memory.</p>}
       <p>Turning memory off clears saved Lantern reviews. You can delete individual check-ins in Journal.</p>
       <button className="ledger-secondary-button" disabled={busy} onClick={() => {
-        if (window.confirm('Delete all mindset check-ins, personal goals, journal annotations, Eclipse notes, bookmarks, archive settings and saved Lantern reviews?')) {
+        if (window.confirm('Delete all mindset check-ins, journal annotations, Eclipse notes, bookmarks, archive settings and saved Lantern reviews?')) {
           void act({ type: 'clear-reflections' }, 'Personal reflections and Lantern reviews deleted.');
         }
       }}>Delete personal reflections</button>
@@ -176,13 +175,11 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
   return (
     <div className="ledger-detail-page ledger-records">
       <header className="ledger-overview-heading">
-        <div><h1>Your records.</h1><p>Every recorded decision, reflection and lesson. Search, review and manage your personal history.</p></div>
+        <div><h1>Journal</h1><p>Trading decisions and daily reports.</p></div>
         <button type="button" className="ledger-secondary-button" onClick={onConnections}>Import trades</button>
       </header>
-      <PersonalGoals w={workspace} onAction={onAction} />
       <section className="ledger-detail-panel">
-        <h2>Daily session · Prepare, reflect, rest</h2>
-        <p>A session can be used for review or a planned no-trade day. Start and finish at your own pace.</p>
+        <h2>Trading session</h2>
         <p>{active ? 'Session started ' + dateLabel(active.at) : 'No session is active.'}</p>
         <button className="ledger-secondary-button" disabled={busy} onClick={() => {
           const now = identity();
@@ -190,7 +187,6 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
         }}>{active ? 'End session' : 'Start session'}</button>
         <details>
           <summary>Voluntary mindset check-in</summary>
-          <p>Only record what you wish to share. You can edit or delete a check-in later; private notes are not sent to Lantern.</p>
           <form onSubmit={async e => {
             e.preventDefault();
             if (await act({ ...identity(), type: 'check-in', value: mindset }, 'Check-in saved.')) {
@@ -250,7 +246,6 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
 
       <section className="ledger-detail-panel">
         <h2>Activity history</h2>
-        <div className="ledger-record-controls"><button type="button" className="ledger-secondary-button" onClick={()=>{const today=dateKey(new Date());setDate(today);setMonth(today.slice(0,7));setRange("day");setLimit(40)}}>Today · UTC</button><button type="button" className="ledger-secondary-button" onClick={()=>{setDate("");setLimit(40)}}>All dates</button></div>
         <div className="ledger-record-controls">
           <label>Search<input type="search" placeholder="Market, action or note" value={query} onChange={e => setQuery(e.target.value)} /></label>
           <label>Category<select value={kind} onChange={e => setKind(e.target.value)}><option value="">All categories</option>

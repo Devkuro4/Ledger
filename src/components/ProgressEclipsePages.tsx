@@ -1,6 +1,4 @@
-import { BehavioralEvidence } from './DisciplineEvidence';
-import {PersonalGoals} from './PersonalGoals';
-import type {LedgerAction} from '../behavioral-ledger';
+import {behaviorSignals} from '../behavior-signals';
 import React, { useRef, useState } from 'react';
 import { Check, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -12,7 +10,7 @@ import { bounds, plannedMetrics, planState } from '../commit-model';
 import './eclipse-guide.css';
 import { DailyProgressReport } from './DailyProgressReport';
 
-export function ProgressPage({ w, paper,onLedgerAction }: { w: Workspace; paper: Paper;onLedgerAction?: (a:LedgerAction)=>Promise<void> }) {
+export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
   const a = intelligence(w);
   const weekly = weeklyReview(w);
   const commitments = commitmentStreak(w);
@@ -54,6 +52,9 @@ export function ProgressPage({ w, paper,onLedgerAction }: { w: Workspace; paper:
             : 'Plan adherence dipped this week'
         : 'Build your discipline baseline';
 
+  const recentSignals = behaviorSignals(w.executions).signals.filter(s => { const e=w.executions.find(e=>e.id===s.executionId); const t=Date.parse(e?.openedAt ?? ''); return t <= asOf && t > asOf-7*86400000; });
+  const recentLarger = recentSignals.filter(s=>s.larger).length;
+  const recentComparable = recentSignals.filter(s=>s.comparable).length;
   const reasonText =
     a.eligible === 0 && b.count === 0
       ? 'Commit a plan and record a trade to track streaks and weekly comparisons. Rest days never break your streak.'
@@ -63,14 +64,12 @@ export function ProgressPage({ w, paper,onLedgerAction }: { w: Workspace; paper:
 
   return (
     <div className="cx-page">
-      <BehavioralEvidence w={w} mode="progress" />
-      {onLedgerAction&&<PersonalGoals w={w} onAction={onLedgerAction}/> }
       {/* Five-Second Readability Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
           <div className="cx-k">Progress · You vs. You</div>
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{headline}</h1>
-          <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">{reasonText}</p>
+          <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">{reasonText}</p>{recentComparable > 0 && <p className="text-xs text-[var(--cx-muted)]">Last 7 days: {recentLarger} of {recentComparable} comparable entries after recorded losses used a larger size.</p>}
         </div>
         <button
           type="button"
@@ -320,11 +319,10 @@ export function EclipsePage({
     onReturnWorkspace();
   };
 
-  const totalFlags = b.leverage + b.rapid + b.violations;
+  const totalFlags = b.leverage + b.rapid + b.violations + b.largerAfterLoss;
 
   return (
     <div className="cx-page">
-      <BehavioralEvidence w={w} mode="eclipse" />
       {/* Centered Eclipse Sanctuary Card / Stack */}
       <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-6">
         <button type="button" aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'}
@@ -360,7 +358,7 @@ export function EclipsePage({
           </p>
           {totalFlags > 0 && !r.active && (
             <p className="cx-m text-[11px] text-[var(--fin-warn)]">
-              Suggested reflection: {totalFlags} recent rule or rapid re-entry flag{totalFlags === 1 ? '' : 's'} detected.
+              Suggested reflection: {totalFlags} recorded behavior or rule flag{totalFlags === 1 ? '' : 's'} detected.
             </p>
           )}
         </div>

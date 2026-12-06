@@ -1,3 +1,4 @@
+import {entrySignal,signalText} from '../behavior-signals';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Star,
@@ -85,8 +86,6 @@ export function TerminalPage({
   onNewPlan,
   preferredPlan,
   initialMarket,
-  behavioralAdvice,
-  onOpenJournal,
   onLantern,
   onReplay,
 }: {
@@ -101,8 +100,6 @@ export function TerminalPage({
   onNewPlan: () => void;
   preferredPlan: string;
   initialMarket?: string;
-  behavioralAdvice?: string | null;
-  onOpenJournal?: () => void;
   onLantern: () => void;
   onReplay: (id: string) => void;
 }) {
@@ -1319,7 +1316,6 @@ export function TerminalPage({
             )}
           </div>
 
-          {behavioralAdvice && <aside className="dh-ticket-advice" role="status"><strong>Optional reflection</strong><p>{behavioralAdvice}</p><button type="button" onClick={onOpenJournal}>Review your session</button><small>Advisory only. Closing or reducing stays available.</small></aside>}
           {committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
@@ -1442,6 +1438,7 @@ export function TerminalPage({
                           <span className="text-[var(--muted)] uppercase">{rules.mode}</span>
                         </div>
                         <p className="text-[11px] text-[var(--muted)] leading-snug">{reasonText}</p>
+                        {(() => { const signal=entrySignal(executions,{ id:'', source:'simulation', accountId:activePlan.accountId, market:activePlan.market, size:activePlan.size, openedAt:nowIso() }); const observations=signal ? signalText(signal) : []; return observations.length ? <p className="text-[11px] text-[var(--muted)] leading-snug">Behavioral reminder: {observations.join(' · ')}. Review your plan before increasing exposure.</p> : null; })()}
                         {hasIssues && (
                           <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px]">
                             <button

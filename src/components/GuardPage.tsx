@@ -75,7 +75,6 @@ export function GuardPage({
 
   return (
     <div className="cx-page">
-      <aside className="dh-evidence"><p className="dh-kicker">GUARD · YOUR BOUNDARIES</p><h2>Protect the decisions you made calmly.</h2><p>Choose your own rules, review recent warnings, and respect planned rest. Restrictions apply only to supported new paper exposure; external restrictions are advisory. Risk-reducing actions stay available.</p>{latestDecision&&<p>Latest recorded entry decision: {latestDecision.outcome}{latestDecision.warnings.length?` · ${latestDecision.warnings.join(" · ")}`:""}</p>}</aside>
       {/* Five-Second Readability Header: Decision -> Reason -> Next Action */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">

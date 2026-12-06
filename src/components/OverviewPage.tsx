@@ -1,13 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import type { Workspace } from '../workspace';
-import type { LedgerAction } from '../behavioral-ledger';
 import type { Paper } from '../paper';
 import { reports, summary } from '../workspace';
 import { useLivePrices } from '../live-prices';
 import { valuation, freshQuote, positionValue } from '../valuation';
 import { balanceHistory, equityWindow, type EquityRange } from './overview-history';
 import './overview.css';
-import { DisciplineHome } from './DisciplineHome';
 import { intelligence } from '../intelligence';
 import { freshGuard } from '../guard-model';
 import { spotChange } from '../market-ribbon-model';
@@ -46,7 +44,7 @@ const compactLevel = (n: number) =>
       : String(Number(n.toFixed(2)));
 
 const ILLUSTRATIVE_WAVE =
-  'M0 135 L1092 135';
+  'M0 250 C120 240 180 190 300 205 S470 150 560 160 S760 90 860 105 S1000 45 1092 30';
 
 function buildSmoothCurve(points: { time: number; value: number }[]): { area: string; line: string; lastY: number; isFlat: boolean } {
   let min = Infinity, max = -Infinity;
@@ -58,7 +56,7 @@ function buildSmoothCurve(points: { time: number; value: number }[]): { area: st
     return {
       area: `${ILLUSTRATIVE_WAVE} V320 H0 Z`,
       line: ILLUSTRATIVE_WAVE,
-      lastY: 135,
+      lastY: 30,
       isFlat: true,
     };
   }
@@ -101,7 +99,6 @@ export function OverviewPage({
   onSelectMarket,
   onReview,
   onStartPractice,
-  onLedgerAction,
 }: {
   w: Workspace;
   paper: Paper;
@@ -109,7 +106,6 @@ export function OverviewPage({
   onSelectMarket?: (m: string) => void;
   onReview: (id: string) => void;
   onStartPractice?: () => void;
-  onLedgerAction?: (action: LedgerAction) => Promise<void>;
 }) {
   const live = useLivePrices();
   const v = valuation(paper, live.quotes, live.now);
@@ -173,9 +169,6 @@ export function OverviewPage({
   const dotTopPct = `${((curve.lastY / 320) * 100).toFixed(2)}%`;
 
   return (
-    <>
-    <DisciplineHome w={w} paper={paper} onPage={onPage} onReview={onReview} onLedgerAction={onLedgerAction}/>
-    <details className="dh-portfolio"><summary>Portfolio and market overview · Paper account</summary>
     <div className="overview-board">
       <div className="overview-wave">
         <div className="relative w-full h-full">
@@ -230,7 +223,7 @@ export function OverviewPage({
           />
           {curve.isFlat && (
             <p className="overview-caption overview-wave-caption">
-              Equity unchanged · flat reference
+              Equity unchanged · illustrative wave
             </p>
           )}
         </div>
@@ -464,7 +457,5 @@ export function OverviewPage({
           </div>
       </div>
     </div>
-    </details>
-    </>
   );
 }

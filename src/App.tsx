@@ -34,9 +34,7 @@ import {
   emptyRecovery,
 } from './review-model';
 import { changeLedger, getBehavior, recordTransitions, type LedgerAction } from './behavioral-ledger';
-import { readinessAdvice } from './components/discipline-evidence';
 import { BehavioralJournal, BehavioralPrivacy } from './components/BehavioralJournal';
-import { DeleteAccount } from './components/AccountAndConversation';
 import { canonical } from './journal-sync';
 
 import { LandingPage } from './components/LandingPage';
@@ -982,7 +980,6 @@ export default function App() {
           onPage={handlePage}
           onSelectMarket={(m) => setPreferredMarket(m)}
           onReview={(id) => openExecution('Mirror', id)}
-          onLedgerAction={ledgerAction}
           onStartPractice={startPracticeGuide}
         />
       )}
@@ -1000,8 +997,6 @@ export default function App() {
           onNewPlan={() => handlePage('Commit')}
           preferredPlan={selected}
           initialMarket={preferredMarket}
-          behavioralAdvice={readinessAdvice(getBehavior(w).checkIns,getBehavior(w).sessions,Date.now())}
-          onOpenJournal={() => handlePage('Journal')}
           onLantern={() => handlePage('Lantern')}
           onReplay={(id) => openExecution('Replay', id)}
         />
@@ -1123,10 +1118,8 @@ export default function App() {
       {page === 'Lantern' && (
         <LanternPage
           w={w}
-          onLedgerAction={ledgerAction}
           signedIn={Boolean(session && !local)}
           onSaveCoaching={async (value, expected, expectedMemory) => {
-            if(session && activeUser.current!==session.user.id)throw Error("Account changed during review. Nothing saved.");
             await commit((j) => {
               if (value && canonical(getBehavior(j)) !== expectedMemory) {
                 throw Error('Journal privacy or records changed during this review. Review consent and try again.');
@@ -1149,7 +1142,7 @@ export default function App() {
           onConnections={() => handlePage('Connections')} />
       )}
 
-      {page === 'Progress' && <ProgressPage w={w} paper={paper} onLedgerAction={ledgerAction} />}
+      {page === 'Progress' && <ProgressPage w={w} paper={paper} />}
 
       {page === 'Eclipse' && (
         <EclipsePage
@@ -1185,12 +1178,6 @@ export default function App() {
         <div className="space-y-5">
           <header className="ledger-overview-heading"><h1>Privacy &amp; Trust</h1></header>
           <BehavioralPrivacy journal={w} onAction={ledgerAction} signedIn={Boolean(session && !local)} />
-          {session && !local && <DeleteAccount userId={session.user.id} onDeleted={async () => {
-            const user=session.user.id;
-            for(const key of [sessionKey(user),`ledger-cloud-baseline:${user}`,`ledger-sync-recovery-v4:${user}`,`ledger-cloud-paused-v2:${user}`,`ledger-cloud-paused:${user}`,"ledger-preview","ledger-paper"])sessionStorage.removeItem(key);
-            setW(initial());setPaper(freshPaper());setLoadedUser("");setLanding(true);setPage("Home");
-            try { await supabase?.auth.signOut({scope:"local"}); } finally { setSession(null); }
-          }} />}
           <PrivacyTrustPage
             w={w}
             paper={paper}
