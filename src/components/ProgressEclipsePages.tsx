@@ -10,6 +10,7 @@ import { commitmentStreak, intelligence, weeklyReview } from '../intelligence';
 import { behavior, dailyProgress, type Recovery } from '../review-model';
 import { bounds, plannedMetrics, planState } from '../commit-model';
 import './eclipse-guide.css';
+import { WorkspaceButton } from './WorkspaceButton';
 import { DailyProgressReport } from './DailyProgressReport';
 
 export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
@@ -73,7 +74,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">{headline}</h1>
           <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">{reasonText}</p>{recentComparable > 0 && <p className="text-xs text-[var(--cx-muted)]">Last 7 days: {recentLarger} of {recentComparable} comparable entries after recorded losses used a larger size.</p>}
         </div>
-        <button
+        <WorkspaceButton
           type="button"
           onClick={() => {
             if (compareRef.current) {
@@ -84,7 +85,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
           className="cx-pill cx-pill-btn on !py-1.5 !px-3.5 text-xs shrink-0"
         >
           Compare periods &amp; sample sizes
-        </button>
+        </WorkspaceButton>
       </div>
 
       {/* Stat Rack */}
@@ -112,7 +113,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {([7, 14, 30] as const).map((d) => (
-              <button
+              <WorkspaceButton
                 key={d}
                 type="button"
                 onClick={() => setWindowDays(d)}
@@ -120,7 +121,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
                 className={`cx-pill cx-pill-btn cx-m !py-1 !px-3 text-[11px] ${windowDays === d ? 'on' : ''}`}
               >
                 {d} days
-              </button>
+              </WorkspaceButton>
             ))}
           </div>
         </div>
@@ -129,7 +130,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
           {visibleDays.map((d) => {
             const active = selectedDay?.at === d.at;
             return (
-              <button
+              <WorkspaceButton
                 key={d.at}
                 type="button"
                 onClick={() => setSelectedDate(d.at)}
@@ -164,7 +165,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
                           ? 'Activity'
                           : 'No records'}
                 </div>
-              </button>
+              </WorkspaceButton>
             );
           })}
         </div>
@@ -329,23 +330,13 @@ export function EclipsePage({
 
   return (
     <div className="cx-page">
-      {/* Centered Eclipse Sanctuary Card / Stack */}
-      <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-6">
-        <button type="button" aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'}
-          className={phase !== 'rest' ? 'cx-eclipse-disc-breathe' : ''}
-          onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
-          title="Click to toggle breathing guide"
-          style={{
-            width: 196,
-            height: 196,
-            borderRadius: '50%',
-            background: '#000',
-            cursor: 'pointer',
-            boxShadow:
-              '0 0 0 2px #fff, 0 0 40px 6px rgba(255,255,255,.7), 0 0 110px 36px rgba(255,255,255,.26), inset 0 0 40px rgba(255,255,255,.12)',
-          }}
-        />
-
+      <section className="eclipse-sanctuary">
+        <div className="eclipse-orbit">
+          <WorkspaceButton aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'} className="eclipse-disc" data-phase={phase}
+            onClick={() => setPhase(p => p === 'rest' ? 'in' : 'rest')} title="Toggle breathing guide" />
+          <span className="eclipse-breathe-label">{phase === 'in' ? 'Breathe in · 4 seconds' : phase === 'out' ? 'Breathe out · 6 seconds' : 'Eclipse'}</span>
+        </div>
+        <div className="eclipse-content">
         <div className="space-y-2">
           <div className="cx-k">
             Eclipse · {phase === 'in' ? 'breathe in gently' : phase === 'out' ? 'breathe out slowly' : r.active ? 'new entries paused' : 'voluntary reset'}
@@ -369,9 +360,10 @@ export function EclipsePage({
           )}
         </div>
 
+        <div className="eclipse-reset-header"><h2 className="cx-k">Guided reset</h2><span>{completed.filter(Boolean).length} / {ECLIPSE_STEPS.length} complete</span></div>
         <div className="eclipse-step-controls" aria-label="Guided reset">
           {ECLIPSE_STEPS.map((label, index) => (
-            <button
+            <WorkspaceButton
               key={label}
               type="button"
               aria-expanded={step === index}
@@ -384,7 +376,7 @@ export function EclipsePage({
               </span>
               {label}
               {completed[index] && <span className="sr-only"> (completed)</span>}
-            </button>
+            </WorkspaceButton>
           ))}
         </div>
 
@@ -396,10 +388,10 @@ export function EclipsePage({
                 <p>Your note stays in your private journal and is excluded from AI coaching.</p>
                 <div className="eclipse-feelings" aria-label="Add a feeling to your note">
                   {ECLIPSE_FEELINGS.map((feeling) => (
-                    <button key={feeling} type="button" className="cx-pill cx-pill-btn" disabled={busy}
+                    <WorkspaceButton key={feeling} type="button" className="cx-pill cx-pill-btn" disabled={busy}
                       onClick={() => setNotes((current) => [current.trim(), feeling].filter(Boolean).join('\n').slice(0, 4000))}>
                       {feeling}
-                    </button>
+                    </WorkspaceButton>
                   ))}
                 </div>
                 <label className="eclipse-field">
@@ -407,7 +399,7 @@ export function EclipsePage({
                   <textarea rows={3} maxLength={4000} value={notes} disabled={busy} onChange={(event) => setNotes(event.target.value)}
                     placeholder="How do you feel about your next trade?" className="cx-textarea" />
                 </label>
-                <button type="button" className="cx-btn" disabled={busy || !notes.trim()} onClick={() => void saveStep(1)}>Save private note</button>
+                <WorkspaceButton type="button" className="cx-btn" disabled={busy || !notes.trim()} onClick={() => void saveStep(1)}>Save private note</WorkspaceButton>
               </>
             ) : plan && range ? (
               <>
@@ -437,43 +429,44 @@ export function EclipsePage({
                 </dl>
                 {step === 0 && plan.rationale && <p>{plan.rationale}</p>}
                 {step === 2 && <p>Save this stop level to your Eclipse review.</p>}
-                <button type="button" className="cx-btn" disabled={busy || completed[step]} onClick={() => void saveStep(step)}>
+                <WorkspaceButton type="button" className="cx-btn" disabled={busy || completed[step]} onClick={() => void saveStep(step)}>
                   {step === 0 ? (reviewed ? 'Plan reviewed' : 'Mark plan reviewed') : (confirmed ? 'Stop confirmed' : 'Confirm planned stop')}
-                </button>
+                </WorkspaceButton>
               </>
             ) : (
               <>
                 <p>Commit a trading plan to review its entry, stop and target here.</p>
-                <button type="button" className="cx-btn" onClick={onOpenCommit}>Open Commit</button>
+                <WorkspaceButton type="button" className="cx-btn" onClick={onOpenCommit}>Open Commit</WorkspaceButton>
               </>
             )}
           </section>
         )}
 
         {msg && <p role="status" className="text-xs text-[var(--cx-muted)]">{msg}</p>}
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="eclipse-actions">
           {!r.active ? (
-            <button
+            <WorkspaceButton
               type="button"
               disabled={busy}
               onClick={() => void setPause(true)}
               className="cx-pill cx-pill-btn !py-2.5 !px-5 text-xs inline-flex items-center gap-1.5"
             >
               <PauseCircle size={14} /> Pause new entries
-            </button>
+            </WorkspaceButton>
           ) : (
-            <button
+            <WorkspaceButton
               type="button"
               disabled={busy}
               onClick={() => void setPause(false)}
               className="cx-btn !py-2.5 !px-5 text-xs inline-flex items-center gap-1.5"
             >
               <PlayCircle size={14} /> Resume when ready
-            </button>
+            </WorkspaceButton>
           )}
-          <button type="button" disabled={busy} onClick={() => void handleReturn()} className="cx-pill cx-pill-btn !py-2.5 !px-5 text-xs">
+          <WorkspaceButton type="button" disabled={busy} onClick={() => void handleReturn()} className="cx-pill cx-pill-btn !py-2.5 !px-5 text-xs">
             Return to workspace
-          </button>
+          </WorkspaceButton>
+        </div>
         </div>
       </section>
 
@@ -486,13 +479,13 @@ export function EclipsePage({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <WorkspaceButton
             type="button"
             onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
             className="cx-pill cx-pill-btn"
           >
             {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
-          </button>
+          </WorkspaceButton>
         </div>
       </section>
 
@@ -508,7 +501,7 @@ export function EclipsePage({
       <section className="cx-g space-y-2">
         <div className="cx-k">Recovery context · recorded history</div>
         <p>{b.rapid > 0 || b.largerAfterLoss > 0 || b.violations > 0 ? `Your records include ${b.rapid} rapid post-loss entries, ${b.largerAfterLoss} larger same-market entries after losses and ${b.violations} recorded rule violations. These are observations, not evidence of your emotional state. Consider a voluntary break if useful.` : 'No such patterns are currently recorded. You can still take a break whenever you choose.'}</p>
-        <button type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</button>
+        <WorkspaceButton type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</WorkspaceButton>
       </section>
       <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery />
     </div>

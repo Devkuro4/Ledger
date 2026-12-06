@@ -6,6 +6,8 @@ import { useLivePrices } from '../live-prices';
 import { valuation, freshQuote, positionValue } from '../valuation';
 import { balanceHistory, equityWindow, type EquityRange } from './overview-history';
 import './overview.css';
+import { WorkspaceButton } from './WorkspaceButton';
+import { ArrowUpRight } from 'lucide-react';
 import { intelligence } from '../intelligence';
 import { freshGuard } from '../guard-model';
 import { spotChange } from '../market-ribbon-model';
@@ -170,6 +172,7 @@ export function OverviewPage({
 
   return (
     <div className="overview-board">
+      <div className="overview-heading"><div><h1>Overview</h1><p>Your performance. Your discipline.</p></div><WorkspaceButton className="cx-btn" onClick={() => onPage('Commit')}>New commitment <ArrowUpRight size={14} /></WorkspaceButton></div>
       <div className="overview-wave">
         <div className="relative w-full h-full">
           <svg
@@ -238,7 +241,7 @@ export function OverviewPage({
                 const chg = quote ? spotChange(quote.price, quote.stats?.open) : null;
                 const pctStr = chg == null ? '' : ` ${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`;
                 return (
-                  <button
+                  <WorkspaceButton
                     key={id}
                     type="button"
                     onClick={() => openMarket(id)}
@@ -246,7 +249,7 @@ export function OverviewPage({
                   >
                     {symbol} <b className="text-[var(--cx-text)] font-semibold">{quote ? compactPrice(quote.price) : '—'}</b>
                     {pctStr}
-                  </button>
+                  </WorkspaceButton>
                 );
               })}
             </div>
@@ -255,8 +258,7 @@ export function OverviewPage({
               <div className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</div>
               {v.equity === null && <p className="overview-caption">Awaiting fresh position prices</p>}
               <div
-                className="tabular-nums mt-0.5"
-                style={{ fontSize: 'clamp(44px, 5vw, 64px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.04 }}
+                className="tabular-nums mt-0.5 overview-equity"
               >
                 {moneyFmt.format(currentEquity)}
               </div>
@@ -268,7 +270,7 @@ export function OverviewPage({
 
             <div className="flex flex-wrap gap-2 pt-1">
               {RANGES.map((r) => (
-                <button
+                <WorkspaceButton
                   key={r.id}
                   type="button"
                   aria-pressed={activeRange === r.id}
@@ -276,7 +278,7 @@ export function OverviewPage({
                   className={`cx-pill cx-pill-btn ${activeRange === r.id ? 'on' : ''}`}
                 >
                   {r.label}
-                </button>
+                </WorkspaceButton>
               ))}
             </div>
           </div>
@@ -313,14 +315,14 @@ export function OverviewPage({
               <div className="text-[15px] my-1.5">
                 Streak <b>{intel.streak} trades</b>
               </div>
-              <button
+              <WorkspaceButton
                 type="button"
                 onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}
                 className="cx-k bg-transparent border-0 p-0 cursor-pointer hover:underline text-left"
                 style={{ color: 'var(--cx-text)' }}
               >
                 Guard · {guardModeText} · {entryStatus}
-              </button>
+              </WorkspaceButton>
             </div>
           </div>
       </div>
@@ -328,69 +330,23 @@ export function OverviewPage({
       <div className="overview-cards">
           <div className="cx-float-card flex flex-col min-h-[132px]">
             <div className="cx-k">Exposure</div>
-            <div className="flex flex-1 items-center justify-around gap-3 pt-3 pb-1">
+            <div className="flex-1 pt-3">
               {!exposureSpheres.length && <p className="overview-caption">No open positions</p>}
-              {exposureSpheres.map((s, idx) => {
-                const styles = [
-                  {
-                    size: 78,
-                    bg: 'radial-gradient(circle at 35% 30%, #fff, #a1a1aa)',
-                    shadow: '0 0 26px rgba(161,161,170,0.65)',
-                  },
-                  {
-                    size: 56,
-                    bg: 'radial-gradient(circle at 35% 30%, #e4e4e7, #71717a)',
-                    shadow: '0 0 22px rgba(113,113,122,0.55)',
-                  },
-                  {
-                    size: 44,
-                    bg: 'radial-gradient(circle at 35% 30%, #a1a1aa, #52525b)',
-                    shadow: '0 0 18px rgba(82,82,91,0.55)',
-                  },
-                ][idx] ?? {
-                  size: 44,
-                  bg: 'radial-gradient(circle at 35% 30%, #a1a1aa, #52525b)',
-                  shadow: '0 0 18px rgba(82,82,91,0.55)',
-                };
-                return (
-                  <button
-                    key={s.symbol}
-                    type="button"
-                    onClick={() => openMarket(s.market)}
-                    title={`Open ${s.market} in Terminal`}
-                    style={{
-                      display: 'grid',
-                      placeContent: 'center',
-                      textAlign: 'center',
-                      width: styles.size,
-                      height: styles.size,
-                      borderRadius: '50%',
-                      border: 0,
-                      cursor: 'pointer',
-                      background: styles.bg,
-                      boxShadow: styles.shadow,
-                    }}
-                  >
-                    <div className="cx-m text-xs font-medium text-[#050505] leading-tight">
-                      {s.symbol} {s.pct}%
-                    </div>
-                  </button>
-                );
-              })}
+              {exposureSpheres.map(s => <WorkspaceButton key={s.symbol} className="exposure-row" onClick={() => openMarket(s.market)} title={`Open ${s.market} in Terminal`}><span>{s.symbol}<span className="exposure-track"><i style={{ width: `${s.pct}%` }} /></span></span><b className="cx-m">{s.pct}%</b><ArrowUpRight size={13} /></WorkspaceButton>)}
             </div>
           </div>
 
           <div className="cx-float-card flex flex-col min-h-[132px]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="cx-k">Active commitments</div>
-              <button type="button" onClick={() => onPage('Commit')} className="text-xs underline underline-offset-2">
+              <WorkspaceButton type="button" onClick={() => onPage('Commit')} className="text-xs underline underline-offset-2">
                 {commitmentRows.length ? 'View plans' : 'New plan'}
-              </button>
+              </WorkspaceButton>
             </div>
             <div className="flex-1 flex flex-col justify-center">
               {commitmentRows.length > 0 ? (
                 commitmentRows.map(({ plan, badge }) => (
-                  <button type="button"
+                  <WorkspaceButton type="button"
                     key={plan.id}
                     className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
                     onClick={() => onPage('Commit')}
@@ -403,7 +359,7 @@ export function OverviewPage({
                       </span>
                     </span>
                     <span className="cx-pill !py-0.5 !px-2.5 text-[11px] shrink-0">{badge}</span>
-                  </button>
+                  </WorkspaceButton>
                 ))
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
@@ -425,7 +381,7 @@ export function OverviewPage({
                   const passed = checks.filter((c) => c.status === 'pass').length;
                   const total = checks.length;
                   return (
-                    <button type="button"
+                    <WorkspaceButton type="button"
                       key={execution.id}
                       className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
                       onClick={() => onReview(execution.id)}
@@ -440,16 +396,16 @@ export function OverviewPage({
                       <span className="cx-m" style={{ color: passed >= 3 ? 'var(--cx-text)' : 'var(--cx-muted)' }}>
                         {total ? `${passed} / ${total}` : '—'}
                       </span>
-                    </button>
+                    </WorkspaceButton>
                   );
                 })
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
                   No trades recorded yet.
                   {onStartPractice && (
-                    <button type="button" onClick={onStartPractice} className="block mt-2 underline text-[var(--cx-text)]">
+                    <WorkspaceButton type="button" onClick={onStartPractice} className="block mt-2 underline text-[var(--cx-text)]">
                       Try a practice trade
-                    </button>
+                    </WorkspaceButton>
                   )}
                 </div>
               )}

@@ -20,7 +20,7 @@
   --chart-bear: #b91c1c;
   --fin-up: #15803d;
   --fin-down: #b91c1c;
-  --fin-warn: #b45309;
+  --fin-warn: var(--negative);
   color-scheme: light;
 }
 
@@ -43,7 +43,7 @@
   --chart-bear: #ef4444;
   --fin-up: #22c55e;
   --fin-down: #ef4444;
-  --fin-warn: #f59e0b;
+  --fin-warn: var(--negative);
   color-scheme: dark;
 }
 
