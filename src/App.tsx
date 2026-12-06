@@ -133,8 +133,8 @@ export default function App() {
   const setPage = useCallback((destination: string) => {
     if (!PAGES.includes(destination)) return;
     const url = new URL(window.location.href);
-    if (destination === 'Home') url.searchParams.delete('page');
-    else url.searchParams.set('page', pageSlug(destination));
+    // Keep the Overview route explicit so links and refreshes return to the portfolio.
+    url.searchParams.set('page', pageSlug(destination));
     if (url.href !== window.location.href) window.history.pushState(null, '', url);
     setPageState(destination);
   }, []);
@@ -439,6 +439,21 @@ export default function App() {
 
   const ledgerAction = async (action: LedgerAction) => {
     await commit(j => changeLedger(j, action));
+  };
+
+  const saveLanternCoaching = async (value: Workspace['coaching'], expected: Workspace['coaching'], expectedMemory?: string) => {
+            await commit((j) => {
+              if (value && canonical(getBehavior(j)) !== expectedMemory) {
+                throw Error('Journal privacy or records changed during this review. Review consent and try again.');
+              }
+              if (canonical(j.coaching ?? null) !== canonical(expected ?? null)) {
+                throw Error('Coaching cache changed; refresh and retry.');
+              }
+              return {
+                ...j,
+                coaching: value ? decodeCoaching(value) : undefined,
+              };
+            });
   };
 
   const handlePage = useCallback((destination: string) => {
@@ -1119,20 +1134,7 @@ export default function App() {
         <LanternPage
           w={w}
           signedIn={Boolean(session && !local)}
-          onSaveCoaching={async (value, expected, expectedMemory) => {
-            await commit((j) => {
-              if (value && canonical(getBehavior(j)) !== expectedMemory) {
-                throw Error('Journal privacy or records changed during this review. Review consent and try again.');
-              }
-              if (canonical(j.coaching ?? null) !== canonical(expected ?? null)) {
-                throw Error('Coaching cache changed; refresh and retry.');
-              }
-              return {
-                ...j,
-                coaching: value ? decodeCoaching(value) : undefined,
-              };
-            });
-          }}
+          onSaveCoaching={saveLanternCoaching}
         />
       )}
 
@@ -1150,6 +1152,9 @@ export default function App() {
           paper={paper}
           onOpenCommit={() => handlePage('Commit')}
           onReturnWorkspace={() => handlePage('Home')}
+          signedIn={Boolean(session && !local)}
+          onSaveCoaching={saveLanternCoaching}
+          onJournal={() => handlePage('Journal')}
           onSaveRecovery={async (r, expected) => {
             await commit((j) => {
               const prior = j.recovery ?? emptyRecovery();

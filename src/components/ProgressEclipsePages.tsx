@@ -1,3 +1,5 @@
+import { LanternConversation } from './LanternConversation';
+import type { Coaching } from '../review-model';
 import {behaviorSignals} from '../behavior-signals';
 import React, { useRef, useState } from 'react';
 import { Check, PauseCircle, PlayCircle } from 'lucide-react';
@@ -234,12 +236,16 @@ export function EclipsePage({
   onOpenCommit,
   onSaveRecovery,
   onReturnWorkspace,
+  signedIn, onSaveCoaching, onJournal,
 }: {
   w: Workspace;
   paper: Paper;
   onOpenCommit: () => void;
   onSaveRecovery: (next: Recovery, expected: Recovery) => Promise<void>;
   onReturnWorkspace: () => void;
+  signedIn: boolean;
+  onSaveCoaching: (value: Coaching | undefined, expected: Coaching | undefined, expectedMemory?: string) => Promise<void>;
+  onJournal: () => void;
 }) {
   const r = w.recovery;
   const b = behavior(w);
@@ -499,6 +505,12 @@ export function EclipsePage({
           Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
         </p>
       </details>
+      <section className="cx-g space-y-2">
+        <div className="cx-k">Recovery context · recorded history</div>
+        <p>{b.rapid > 0 || b.largerAfterLoss > 0 || b.violations > 0 ? `Your records include ${b.rapid} rapid post-loss entries, ${b.largerAfterLoss} larger same-market entries after losses and ${b.violations} recorded rule violations. These are observations, not evidence of your emotional state. Consider a voluntary break if useful.` : 'No such patterns are currently recorded. You can still take a break whenever you choose.'}</p>
+        <button type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</button>
+      </section>
+      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery />
     </div>
   );
 }

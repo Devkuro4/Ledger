@@ -1,3 +1,4 @@
+import { LanternConversation } from './LanternConversation';
 import React, { useMemo, useRef, useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
@@ -389,6 +390,7 @@ export function LanternPage({
           )}
         </div>
       </details>
+      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} />
     </div>
   );
 }
