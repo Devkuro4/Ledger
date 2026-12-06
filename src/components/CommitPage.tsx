@@ -242,18 +242,34 @@ export function CommitPage({
 
   return (
     <div className="cx-page">
-      {/* Header Row */}
+      {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="cx-k">Commit · price ladder</div>
-          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
-            {candidate.market} <span className="cx-t capitalize">{candidate.side}</span>
+        <div className="space-y-1">
+          <div className="cx-k">
+            Commit · {candidate.market} <span className="capitalize">{candidate.side}</span> ·{' '}
+            {form.platform === 'simulation' ? 'Paper simulation' : form.platform}
+          </div>
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
+            {metrics.risk != null && metrics.reward != null
+              ? `Risk $${metrics.risk.toFixed(2)} to target $${metrics.reward.toFixed(2)}`
+              : `${candidate.market} ${candidate.side === 'long' ? 'Long' : 'Short'}`}
           </h1>
+          <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
+            Where will you enter and where will you exit if wrong?{' '}
+            {metrics.risk != null
+              ? `At ${Number(form.size || 0).toFixed(2)} units, you are risking about $${metrics.risk.toFixed(2)} before fees and slippage.`
+              : 'Enter valid entry, stop loss, and target levels to calculate risk.'}
+          </p>
         </div>
-        <div className="flex items-center gap-2 text-xs cx-m text-[var(--cx-muted)]">
-          <span>Worst-case risk {metrics.risk != null ? `$${metrics.risk.toFixed(2)}` : '—'}</span>
-          <span>·</span>
-          <span>Reward {metrics.reward != null ? `$${metrics.reward.toFixed(2)}` : '—'}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            disabled={busy || saving || issues.length > 0 || !form.rationale.trim()}
+            onClick={() => void submitPlan(false)}
+            className="cx-btn !py-2 !px-4 text-xs"
+          >
+            {saving ? 'Committing…' : 'Review & commit plan'}
+          </button>
         </div>
       </div>
 
@@ -313,33 +329,33 @@ export function CommitPage({
           <section className="cx-g flex-1 flex flex-col justify-between" aria-label="Plan Preview">
             <div>
               <div className="flex items-center justify-between">
-                <div className="cx-k">{supersedes ? 'Revise plan · Preview' : 'Plan Preview'}</div>
+                <div className="cx-k">{supersedes ? 'Revise plan · Preview' : 'Plan setup'}</div>
                 <button
                   type="button"
                   onClick={() => setEditingInline((v) => !v)}
                   className="text-[11px] text-[var(--cx-muted)] hover:text-[var(--cx-text)] inline-flex items-center gap-1 bg-transparent border-0 p-0 cursor-pointer"
                 >
                   <SlidersHorizontal size={11} />
-                  {editingInline ? 'Done' : 'Edit'}
+                  {editingInline ? 'Done editing' : 'Edit prices & size'}
                 </button>
               </div>
               {!editingInline ? (
                 <div className="mt-2">
                   <div className="cx-r cx-m">
-                    <span style={{ color: 'var(--cx-muted)' }}>Size</span>
-                    <span>{Number(form.size || 0).toFixed(2)}</span>
+                    <span style={{ color: 'var(--cx-muted)' }}>Entry / Stop / Target</span>
+                    <span>
+                      {fmt(candidate.entry)} / {fmt(candidate.stop)} / {fmt(candidate.target)}
+                    </span>
                   </div>
                   <div className="cx-r cx-m">
-                    <span style={{ color: 'var(--cx-muted)' }}>Leverage</span>
-                    <span>{form.leverage}×</span>
+                    <span style={{ color: 'var(--cx-muted)' }}>Size &amp; Leverage</span>
+                    <span>
+                      {Number(form.size || 0).toFixed(2)} units @ {form.leverage}×
+                    </span>
                   </div>
                   <div className="cx-r cx-m">
-                    <span style={{ color: 'var(--cx-muted)' }}>Account</span>
-                    <span>{form.platform === 'simulation' ? 'preview' : form.accountId || form.platform}</span>
-                  </div>
-                  <div className="cx-r">
-                    <span style={{ color: 'var(--cx-muted)' }}>Rationale</span>
-                    <span className="truncate max-w-[175px] text-right">{form.rationale || 'Add rationale'}</span>
+                    <span style={{ color: 'var(--cx-muted)' }}>Est. risk at stop</span>
+                    <span>{metrics.risk != null ? `$${metrics.risk.toFixed(2)}` : '—'}</span>
                   </div>
                 </div>
               ) : (
@@ -353,18 +369,18 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Side</span>
+                    <span className="text-[10px] text-[var(--cx-muted)]">Direction</span>
                     <select
                       className="cx-select !py-1.5"
                       value={form.side}
                       onChange={(e) => setForm({ ...form, side: e.target.value as 'long' | 'short' })}
                     >
-                      <option value="long">Long</option>
-                      <option value="short">Short</option>
+                      <option value="long">Long (profit if price rises)</option>
+                      <option value="short">Short (profit if price falls)</option>
                     </select>
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Entry</span>
+                    <span className="text-[10px] text-[var(--cx-muted)]">Entry price</span>
                     <input
                       type="number"
                       step="any"
@@ -374,7 +390,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Target</span>
+                    <span className="text-[10px] text-[var(--cx-muted)]">Target (take profit)</span>
                     <input
                       type="number"
                       step="any"
@@ -384,7 +400,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Stop</span>
+                    <span className="text-[10px] text-[var(--cx-muted)]">Stop loss (exit if wrong)</span>
                     <input
                       type="number"
                       step="any"
@@ -394,11 +410,14 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Size / Lev</span>
+                    <span className="text-[10px] text-[var(--cx-muted)]" title="Leverage multiplies both gains and losses on margin.">
+                      Size / Lev (×)
+                    </span>
                     <div className="flex gap-1">
                       <input
                         type="number"
                         step="any"
+                        aria-label="Position size"
                         className="cx-input cx-m !py-1.5"
                         value={form.size}
                         onChange={(e) => setForm({ ...form, size: e.target.value })}
@@ -407,6 +426,7 @@ export function CommitPage({
                         type="number"
                         step="1"
                         min="1"
+                        aria-label="Leverage"
                         className="cx-input cx-m !py-1.5 w-14"
                         value={form.leverage}
                         onChange={(e) => setForm({ ...form, leverage: e.target.value })}
@@ -415,6 +435,22 @@ export function CommitPage({
                   </label>
                 </div>
               )}
+              <div className="mt-3 space-y-1">
+                <span className="text-[10px] text-[var(--cx-muted)] block">
+                  Why this trade? (Required before committing)
+                </span>
+                <input
+                  type="text"
+                  maxLength={240}
+                  placeholder="e.g., Reclaim of support; exit below $147"
+                  className="cx-input !py-1.5 text-xs"
+                  value={form.rationale}
+                  onChange={(e) => setForm({ ...form, rationale: e.target.value })}
+                />
+              </div>
+              <p className="mt-2 text-[10px] text-[var(--cx-muted)]">
+                Leverage ({form.leverage}×) reduces margin required and magnifies gains or losses.
+              </p>
             </div>
 
             {/* Risk-per-Trade Position Size Calculator */}
@@ -525,12 +561,12 @@ export function CommitPage({
         </div>
       </div>
 
-      {/* Expandable Blueprint Controls */}
+      {/* Expandable More: Advanced Blueprint Controls & Mood Check-in */}
       <details className="cx-details">
         <summary>
-          <span>Configure blueprint parameters &amp; draft options</span>
+          <span>More · Venue, entry range, expiry &amp; optional mindset check-in</span>
           <span className="cx-k">
-            {candidate.market} · {candidate.side}
+            {form.platform === 'simulation' ? 'Paper simulation' : form.platform} · {candidate.market}
           </span>
         </summary>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -577,23 +613,35 @@ export function CommitPage({
               onChange={(e) => setForm({ ...form, expiresHours: e.target.value })}
             />
           </label>
-          <label className="space-y-1 sm:col-span-2">
-            <span className="text-[11px] text-[var(--cx-muted)]">Rationale</span>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--cx-muted)]">Account reference</span>
             <input
               type="text"
-              maxLength={240}
-              className="cx-input"
-              value={form.rationale}
-              onChange={(e) => setForm({ ...form, rationale: e.target.value })}
+              className="cx-input cx-m"
+              disabled={form.platform === 'simulation'}
+              value={form.platform === 'simulation' ? 'preview' : form.accountId}
+              onChange={(e) => setForm({ ...form, accountId: e.target.value })}
             />
           </label>
           <label className="space-y-1">
-            <span className="text-[11px] text-[var(--cx-muted)]">Mood</span>
+            <span className="text-[11px] text-[var(--cx-muted)]">Risk Limit ($)</span>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              className="cx-input cx-m"
+              value={form.riskLimit}
+              onChange={(e) => setForm({ ...form, riskLimit: e.target.value })}
+            />
+          </label>
+          <label className="space-y-1">
+            <span className="text-[11px] text-[var(--cx-muted)]">Mood (optional)</span>
             <select
               className="cx-select"
               value={form.mood}
               onChange={(e) => setForm({ ...form, mood: e.target.value as Mood | '' })}
             >
+              <option value="">Skip check-in</option>
               <option value="focused">Focused</option>
               <option value="calm">Calm</option>
               <option value="anxious">Anxious</option>
@@ -689,7 +737,9 @@ export function CommitPage({
             })}
           </div>
         ) : (
-          <p className="text-xs text-[var(--cx-muted)] py-3">No commitments match this filter.</p>
+          <p className="text-xs text-[var(--cx-muted)] py-3">
+            {plans.length === 0 ? 'No plans committed yet.' : 'No commitments match this filter.'}
+          </p>
         )}
       </section>
     </div>

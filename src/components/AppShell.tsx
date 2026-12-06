@@ -71,6 +71,8 @@ export function AppShell({
   notice,
   onSignOut,
   onOpenLanding,
+  onStartPractice,
+  walkthrough,
   children,
 }: {
   page: string;
@@ -83,6 +85,8 @@ export function AppShell({
   notice?: string;
   onSignOut: () => void;
   onOpenLanding?: () => void;
+  onStartPractice?: () => void;
+  walkthrough?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
@@ -191,6 +195,18 @@ export function AppShell({
                 <LogOut size={15} strokeWidth={1.6} />
               </button>
             </div>
+            {onStartPractice && (
+              <button
+                type="button"
+                className="w-full text-left text-[11px] text-[var(--cx-text)] font-medium hover:underline pt-1 cursor-pointer"
+                onClick={() => {
+                  drawer.current?.close();
+                  onStartPractice();
+                }}
+              >
+                Try a practice trade
+              </button>
+            )}
             {onOpenLanding && (
               <button
                 type="button"
@@ -295,6 +311,8 @@ export function AppShell({
           </button>
         </div>
       )}
+
+      {walkthrough}
 
       <main className={isConceptPage ? 'cx-stage-wrap' : 'ledger-main'} aria-label={PAGE_LABELS[page] ?? page}>
         {children}

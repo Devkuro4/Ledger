@@ -42,6 +42,7 @@ export function LanternPage({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const lockRef = useRef(false);
+  const moreRef = useRef<HTMLDetailsElement>(null);
 
   const a = intelligence(w);
   const stats = summary(w);
@@ -89,29 +90,49 @@ export function LanternPage({
   ).length;
 
   const heroHeadline = useMemo(() => {
-    if (weakest?.score === 100) return { before: 'Your recorded checks', highlight: 'follow', after: 'your plan' };
-    if (!weakest) return { before: 'Review your', highlight: 'habits', after: 'from evidence' };
+    if (!hasAnyEvidence) return { before: 'No trades', highlight: 'recorded', after: 'yet' };
+    if (weakest?.score === 100) return { before: 'Your next focus:', highlight: 'repeat', after: 'your plan discipline' };
+    if (!weakest) return { before: 'Your next focus:', highlight: 'keep following', after: 'your plans' };
     if (weakest.name === 'Exit') {
-      return { before: 'Your', highlight: 'exits', after: 'drift from your stops' };
+      return { before: 'Your next focus:', highlight: 'respect your planned exits', after: '' };
     }
     if (weakest.name === 'Entry') {
-      return { before: 'Your', highlight: 'entries', after: 'chase past plan levels' };
+      return { before: 'Your next focus:', highlight: 'respect your entry range', after: '' };
     }
     if (weakest.name === 'Size') {
-      return { before: 'Your', highlight: 'sizing', after: 'varies from your plan' };
+      return { before: 'Your next focus:', highlight: 'match your planned size', after: '' };
     }
-    return { before: 'Your', highlight: 'leverage', after: 'exceeds your cap' };
-  }, [weakest]);
+    return { before: 'Your next focus:', highlight: 'stay within your leverage cap', after: '' };
+  }, [hasAnyEvidence, weakest]);
+
+  const concreteNextAction = useMemo(() => {
+    if (!hasAnyEvidence) {
+      return 'Commit a trading plan in Commit and record your first paper or external execution to begin.';
+    }
+    if (weakest?.name === 'Exit' || manualExitsCount > 0) {
+      return 'Before entering your next voluntary trade, write down what price invalidates your setup and let your stop handle the exit.';
+    }
+    if (weakest?.name === 'Entry') {
+      return 'Set your entry price zone before price moves and skip chasing fills outside your tolerance.';
+    }
+    if (weakest?.name === 'Size') {
+      return 'Use the risk calculator in Commit so your position size never exceeds your per-trade risk limit.';
+    }
+    if (weakest?.name === 'Leverage') {
+      return 'Verify that order leverage matches your committed plan cap before approving the trade.';
+    }
+    return 'Continue logging planned rationales before entry and reviewing outcomes in Mirror.';
+  }, [hasAnyEvidence, weakest?.name, manualExitsCount]);
 
   const heroNarrative = useMemo(() => {
     if (!hasAnyEvidence) {
-      return 'Commit plans and record executions to surface deterministic discipline patterns across entry, sizing, leverage, and exits.';
+      return 'Commit plans and record trades to generate grounded coaching across entry, sizing, leverage, and exits.';
     }
     if (manualExitsCount > 0) {
-      return `In ${manualExitsCount} of ${w.executions.length} recent trades the exit was manual, which can’t be verified against your plan.`;
+      return `In ${manualExitsCount} of ${w.executions.length} recent trades the exit was manual or unverified against your plan.`;
     }
     if (weakest && (weakest.score ?? 100) < 75) {
-      return `${weakest.name} adherence is currently ${weakest.score}% across ${weakest.count} observations. Review deviations before your next session.`;
+      return `${weakest.name} adherence is ${weakest.score}% across ${weakest.count} evaluated trades.`;
     }
     if (stats.score == null) return 'Complete execution evidence is needed for an overall discipline score.';
     return `Across ${w.executions.length} recorded trades, your adherence averages ${stats.score}% with a ${a.streak}-trade compliant streak.`;
@@ -183,15 +204,32 @@ export function LanternPage({
         </div>
 
         {/* Right Focus + Equal-Height Cards */}
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div>
-            <div className="cx-k">Lantern · this week’s focus</div>
-            <h1 className="mt-1.5 text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+            <div className="cx-k">Lantern · Next-trade coaching</div>
+            <h1 className="mt-1.5 text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
               {heroHeadline.before} <span className="cx-t">{heroHeadline.highlight}</span> {heroHeadline.after}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-[15px] leading-relaxed text-[var(--cx-subtle)] max-w-2xl">
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--cx-subtle)] max-w-2xl">
               {heroNarrative}
             </p>
+            <div className="mt-3 cx-g !py-2.5 !px-3.5 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-[var(--cx-text)] leading-snug max-w-xl">
+                <strong className="font-semibold">Next action:</strong> {concreteNextAction}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (moreRef.current) {
+                    moreRef.current.open = true;
+                    moreRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                className="cx-pill cx-pill-btn !py-1 !px-3 text-[11px] shrink-0"
+              >
+                View supporting trades
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_minmax(160px,.62fr)] gap-4 items-stretch">
@@ -265,10 +303,10 @@ export function LanternPage({
         </section>
       )}
 
-      {/* Topics, Evidence & Review History */}
-      <details className="cx-details">
+      {/* More: Supporting Trades, Topics & Review History */}
+      <details ref={moreRef} className="cx-details">
         <summary>
-          <span>Coaching topics, execution evidence &amp; history</span>
+          <span>More · Supporting trades, coaching topics &amp; history</span>
           <span className="cx-k">{TOPICS.find((t) => t.id === topic)?.label}</span>
         </summary>
         <div className="space-y-4">

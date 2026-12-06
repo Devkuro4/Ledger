@@ -117,10 +117,12 @@ export function LandingPage({
   onStart,
   onLogin,
   onPreview,
+  onPractice,
 }: {
   onStart: () => void;
   onLogin: () => void;
   onPreview: () => void;
+  onPractice?: () => void;
 }) {
   const [activeSystem, setActiveSystem] = useState<string>('commit');
   const [themeSample, setThemeSample] = useState<'dark' | 'light'>('dark');
@@ -184,10 +186,24 @@ export function LandingPage({
               An AI-powered trading discipline and behavioral intelligence platform. Commit structured setups, enforce personal risk rules, and review every execution against your original intent.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              {onPractice && (
+                <button
+                  type="button"
+                  onClick={onPractice}
+                  className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Try a practice trade
+                  <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onStart}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                className={`inline-flex items-center gap-2 px-6 py-3 text-sm font-medium transition-opacity whitespace-nowrap shrink-0 cursor-pointer ${
+                  onPractice
+                    ? 'border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--fg)]'
+                    : 'bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90'
+                }`}
               >
                 Create workspace
                 <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
@@ -473,7 +489,7 @@ export function LandingPage({
             <a href="/trust" className="hover:text-[var(--fg)] transition-colors">
               Privacy &amp; Trust
             </a>
-            <span>Paper workspace · Native perpetual execution on hold</span>
+            <span>Paper simulation · Solana Devnet read-only &amp; external sync</span>
           </div>
         </div>
       </footer>

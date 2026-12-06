@@ -101,6 +101,7 @@ export function TerminalPage({
   const [hideDrawings, setHideDrawings] = useState(false);
   const [crossPrice, setCrossPrice] = useState<number | null>(null);
   const [snapOhlc, setSnapOhlc] = useState(false);
+  const [fitPlan, setFitPlan] = useState(true);
   const [showColorMenu, setShowColorMenu] = useState(false);
 
   const [colors, setColors] = useState<Record<string, string>>(() => {
@@ -272,13 +273,32 @@ export function TerminalPage({
   // Chart calculations
   const allCandles = snapshot?.market === market && snapshot.interval === interval ? snapshot.candles : [];
   const rows = allCandles.slice(-zoom);
-  const low = rows.length ? Math.min(...rows.map((c) => c.low)) : 0;
-  const high = rows.length ? Math.max(...rows.map((c) => c.high)) : 1;
-  const pad = Math.max((high - low) * 0.08, high * 0.0001);
+  const openPositions = book.positions.filter((p) => p.status === 'open');
+  const openMarketPositions = openPositions.filter((p) => p.plan.market === market);
+  const activePlanOnMarket = activePlan && activePlan.market === market ? activePlan : null;
+
+  const extraScalePrices = fitPlan
+    ? [
+        ...(activePlanOnMarket ? [activePlanOnMarket.entry, activePlanOnMarket.stop, activePlanOnMarket.target] : []),
+        ...openMarketPositions.flatMap((p) => [p.entry, p.plan.stop, p.plan.target]),
+        ...(q?.price && Number.isFinite(q.price) ? [q.price] : []),
+      ].filter((n) => Number.isFinite(n) && n > 0)
+    : [];
+
+  const candleLow = rows.length ? Math.min(...rows.map((c) => c.low)) : 0;
+  const candleHigh = rows.length ? Math.max(...rows.map((c) => c.high)) : 1;
+  const low = rows.length ? Math.min(candleLow, ...extraScalePrices) : 0;
+  const high = rows.length ? Math.max(candleHigh, ...extraScalePrices) : 1;
+  const pad = Math.max((high - low) * 0.09, high * 0.0005);
   const minP = low - pad;
   const maxP = high + pad;
-  const chartY = (v: number) => 16 + ((maxP - v) / Math.max(maxP - minP, 1e-9)) * 224;
-  const stepX = 660 / Math.max(1, rows.length);
+
+  const chartPlotW = 676;
+  const chartPlotTop = 16;
+  const chartPlotBottom = 240;
+  const chartPlotH = chartPlotBottom - chartPlotTop;
+  const chartY = (v: number) => chartPlotTop + ((maxP - v) / Math.max(maxP - minP, 1e-9)) * chartPlotH;
+  const stepX = chartPlotW / Math.max(1, rows.length);
   const maxVol = Math.max(1, ...rows.map((c) => c.volume));
   const selectedCandle = rows[hoverIdx ?? rows.length - 1];
   const averages =
@@ -295,10 +315,10 @@ export function TerminalPage({
     const matrix = e.currentTarget.getScreenCTM();
     if (!matrix || !rows.length) return null;
     const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
-    if (pt.x < 0 || pt.x >= 660 || pt.y < 16 || pt.y > 240) return null;
+    if (pt.x < 0 || pt.x >= chartPlotW || pt.y < chartPlotTop || pt.y > chartPlotBottom) return null;
     const idx = Math.min(rows.length - 1, Math.floor(pt.x / stepX));
     const c = rows[idx];
-    const rawPrice = maxP - ((pt.y - 16) / 224) * (maxP - minP);
+    const rawPrice = maxP - ((pt.y - chartPlotTop) / chartPlotH) * (maxP - minP);
     const snapped = [c.open, c.high, c.low, c.close].reduce((a, b) =>
       Math.abs(a - rawPrice) < Math.abs(b - rawPrice) ? a : b
     );
@@ -320,20 +340,99 @@ export function TerminalPage({
     setDrawStart(null);
   };
 
-  // Overlay levels from active plan + open positions in this market
-  const openPositions = book.positions.filter((p) => p.status === 'open');
-  const overlayLevels = [
-    ...(activePlan && activePlan.market === market
+  type ChartLevelOverlay = {
+    key: string;
+    price: number;
+    label: string;
+    color: string;
+    dash?: string;
+    width?: number;
+  };
+
+  const overlayLevels: ChartLevelOverlay[] = [
+    ...(activePlanOnMarket
       ? [
-          { price: activePlan.entry, label: 'Plan Entry' },
-          { price: activePlan.stop, label: 'Plan Stop' },
-          { price: activePlan.target, label: 'Plan Target' },
+          { key: 'plan-target', price: activePlanOnMarket.target, label: 'TARGET', color: 'var(--fin-up)', dash: '4 4', width: 1.25 },
+          { key: 'plan-entry', price: activePlanOnMarket.entry, label: 'PLAN', color: 'var(--fg)', dash: '2 4', width: 1.15 },
+          { key: 'plan-stop', price: activePlanOnMarket.stop, label: 'STOP', color: 'var(--fin-down)', dash: '4 4', width: 1.25 },
         ]
       : []),
-    ...openPositions
-      .filter((p) => p.plan.market === market)
-      .map((p) => ({ price: p.entry, label: `Pos ${p.plan.side.toUpperCase()}` })),
+    ...openMarketPositions.flatMap((p) => {
+      const items: ChartLevelOverlay[] = [
+        {
+          key: `pos-entry-${p.id}`,
+          price: p.entry,
+          label: `${p.plan.side === 'long' ? 'LONG' : 'SHORT'} ENTRY`,
+          color: p.plan.side === 'long' ? 'var(--fin-up)' : 'var(--fin-down)',
+          width: 1.6,
+        },
+      ];
+      if (!activePlanOnMarket || activePlanOnMarket.id !== p.plan.id) {
+        items.push(
+          { key: `pos-target-${p.id}`, price: p.plan.target, label: 'POS TARGET', color: 'var(--fin-up)', dash: '4 4', width: 1.1 },
+          { key: `pos-stop-${p.id}`, price: p.plan.stop, label: 'POS STOP', color: 'var(--fin-down)', dash: '4 4', width: 1.1 }
+        );
+      }
+      return items;
+    }),
   ];
+
+  // Spread right-rail level labels so Target / Entry / Stop tags never stack
+  const placedLevels = (() => {
+    const visible = overlayLevels
+      .filter((l) => Number.isFinite(l.price) && l.price >= minP && l.price <= maxP)
+      .map((l) => ({ ...l, rawY: chartY(l.price), labelY: chartY(l.price) }))
+      .sort((a, b) => a.rawY - b.rawY);
+    const minGap = 14;
+    for (let i = 0; i < visible.length; i++) {
+      visible[i].labelY = Math.max(chartPlotTop + 8, Math.min(chartPlotBottom - 6, visible[i].labelY));
+      if (i > 0 && visible[i].labelY - visible[i - 1].labelY < minGap) {
+        visible[i].labelY = Math.min(chartPlotBottom - 6, visible[i - 1].labelY + minGap);
+      }
+    }
+    for (let i = visible.length - 2; i >= 0; i--) {
+      if (visible[i + 1].labelY - visible[i].labelY < minGap) {
+        visible[i].labelY = Math.max(chartPlotTop + 8, visible[i + 1].labelY - minGap);
+      }
+    }
+    return visible;
+  })();
+
+  // Actual Entry & Exit markers mapped onto visible candles
+  const candleIntervalSec =
+    rows.length >= 2 ? Math.max(60, rows[1].time - rows[0].time) : 900;
+  const chartFills = (() => {
+    if (!rows.length) return [];
+    const firstT = rows[0].time;
+    const lastT = rows[rows.length - 1].time + candleIntervalSec;
+    return book.events
+      .map((ev, idx) => {
+        const pos = book.positions.find((p) => p.id === ev.position);
+        if (!pos || pos.plan.market !== market) return null;
+        const t = Date.parse(ev.at) / 1000;
+        if (!Number.isFinite(t) || t < firstT || t > lastT) return null;
+        let barIdx = rows.findIndex((c) => t >= c.time && t < c.time + candleIntervalSec);
+        if (barIdx < 0) {
+          barIdx = rows.reduce(
+            (best, c, i) => (Math.abs(c.time - t) < Math.abs(rows[best].time - t) ? i : best),
+            0
+          );
+        }
+        return {
+          key: `${ev.position}-${ev.kind}-${idx}`,
+          positionId: ev.position,
+          kind: ev.kind as 'open' | 'close',
+          side: pos.plan.side,
+          price: ev.price,
+          size: ev.size,
+          at: ev.at,
+          x: (barIdx + 0.5) * stepX,
+          y: chartY(ev.price),
+          pnl: pos.status === 'closed' ? pos.pnl : undefined,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null && x.price >= minP && x.price <= maxP);
+  })();
 
   const v = valuation(book, live.quotes, live.now);
   const nowIso = () => new Date().toISOString();
@@ -438,7 +537,10 @@ export function TerminalPage({
       <section className="ledger-glass ledger-terminal-market">
         <div className="ledger-terminal-instrument">
           <span className="ledger-market-orb" aria-hidden="true" />
-          <div><h1>{market}</h1><p className="ledger-terminal-muted">Spot reference</p></div>
+          <div>
+            <h1>{market}</h1>
+            <p className="ledger-terminal-muted">Paper simulation · Spot reference</p>
+          </div>
           <div className="font-mono">
             <div className="text-lg font-semibold leading-none">{q ? `$${numFmt(q.price)}` : '—'}</div>
             <div
@@ -531,6 +633,19 @@ export function TerminalPage({
             </div>
 
             <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                aria-pressed={fitPlan}
+                onClick={() => setFitPlan((v) => !v)}
+                className={`px-2 py-1 text-[11px] font-mono border cursor-pointer ${
+                  fitPlan
+                    ? 'border-[var(--fg)] text-[var(--fg)] bg-[var(--bg-muted)]'
+                    : 'border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)]'
+                }`}
+                title="Auto-scale chart to show Plan Entry, Stop, and Target"
+              >
+                Fit Plan
+              </button>
               <label className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--muted)]">
                 Zoom
                 <input
@@ -700,8 +815,8 @@ export function TerminalPage({
               </div>
             ) : rows.length > 0 ? (
               <svg
-                viewBox="0 0 760 320"
-                className="w-full h-[340px] select-none"
+                viewBox="0 0 800 324"
+                className={`w-full h-[350px] select-none ${tool !== 'cursor' ? 'cursor-crosshair' : ''}`}
                 role="img"
                 aria-label={`${snapshot?.product ?? market} spot chart`}
                 onPointerLeave={() => {
@@ -720,64 +835,144 @@ export function TerminalPage({
                 }}
                 onPointerDown={placeDrawing}
               >
-                <rect width="760" height="320" fill={colors.background ?? 'var(--chart-bg)'} />
+                <defs>
+                  <clipPath id="term-plot-clip">
+                    <rect x="0" y={chartPlotTop} width={chartPlotW} height={chartPlotH} />
+                  </clipPath>
+                </defs>
+                <rect width="800" height="324" fill={colors.background ?? 'var(--chart-bg)'} rx="8" />
+
+                {/* Shaded Plan Reward / Risk & Entry Zones */}
+                <g clipPath="url(#term-plot-clip)">
+                  {activePlanOnMarket && (
+                    <>
+                      <rect
+                        x="0"
+                        width={chartPlotW}
+                        y={Math.min(chartY(activePlanOnMarket.entry), chartY(activePlanOnMarket.target))}
+                        height={Math.abs(chartY(activePlanOnMarket.entry) - chartY(activePlanOnMarket.target))}
+                        fill="var(--fin-up)"
+                        fillOpacity="0.055"
+                      />
+                      <rect
+                        x="0"
+                        width={chartPlotW}
+                        y={Math.min(chartY(activePlanOnMarket.entry), chartY(activePlanOnMarket.stop))}
+                        height={Math.abs(chartY(activePlanOnMarket.entry) - chartY(activePlanOnMarket.stop))}
+                        fill="var(--fin-down)"
+                        fillOpacity="0.055"
+                      />
+                      {activePlanOnMarket.entryMin && activePlanOnMarket.entryMax && (
+                        <rect
+                          x="0"
+                          width={chartPlotW}
+                          y={Math.min(chartY(activePlanOnMarket.entryMin), chartY(activePlanOnMarket.entryMax))}
+                          height={Math.max(2, Math.abs(chartY(activePlanOnMarket.entryMin) - chartY(activePlanOnMarket.entryMax)))}
+                          fill="var(--fg)"
+                          fillOpacity="0.07"
+                        />
+                      )}
+                    </>
+                  )}
+                  {q?.price &&
+                    openMarketPositions.map((pos) => {
+                      const winning = (q.price - pos.entry) * (pos.plan.side === 'long' ? 1 : -1) >= 0;
+                      return (
+                        <rect
+                          key={`pnl-band-${pos.id}`}
+                          x="0"
+                          width={chartPlotW}
+                          y={Math.min(chartY(pos.entry), chartY(q.price))}
+                          height={Math.abs(chartY(pos.entry) - chartY(q.price))}
+                          fill={winning ? 'var(--fin-up)' : 'var(--fin-down)'}
+                          fillOpacity="0.07"
+                        />
+                      );
+                    })}
+                </g>
+
+                {/* Horizontal Grid & Right Price Axis */}
                 {[0, 1, 2, 3, 4].map((i) => {
                   const p = maxP - ((maxP - minP) * i) / 4;
                   const py = chartY(p);
                   return (
                     <g key={i}>
-                      <line x1="0" x2="660" y1={py} y2={py} stroke={colors.grid ?? 'var(--border)'} strokeWidth="1" />
-                      <text x="668" y={py + 4} fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
+                      <line x1="0" x2={chartPlotW} y1={py} y2={py} stroke={colors.grid ?? 'var(--border)'} strokeWidth="1" />
+                      <text x={chartPlotW + 10} y={py + 3.5} fill="var(--muted)" fontSize="10" fontFamily="JetBrains Mono">
                         {numFmt(p)}
                       </text>
                     </g>
                   );
                 })}
 
-                {chartType !== 'candles' && (
-                  <>
-                    <path
-                      d={
-                        rows.map((c, i) => `${i ? 'L' : 'M'}${(i + 0.5) * stepX} ${chartY(c.close)}`).join(' ') +
-                        (chartType === 'area' ? ` L${(rows.length - 0.5) * stepX} 240 L${stepX * 0.5} 240 Z` : '')
-                      }
-                      fill={chartType === 'area' ? 'var(--chart-area)' : 'none'}
-                    />
-                    <polyline
-                      points={rows.map((c, i) => `${(i + 0.5) * stepX},${chartY(c.close)}`).join(' ')}
-                      fill="none"
-                      stroke={colors.bull ?? 'var(--chart-bull)'}
-                      strokeWidth="1.75"
-                    />
-                  </>
-                )}
+                {/* Volume Section Divider */}
+                <line x1="0" x2={chartPlotW} y1="248" y2="248" stroke={colors.grid ?? 'var(--border)'} strokeOpacity="0.6" strokeWidth="1" />
+
+                {/* Candles / Line / Area + Volume */}
+                <g clipPath="url(#term-plot-clip)">
+                  {chartType !== 'candles' && (
+                    <>
+                      <path
+                        d={
+                          rows.map((c, i) => `${i ? 'L' : 'M'}${(i + 0.5) * stepX} ${chartY(c.close)}`).join(' ') +
+                          (chartType === 'area' ? ` L${(rows.length - 0.5) * stepX} ${chartPlotBottom} L${stepX * 0.5} ${chartPlotBottom} Z` : '')
+                        }
+                        fill={chartType === 'area' ? 'var(--chart-area)' : 'none'}
+                      />
+                      <polyline
+                        points={rows.map((c, i) => `${(i + 0.5) * stepX},${chartY(c.close)}`).join(' ')}
+                        fill="none"
+                        stroke={colors.bull ?? 'var(--fg)'}
+                        strokeWidth="1.85"
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                      />
+                    </>
+                  )}
+
+                  {chartType === 'candles' &&
+                    rows.map((c, i) => {
+                      const cx = (i + 0.5) * stepX;
+                      const col = c.close >= c.open ? colors.bull ?? 'var(--chart-bull)' : colors.bear ?? 'var(--chart-bear)';
+                      const barW = Math.max(2, Math.min(13, stepX * 0.66));
+                      return (
+                        <g key={c.time} opacity={hoverIdx === i ? 1 : 0.9}>
+                          <line
+                            x1={cx}
+                            x2={cx}
+                            y1={chartY(c.high)}
+                            y2={chartY(c.low)}
+                            stroke={colors.wick ?? col}
+                            strokeWidth={hoverIdx === i ? 1.5 : 1.15}
+                          />
+                          <rect
+                            x={cx - barW / 2}
+                            width={barW}
+                            y={Math.min(chartY(c.open), chartY(c.close))}
+                            height={Math.max(1.5, Math.abs(chartY(c.open) - chartY(c.close)))}
+                            rx="1.2"
+                            fill={col}
+                          />
+                        </g>
+                      );
+                    })}
+                </g>
 
                 {rows.map((c, i) => {
                   const cx = (i + 0.5) * stepX;
                   const col = c.close >= c.open ? colors.bull ?? 'var(--chart-bull)' : colors.bear ?? 'var(--chart-bear)';
+                  const barW = Math.max(1.5, Math.min(12, stepX * 0.62));
                   return (
-                    <g key={c.time}>
-                      {chartType === 'candles' && (
-                        <>
-                          <line x1={cx} x2={cx} y1={chartY(c.high)} y2={chartY(c.low)} stroke={colors.wick ?? col} strokeWidth="1" />
-                          <rect
-                            x={cx - stepX * 0.32}
-                            width={Math.max(1.5, stepX * 0.64)}
-                            y={Math.min(chartY(c.open), chartY(c.close))}
-                            height={Math.max(1.5, Math.abs(chartY(c.open) - chartY(c.close)))}
-                            fill={col}
-                          />
-                        </>
-                      )}
-                      <rect
-                        x={cx - stepX * 0.32}
-                        width={Math.max(1.5, stepX * 0.64)}
-                        y={292 - (c.volume / maxVol) * 38}
-                        height={(c.volume / maxVol) * 38}
-                        fill={colors.volume ?? col}
-                        opacity="0.38"
-                      />
-                    </g>
+                    <rect
+                      key={`vol-${c.time}`}
+                      x={cx - barW / 2}
+                      width={barW}
+                      y={292 - (c.volume / maxVol) * 38}
+                      height={(c.volume / maxVol) * 38}
+                      rx="1"
+                      fill={colors.volume ?? col}
+                      opacity="0.34"
+                    />
                   );
                 })}
 
@@ -787,33 +982,170 @@ export function TerminalPage({
                       points={averages.flatMap((val, i) => (val === null ? [] : [`${(i + 0.5) * stepX},${chartY(val)}`])).join(' ')}
                       fill="none"
                       stroke="var(--fg)"
-                      opacity="0.8"
+                      opacity="0.75"
                       strokeWidth="1.35"
                     />
                   )}
-                  {overlayLevels
-                    .filter((l) => Number.isFinite(l.price) && l.price >= minP && l.price <= maxP)
-                    .map((l, i) => (
-                      <g key={i}>
-                        <line x1="0" x2="660" y1={chartY(l.price)} y2={chartY(l.price)} stroke="var(--fg)" opacity="0.65" strokeDasharray="5 4" />
-                        <text x="654" y={chartY(l.price) - 4} textAnchor="end" fill="var(--fg)" fontSize="10" fontFamily="JetBrains Mono">
-                          {l.label} {numFmt(l.price)}
+
+                  {/* Planned Target / Entry / Stop & Open Position Levels */}
+                  {placedLevels.map((l) => (
+                    <g key={l.key}>
+                      <line
+                        x1="0"
+                        x2={chartPlotW}
+                        y1={l.rawY}
+                        y2={l.rawY}
+                        stroke={l.color}
+                        strokeOpacity={l.dash ? 0.72 : 0.92}
+                        strokeWidth={l.width ?? 1.25}
+                        strokeDasharray={l.dash}
+                      />
+                      <text
+                        x={chartPlotW + 10}
+                        y={l.labelY + 3.5}
+                        fill={l.color}
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fontFamily="JetBrains Mono"
+                      >
+                        {l.label} {numFmt(l.price)}
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Live Spot Price Line & Right-Rail Pill */}
+                  {q?.price && q.price >= minP && q.price <= maxP && (
+                    <g>
+                      <line
+                        x1="0"
+                        x2={chartPlotW}
+                        y1={chartY(q.price)}
+                        y2={chartY(q.price)}
+                        stroke="var(--fg)"
+                        strokeOpacity="0.45"
+                        strokeDasharray="2 3"
+                      />
+                      <rect
+                        x={chartPlotW + 6}
+                        y={chartY(q.price) - 8}
+                        width="72"
+                        height="16"
+                        rx="3"
+                        fill="var(--fg)"
+                      />
+                      <text
+                        x={chartPlotW + 11}
+                        y={chartY(q.price) + 3.5}
+                        fill="var(--bg)"
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fontFamily="JetBrains Mono"
+                      >
+                        {numFmt(q.price)}
+                      </text>
+                    </g>
+                  )}
+
+                  {/* Actual Entry & Exit Connectors Between Matching Fills */}
+                  {(() => {
+                    const pairs: React.ReactElement[] = [];
+                    const entries = chartFills.filter((f) => f.kind === 'open');
+                    entries.forEach((en) => {
+                      const ex = chartFills.find((f) => f.positionId === en.positionId && f.kind === 'close');
+                      if (ex) {
+                        pairs.push(
+                          <line
+                            key={`path-${en.positionId}`}
+                            x1={en.x}
+                            y1={en.y}
+                            x2={ex.x}
+                            y2={ex.y}
+                            stroke="var(--fg)"
+                            strokeOpacity="0.55"
+                            strokeWidth="1.25"
+                            strokeDasharray="3 3"
+                          />
+                        );
+                      }
+                    });
+                    return pairs;
+                  })()}
+
+                  {/* Actual Entry & Exit Markers on Candlesticks */}
+                  {chartFills.map((f) => {
+                    const isEntry = f.kind === 'open';
+                    const isLong = f.side === 'long';
+                    const arrowUp = (isEntry && isLong) || (!isEntry && !isLong);
+                    const color = isEntry
+                      ? isLong
+                        ? 'var(--fin-up)'
+                        : 'var(--fin-down)'
+                      : typeof f.pnl === 'number'
+                        ? f.pnl >= 0
+                          ? 'var(--fin-up)'
+                          : 'var(--fin-down)'
+                        : 'var(--fg)';
+                    const pts = arrowUp
+                      ? `${f.x},${f.y - 6} ${f.x - 5},${f.y + 4} ${f.x + 5},${f.y + 4}`
+                      : `${f.x},${f.y + 6} ${f.x - 5},${f.y - 4} ${f.x + 5},${f.y - 4}`;
+                    const labelY = arrowUp ? Math.min(chartPlotBottom - 6, f.y + 16) : Math.max(chartPlotTop + 11, f.y - 11);
+
+                    return (
+                      <g key={f.key}>
+                        <circle cx={f.x} cy={f.y} r="10" fill={color} fillOpacity="0.18" />
+                        <polygon points={pts} fill={color} stroke="var(--bg)" strokeWidth="1" />
+                        <text
+                          x={Math.max(36, Math.min(chartPlotW - 36, f.x))}
+                          y={labelY}
+                          textAnchor="middle"
+                          fill={color}
+                          fontSize="9.5"
+                          fontWeight="700"
+                          fontFamily="JetBrains Mono"
+                        >
+                          {isEntry ? (isLong ? 'BUY' : 'SELL') : 'EXIT'} {numFmt(f.price)}
                         </text>
                       </g>
-                    ))}
+                    );
+                  })}
+
+                  {/* User Drawings */}
                   {!hideDrawings &&
                     marks.map((m, i) => {
                       const a = xAt(m.a.time);
                       const b = xAt(m.b.time);
                       if (m.kind === 'horizontal') {
-                        return <line key={i} x1="0" x2="660" y1={chartY(m.a.price)} y2={chartY(m.a.price)} stroke="var(--fg)" strokeWidth="1.25" />;
+                        return (
+                          <line
+                            key={i}
+                            x1="0"
+                            x2={chartPlotW}
+                            y1={chartY(m.a.price)}
+                            y2={chartY(m.a.price)}
+                            stroke="var(--fg)"
+                            strokeWidth="1.25"
+                          />
+                        );
                       }
                       if (a === null || b === null) return null;
                       if (m.kind === 'fib') {
                         return fib(m.a.price, m.b.price).map((f) => (
                           <g key={f.ratio}>
-                            <line x1={Math.min(a, b)} x2={Math.max(a, b)} y1={chartY(f.price)} y2={chartY(f.price)} stroke="var(--fg)" opacity="0.55" />
-                            <text x={Math.max(a, b) + 4} y={chartY(f.price) - 3} fill="var(--fg)" fontSize="9" fontFamily="JetBrains Mono">
+                            <line
+                              x1={Math.min(a, b)}
+                              x2={Math.max(a, b)}
+                              y1={chartY(f.price)}
+                              y2={chartY(f.price)}
+                              stroke="var(--fg)"
+                              opacity="0.55"
+                            />
+                            <text
+                              x={Math.max(a, b) + 4}
+                              y={chartY(f.price) - 3}
+                              fill="var(--fg)"
+                              fontSize="9"
+                              fontFamily="JetBrains Mono"
+                            >
                               {f.ratio}
                             </text>
                           </g>
@@ -849,8 +1181,8 @@ export function TerminalPage({
                   )}
                   {crossPrice !== null && (
                     <>
-                      <line x1="0" x2="660" y1={chartY(crossPrice)} y2={chartY(crossPrice)} stroke="var(--muted)" strokeDasharray="3 4" />
-                      <text x="668" y={chartY(crossPrice) - 4} fill="var(--fg)" fontSize="10" fontFamily="JetBrains Mono">
+                      <line x1="0" x2={chartPlotW} y1={chartY(crossPrice)} y2={chartY(crossPrice)} stroke="var(--muted)" strokeDasharray="3 4" />
+                      <text x={chartPlotW + 10} y={chartY(crossPrice) - 4} fill="var(--fg)" fontSize="10" fontFamily="JetBrains Mono">
                         {numFmt(crossPrice)}
                       </text>
                     </>
@@ -862,8 +1194,8 @@ export function TerminalPage({
                 {[0, Math.floor(rows.length / 2), rows.length - 1].map((idx, k) => (
                   <text
                     key={k}
-                    x={k === 2 ? 660 : idx * stepX}
-                    y="312"
+                    x={k === 2 ? chartPlotW : idx * stepX}
+                    y="314"
                     textAnchor={k === 2 ? 'end' : k === 1 ? 'middle' : 'start'}
                     fill="var(--muted)"
                     fontSize="10"
@@ -876,7 +1208,11 @@ export function TerminalPage({
             ) : null}
 
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
-              <span>Coinbase Exchange spot candles · Not perpetual liquidity</span>
+              <span>
+                Coinbase spot candles ·{' '}
+                <span className="text-[var(--fg)] font-mono">▲ Entry</span> ·{' '}
+                <span className="text-[var(--fg)] font-mono">▼ Exit</span> · Dashed lines show Target / Plan / Stop
+              </span>
               <span className="font-mono">{rows.length} bars · Refreshes every 45s</span>
             </div>
           </div>
@@ -923,8 +1259,11 @@ export function TerminalPage({
           <div className="p-4">
             {dockTab === 'positions' && (
               <>
+                <p className="text-[11px] text-[var(--muted)] mb-2">
+                  Reduce-only exits: Closing or reducing an open position is always allowed, even during a Strict Guard block or Eclipse pause.
+                </p>
                 {!openPositions.length ? (
-                  <p className="text-xs text-[var(--muted)]">No open simulated positions.</p>
+                  <p className="text-xs text-[var(--muted)]">No open positions yet.</p>
                 ) : (
                   <div className="space-y-2">
                     {openPositions.map((p) => {
@@ -1064,7 +1403,7 @@ export function TerminalPage({
                   </button>
                 </div>
                 {!book.events.length ? (
-                  <p className="text-xs text-[var(--muted)]">No recorded simulated fills yet.</p>
+                  <p className="text-xs text-[var(--muted)]">No trades recorded yet.</p>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs font-mono border-collapse">
@@ -1128,7 +1467,9 @@ export function TerminalPage({
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="text-sm font-semibold">Trade ticket</h2>
-              <p className="text-[11px] text-[var(--muted)]">Paper execution</p>
+              <p className="text-[11px] text-[var(--muted)]">
+                Mode: <strong className="text-[var(--fg)]">Paper Simulation</strong> (no real funds)
+              </p>
             </div>
             <button
               type="button"
@@ -1162,7 +1503,37 @@ export function TerminalPage({
 
               {activePlan && (
                 <>
-                  <div className="ledger-plan-side" data-side={activePlan.side}>{activePlan.side} · {activePlan.size} units · {activePlan.leverage}×</div>
+                  {/* Pre-confirmation 5-second glanceable order summary */}
+                  <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="ledger-plan-side" data-side={activePlan.side}>
+                        {activePlan.market} · {activePlan.side.toUpperCase()}
+                      </span>
+                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                        Paper Simulation
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 font-mono text-[11px] pt-1">
+                      <div>
+                        <span className="block text-[10px] font-sans text-[var(--muted)]">Size</span>
+                        <strong>{activePlan.size} units</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans text-[var(--muted)]">Leverage</span>
+                        <strong>{activePlan.leverage}×</strong>
+                      </div>
+                      <div>
+                        <span className="block text-[10px] font-sans text-[var(--muted)]">Est. Risk</span>
+                        <strong className="text-[var(--fin-down)]">
+                          {ticketMetrics ? money(ticketMetrics.risk) : '—'}
+                        </strong>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-[var(--muted)] pt-0.5">
+                      Stop loss at <span className="font-mono">{activePlan.stop}</span> exits automatically if price moves against you. Leverage ({activePlan.leverage}×) multiplies gains and losses on margin.
+                    </p>
+                  </div>
+
                   <label className="block space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] text-[var(--muted)]">Simulated Fill Price</span>
@@ -1197,29 +1568,88 @@ export function TerminalPage({
                     />
                   </label>
 
-                  {/* Live Guard Evaluation */}
-                  <div className="border border-[var(--border)] bg-[var(--bg)] p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between font-mono text-[11px]">
-                      <span>Guard ({rules.mode})</span>
-                      <span className={planGuard?.allowed ? 'text-[var(--fin-up)]' : 'text-[var(--fin-warn)]'}>
-                        {planGuard?.allowed ? 'Allowed' : 'Review required'}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--muted)]">
-                      {[...(planGuard?.violations || []), ...(planGuard?.unknown || [])].join(' · ') ||
-                        'All active Guard rules satisfied.'}
-                    </p>
-                    {!planGuard?.allowed && (
-                      <label className="flex items-center gap-2 pt-1 text-[11px] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={ackWarnings}
-                          onChange={(e) => setAckWarnings(e.target.checked)}
-                        />
-                        <span>Acknowledge current warnings</span>
-                      </label>
-                    )}
-                  </div>
+                  {/* Live Guard Evaluation: Decision -> Reason -> Next Action */}
+                  {(() => {
+                    const issuesList = [...(planGuard?.violations || []), ...(planGuard?.unknown || [])];
+                    const hasIssues = issuesList.length > 0;
+                    const isBlocked = !planGuard?.allowed;
+                    const maxRiskCap = (book.equity * rules.maxRiskPct) / 100;
+                    const estRisk = ticketMetrics?.risk ?? null;
+                    const headline = !hasIssues
+                      ? `Ready · Guard (${rules.mode}) passed`
+                      : isBlocked
+                        ? `Entry blocked · ${planGuard?.violations[0] || 'Rule limit exceeded'}`
+                        : rules.mode === 'coach'
+                          ? `Warning · Confirm before entry`
+                          : `Logged · ${planGuard?.violations[0] || 'Rule breach recorded'}`;
+                    const reasonText = !hasIssues
+                      ? `Estimated loss at stop (${activePlan.stop}) is ${money(estRisk)} within your ${money(maxRiskCap)} per-trade limit.`
+                      : planGuard?.violations.includes('Risk limit') && estRisk !== null
+                        ? `Estimated loss at your stop is ${money(estRisk)} before fees and slippage. Your per-trade limit is ${money(maxRiskCap)} (${rules.maxRiskPct}% of ${money(book.equity)}).`
+                        : `${issuesList.join(' · ')}. Adjust your plan or limits to continue.`;
+
+                    return (
+                      <div
+                        className={`border p-2.5 space-y-2 ${
+                          isBlocked
+                            ? 'border-[var(--fin-down)] bg-[var(--bg)]'
+                            : hasIssues
+                              ? 'border-[var(--fin-warn)] bg-[var(--bg)]'
+                              : 'border-[var(--border)] bg-[var(--bg)]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                          <span
+                            className={
+                              isBlocked
+                                ? 'text-[var(--fin-down)] font-semibold'
+                                : hasIssues
+                                  ? 'text-[var(--fin-warn)] font-semibold'
+                                  : 'text-[var(--fin-up)] font-semibold'
+                            }
+                          >
+                            {headline}
+                          </span>
+                          <span className="text-[var(--muted)] uppercase">{rules.mode}</span>
+                        </div>
+                        <p className="text-[11px] text-[var(--muted)] leading-snug">{reasonText}</p>
+                        {hasIssues && (
+                          <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={onNewPlan}
+                              className="underline font-medium text-[var(--fg)] cursor-pointer"
+                            >
+                              Edit position size
+                            </button>
+                            <details className="inline">
+                              <summary className="cursor-pointer text-[var(--muted)] hover:text-[var(--fg)]">
+                                View calculation
+                              </summary>
+                              <div className="mt-1.5 p-2 border border-[var(--border)] font-mono text-[10px] text-[var(--muted)] space-y-0.5">
+                                <div>
+                                  |Entry ({Number(entryPrice) > 0 ? entryPrice : activePlan.entry}) − Stop ({activePlan.stop})| × {activePlan.size} = {money(estRisk)}
+                                </div>
+                                <div>
+                                  Per-trade cap: {rules.maxRiskPct}% × {money(book.equity)} = {money(maxRiskCap)}
+                                </div>
+                              </div>
+                            </details>
+                          </div>
+                        )}
+                        {!planGuard?.allowed && rules.mode === 'coach' && (
+                          <label className="flex items-center gap-2 pt-1 text-[11px] cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={ackWarnings}
+                              onChange={(e) => setAckWarnings(e.target.checked)}
+                            />
+                            <span>Acknowledge warning and proceed</span>
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   {market !== activePlan.market && (
                     <button
@@ -1254,7 +1684,11 @@ export function TerminalPage({
                     }
                     className="w-full py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    {planGuard?.allowed ? 'Open simulated position' : 'Evaluate entry / record decision'}
+                    {planGuard?.allowed
+                      ? 'Open paper position'
+                      : rules.mode === 'strict'
+                        ? 'Record blocked attempt'
+                        : 'Acknowledge & open position'}
                   </button>
                 </>
               )}
@@ -1262,22 +1696,24 @@ export function TerminalPage({
           ) : (
             <div className="border border-dashed border-[var(--border)] p-4 text-center space-y-3">
               <p className="text-xs text-[var(--muted)]">
-                Commit a setup before opening a simulated position.
+                Commit a plan before opening a position.
               </p>
               <button
                 type="button"
                 onClick={onNewPlan}
                 className="w-full py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
               >
-                Create commitment blueprint
+                Create trading plan
               </button>
             </div>
           )}
 
           {usedPlans.length > 0 && (
-            <div className="pt-3 border-t border-[var(--border)] space-y-2 text-xs">
-              <label className="block space-y-1">
-                <span className="text-[11px] text-[var(--muted)]">Recommit Prior Setup</span>
+            <details className="pt-3 border-t border-[var(--border)] text-xs">
+              <summary className="cursor-pointer font-medium text-[var(--fg)]">
+                More · Recommit prior setup ({usedPlans.length})
+              </summary>
+              <div className="mt-2.5 space-y-2">
                 <select
                   value={reuseId || usedPlans.at(-1)?.id || ''}
                   onChange={(e) => setReuseId(e.target.value)}
@@ -1289,30 +1725,30 @@ export function TerminalPage({
                     </option>
                   ))}
                 </select>
-              </label>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
-                  if (p) {
-                    void runAction(async () => {
-                      const newId = await onRecommit(p);
-                      setSelectedPlanId(newId);
-                    }, 'New independent plan committed.');
-                  }
-                }}
-                className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
-              >
-                Recommit setup
-              </button>
-            </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
+                    if (p) {
+                      void runAction(async () => {
+                        const newId = await onRecommit(p);
+                        setSelectedPlanId(newId);
+                      }, 'New independent plan committed.');
+                    }
+                  }}
+                  className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
+                >
+                  Recommit setup
+                </button>
+              </div>
+            </details>
           )}
 
           {/* Collapsible Standalone Sizing Calculator */}
           <details className="pt-3 border-t border-[var(--border)] text-xs">
             <summary className="cursor-pointer font-medium text-[var(--fg)]">
-              Position Sizing Calculator
+              More · Position sizing calculator
             </summary>
             <div className="mt-3 space-y-2.5">
               <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>

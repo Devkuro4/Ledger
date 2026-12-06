@@ -97,11 +97,13 @@ export function OverviewPage({
   paper,
   onPage,
   onSelectMarket,
+  onStartPractice,
 }: {
   w: Workspace;
   paper: Paper;
   onPage: (p: string) => void;
   onSelectMarket?: (m: string) => void;
+  onStartPractice?: () => void;
 }) {
   const live = useLivePrices();
   const v = valuation(paper, live.quotes, live.now);
@@ -436,15 +438,56 @@ export function OverviewPage({
                 })
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No executions recorded yet.{' '}
+                  No trades recorded yet.{' '}
                   <button type="button" onClick={() => onPage('Trade')} className="underline text-[var(--cx-text)] cursor-pointer">
-                    Open Terminal
+                    Open Trade
                   </button>
                 </div>
               )}
             </div>
           </div>
       </div>
+
+      {/* Five-second Next Action & Beginner Practice Bar */}
+      <section className="cx-float-card flex flex-wrap items-center justify-between gap-4 !py-3.5 !px-5">
+        <div className="min-w-0 space-y-0.5">
+          <div className="cx-k">
+            {pauseActive
+              ? 'Eclipse pause active · Exits remain open'
+              : 'Paper Simulation · Solana Devnet Read-Only'}
+          </div>
+          <p className="text-xs text-[var(--cx-subtle)]">
+            {commitmentRows.length > 0
+              ? `${commitmentRows.length} active plan${commitmentRows.length === 1 ? '' : 's'} ready. Pick a plan in Trade or walk through a guided practice trade.`
+              : 'New to LEDGER? Try a guided practice trade from plan to review, or commit your first setup.'}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onStartPractice && (
+            <button
+              type="button"
+              onClick={onStartPractice}
+              className="cx-pill cx-pill-btn on !py-1.5 !px-3.5 text-xs"
+            >
+              Try a practice trade
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => onPage('Commit')}
+            className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
+          >
+            New plan
+          </button>
+          <button
+            type="button"
+            onClick={() => onPage('Trade')}
+            className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
+          >
+            Open Trade
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

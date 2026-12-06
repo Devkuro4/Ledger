@@ -9,6 +9,7 @@ import { supabase } from './auth';
 import { PreviewJournal, type AccountController } from './preview-journal';
 import {
   appendPlan,
+  availablePlans,
   cancelPlan,
   tradeMutation,
   type Journal,
@@ -50,6 +51,11 @@ import {
   PrivacyTrustPage,
   TrustCenterView,
 } from './components/ConnectionsPrivacyPages';
+import {
+  PracticeWalkthrough,
+  WALKTHROUGH_STEPS,
+  type WalkthroughStepId,
+} from './components/PracticeWalkthrough';
 
 const PAGES = [
   'Home',
@@ -127,6 +133,11 @@ export default function App() {
   const [replayExecution, setReplayExecution] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
   const [journalEpoch, setJournalEpoch] = useState(0);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [walkthroughStep, setWalkthroughStep] = useState(0);
+  const [guardBlockedDemo, setGuardBlockedDemo] = useState(false);
+  const [practicePlanId, setPracticePlanId] = useState('');
+  const [practiceExecId, setPracticeExecId] = useState('');
   const cloud = useRef<AccountController | null>(null);
 
   // Supabase auth session listener
@@ -372,6 +383,149 @@ export default function App() {
     setNotice('');
   };
 
+  const startPracticeGuide = () => {
+    setGuardBlockedDemo(false);
+    setWalkthroughStep(0);
+    setWalkthroughOpen(true);
+    setPage('Commit');
+    setNotice('');
+  };
+
+  const runWalkthroughStep = async (stepId: WalkthroughStepId) => {
+    if (stepId === 'commit') {
+      const id = crypto.randomUUID();
+      const committedAt = new Date(Date.now() - 5000).toISOString();
+      const practicePlan: Plan = {
+        id,
+        accountId: 'preview',
+        platform: 'simulation',
+        market: 'SOL-PERP',
+        side: 'long',
+        entry: 150,
+        entryMin: 149.8,
+        entryMax: 150.2,
+        stop: 147,
+        target: 159,
+        size: 1,
+        leverage: 3,
+        unitMultiplier: 1,
+        riskLimit: 3,
+        mood: 'focused',
+        setup: 'Practice setup',
+        rationale: 'Practice setup: reclaim support; exit below $147',
+        committedAt,
+        expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
+      };
+      await savePlan(practicePlan);
+      setPracticePlanId(id);
+      setPreferredMarket('SOL-PERP');
+      setWalkthroughStep(1);
+      setPage('Guard');
+      return;
+    }
+    if (stepId === 'guard') {
+      if (!guardBlockedDemo) {
+        setGuardBlockedDemo(true);
+        setPage('Guard');
+        return;
+      }
+      setWalkthroughStep(2);
+      setPage('Trade');
+      return;
+    }
+    if (stepId === 'trade') {
+      const existingValid =
+        practicePlanId &&
+        availablePlans(w.plans, paper, Date.now(), w.executions).some((p) => p.id === practicePlanId);
+      const planId = existingValid ? practicePlanId : crypto.randomUUID();
+      const newPlan: Plan | null = existingValid
+        ? null
+        : {
+            id: planId,
+            accountId: 'preview',
+            platform: 'simulation',
+            market: 'SOL-PERP',
+            side: 'long',
+            entry: 150,
+            entryMin: 149.8,
+            entryMax: 150.2,
+            stop: 147,
+            target: 159,
+            size: 1,
+            leverage: 3,
+            unitMultiplier: 1,
+            riskLimit: 3,
+            mood: 'focused',
+            setup: 'Practice setup',
+            rationale: 'Practice setup: reclaim support; exit below $147',
+            committedAt: new Date(Date.now() - 5000).toISOString(),
+            expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
+          };
+      if (newPlan) {
+        setPracticePlanId(planId);
+      }
+      const execId = crypto.randomUUID();
+      const openAt = new Date(Date.now() - 2000).toISOString();
+      const closeAt = new Date(Date.now() - 500).toISOString();
+      const saved = await commit((j) => {
+        const base = newPlan ? appendPlan(j, newPlan) : j;
+        const guard = base.guardState ?? freshGuard();
+        const afterOpen = tradeMutation(base, {
+          type: 'open',
+          planId,
+          id: execId,
+          price: 150,
+          at: openAt,
+          rules: guard.rules,
+          ack: true,
+          recovery: false,
+          guardVersion: guard.version,
+          reviewedWarnings: [],
+        });
+        if (!afterOpen.paper.positions.some((p) => p.id === execId)) {
+          return afterOpen;
+        }
+        return tradeMutation(afterOpen, {
+          type: 'reduce',
+          id: execId,
+          price: 147,
+          quantity: 'all',
+          at: closeAt,
+        });
+      });
+      const blockedDecision = saved.guardState?.decisions.find((d) => d.id === execId && d.outcome === 'blocked');
+      if (blockedDecision) {
+        setNotice(`Guard blocked practice entry: ${blockedDecision.warnings.join('; ') || 'Rule cap reached.'}`);
+        return;
+      }
+      setPracticeExecId(execId);
+      setReplayExecution(execId);
+      setNotice('Practice trade completed: 1.00 SOL entered at $150.00, stopped at $147.00 (−$3.00).');
+      setWalkthroughStep(3);
+      setPage('Mirror');
+      return;
+    }
+    if (stepId === 'mirror') {
+      setWalkthroughStep(4);
+      if (practiceExecId) setReplayExecution(practiceExecId);
+      setPage('Replay');
+      return;
+    }
+    if (stepId === 'replay') {
+      setWalkthroughStep(5);
+      setPage('Lantern');
+      return;
+    }
+    if (stepId === 'lantern') {
+      setWalkthroughStep(6);
+      setPage('Eclipse');
+      return;
+    }
+    if (stepId === 'eclipse') {
+      setWalkthroughStep(WALKTHROUGH_STEPS.length);
+    }
+  };
+
   const handleSignOut = () =>
     void run(async () => {
       if (session && supabase) {
@@ -450,6 +604,15 @@ export default function App() {
           }
           setLocal(true);
           setLanding(false);
+        }}
+        onPractice={() => {
+          if (!w.profile) {
+            setW(DEFAULT_SEED.workspace);
+            setPaper(DEFAULT_SEED.paper);
+          }
+          setLocal(true);
+          setLanding(false);
+          startPracticeGuide();
         }}
       />
     );
@@ -668,13 +831,39 @@ export default function App() {
               />
             </label>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
-            >
-              Enter workspace <ArrowUpRight className="w-4 h-4" />
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <button
+                type="submit"
+                disabled={busy}
+                className="flex-1 inline-flex items-center justify-center gap-2 py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+              >
+                Enter workspace <ArrowUpRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const nextProfile = {
+                    ...profile,
+                    display_name: profile.display_name.trim() || 'Trader',
+                  };
+                  setProfile(nextProfile);
+                  void run(async () => {
+                    if (!local && session && supabase) {
+                      const { error } = await supabase
+                        .from('profiles')
+                        .upsert({ ...nextProfile, user_id: session.user.id });
+                      if (error) throw Error(error.message);
+                    }
+                    setW((x) => ({ ...x, profile: nextProfile }));
+                    startPracticeGuide();
+                  });
+                }}
+                className="py-2.5 px-4 border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] font-medium hover:border-[var(--fg)] disabled:opacity-40 cursor-pointer text-xs"
+              >
+                Try a practice trade
+              </button>
+            </div>
           </form>
 
           {notice && (
@@ -700,8 +889,24 @@ export default function App() {
       notice={notice}
       onSignOut={handleSignOut}
       onOpenLanding={() => setLanding(true)}
+      onStartPractice={startPracticeGuide}
       isSignedIn={Boolean(session && !local)}
       recoveryActive={w.recovery.active}
+      walkthrough={
+        walkthroughOpen ? (
+          <PracticeWalkthrough
+            stepIndex={walkthroughStep}
+            guardBlockedDemo={guardBlockedDemo}
+            onRunStepAction={(id) => runWalkthroughStep(id)}
+            onJumpStep={(idx) => {
+              setWalkthroughStep(idx);
+              const target = WALKTHROUGH_STEPS[idx];
+              if (target) setPage(target.page);
+            }}
+            onClose={() => setWalkthroughOpen(false)}
+          />
+        ) : undefined
+      }
     >
       {session && !local && (
         <PreviewJournal
@@ -734,6 +939,7 @@ export default function App() {
           paper={paper}
           onPage={handlePage}
           onSelectMarket={(m) => setPreferredMarket(m)}
+          onStartPractice={startPracticeGuide}
         />
       )}
 
@@ -776,7 +982,9 @@ export default function App() {
       {page === 'Guard' && (
         <GuardPage
           state={w.guardState ?? freshGuard()}
+          equity={paper.equity}
           busy={busy}
+          onOpenTrade={() => handlePage('Trade')}
           onSave={async (r, version, hours) => {
             setBusy(true);
             try {
@@ -801,6 +1009,12 @@ export default function App() {
       {page === 'Mirror' && (
         <MirrorPage
           w={w}
+          onInspectReplay={(execId) => {
+            setPage('Replay');
+            setReplayExecution(execId);
+            setNotice('');
+          }}
+          onOpenLantern={() => handlePage('Lantern')}
           onSaveTolerance={async (value, expected) => {
             await commit((j) => {
               if (

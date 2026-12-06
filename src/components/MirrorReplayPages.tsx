@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { GitCompare } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, GitCompare, Pause, Play } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
 import { matchPlans } from '../engine';
@@ -30,11 +30,15 @@ export function MirrorPage({
   onSaveTolerance,
   onEditMatch,
   onGoConnections,
+  onInspectReplay,
+  onOpenLantern,
 }: {
   w: Workspace;
   onSaveTolerance: (value: number, expected: number) => Promise<void>;
   onEditMatch: (id: string, next: string | null, reason: string, expected: number) => Promise<void>;
   onGoConnections: () => void;
+  onInspectReplay?: (executionId: string) => void;
+  onOpenLantern?: () => void;
 }) {
   const intel = intelligence(w);
   const pat = behavior(w);
@@ -81,6 +85,35 @@ export function MirrorPage({
       ? ((execution.entry - matchedPlan.entry) / matchedPlan.entry) * 100
       : null;
 
+  const activeGap = execution && matchedPlan ? disciplineGap(matchedPlan, execution) : null;
+
+  const headlineReason = useMemo(() => {
+    if (!execution) return 'Record or import a trade to inspect plan adherence.';
+    if (!matchedPlan) {
+      return activeRecord?.match.status === 'ambiguous'
+        ? 'Multiple plans could match this trade. Link the right plan under More.'
+        : 'Unplanned trade — no matching plan was committed before entry.';
+    }
+    const failedNames = checks.filter((c) => c.status === 'fail').map((c) => c.name);
+    const unknownNames = checks.filter((c) => c.status === 'unknown').map((c) => c.name);
+    if (failedNames.length) {
+      const first = failedNames[0];
+      if (first === 'Entry' && entryDeltaPct != null) {
+        return `Entry ${entryDeltaPct > 0 ? 'above' : 'below'} your planned range (${fmt(execution.entry)} vs plan ${fmt(matchedPlan.entry)}).`;
+      }
+      if (first === 'Size') return `Position size (${fmt(execution.size, 2)}) differed from plan (${fmt(matchedPlan.size, 2)}).`;
+      if (first === 'Leverage') return `Leverage (${execution.leverage}×) exceeded plan (${matchedPlan.leverage}×).`;
+      return `Deviated on ${failedNames.join(', ')}${typeof execution.pnl === 'number' && execution.pnl > 0 ? ' (profitable outcome, still requires review)' : ''}.`;
+    }
+    if (unknownNames.length) {
+      return `${unknownNames.join(', ')} unverified (e.g., manual close without stop/target proof).`;
+    }
+    if (typeof execution.pnl === 'number' && execution.pnl < 0) {
+      return `Disciplined loss · Followed all plan rules despite −$${Math.abs(execution.pnl).toFixed(2)} P&L.`;
+    }
+    return 'Followed entry, size, leverage, and planned exit.';
+  }, [execution, matchedPlan, activeRecord?.match.status, checks, entryDeltaPct]);
+
   const checkCards = [
     {
       name: 'Entry',
@@ -123,7 +156,7 @@ export function MirrorPage({
         if (execution?.exit == null) return 'No exit recorded';
         if (!c || !matchedPlan) return 'Unverified exit';
         if (execution.exitEvidence === 'unknown' || c?.status === 'unknown') {
-          return matchedPlan ? `Exit unverified. Plan stop ${fmt(matchedPlan.stop)}. Unverified` : 'Exit reason unverified';
+          return matchedPlan ? `Exit unverified. Plan stop ${fmt(matchedPlan.stop)}.` : 'Exit reason unverified';
         }
         return matchedPlan
           ? `Plan ${execution.exitEvidence === 'target' ? 'target' : 'stop'} ${fmt(
@@ -156,23 +189,44 @@ export function MirrorPage({
 
   return (
     <div className="cx-page">
-      {/* Unified Header Row */}
+      {/* Unified Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="cx-k">Mirror · You vs. You</div>
-          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
-            {checks.length ? `You followed ${passed} of ${totalChecks} commitments` : 'Your commitment review'}
+        <div className="space-y-1">
+          <div className="cx-k">Mirror · Behavioral verdict</div>
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
+            {!execution
+              ? 'No trades recorded yet'
+              : checks.length
+                ? `${passed} of ${totalChecks} checks passed`
+                : 'Unplanned trade · Needs review'}
           </h1>
+          <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
+            {headlineReason}
+            {activeGap && (
+              <span className="cx-m text-[var(--cx-muted)]">
+                {' '}
+                · Discipline Gap {activeGap.gap >= 0 ? '+' : '−'}${Math.abs(activeGap.gap).toFixed(2)} (counterfactual)
+              </span>
+            )}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {prevScores && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {execution && onInspectReplay && (
             <button
               type="button"
-              onClick={() => setShowCompare((v) => !v)}
-              aria-pressed={showCompare}
-              className={`cx-pill cx-pill-btn inline-flex items-center gap-1.5 ${showCompare ? 'on' : ''}`}
+              onClick={() => onInspectReplay(execution.id)}
+              className="cx-pill cx-pill-btn on !py-1.5 !px-3.5 text-xs"
             >
-              <GitCompare size={13} /> Compare earlier
+              Inspect in Replay ↗
+            </button>
+          )}
+          {onOpenLantern && (
+            <button
+              type="button"
+              onClick={onOpenLantern}
+              className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
+            >
+              Open Lantern
             </button>
           )}
           <select
@@ -295,81 +349,100 @@ export function MirrorPage({
         </div>
       </div>
 
-      {/* Mirror Evidence, Tolerance & Comparison Panel */}
-      <section className="cx-g space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="cx-k">Evidence for {selectedAxis}</div>
-            <div className="text-xs text-[var(--cx-muted)] mt-0.5">
-              {evidenceForAxis.length} records evaluated · Entry tolerance {tol}%
+      {/* More: Evidence, Tolerance, Discipline Gap & Audit Journal */}
+      <details className="cx-details">
+        <summary>
+          <span>More · Evidence for {selectedAxis}, tolerance ({tol}%), &amp; pattern summary</span>
+          <span className="cx-k">{evidenceForAxis.length} records evaluated</span>
+        </summary>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="cx-k">Evidence for {selectedAxis}</div>
+              <div className="text-xs text-[var(--cx-muted)] mt-0.5">
+                {evidenceForAxis.length} records evaluated · Entry tolerance {tol}% ·{' '}
+                {intel.gapCount > 0
+                  ? `Aggregate Discipline Gap: ${intel.gap >= 0 ? '+' : '−'}$${Math.abs(intel.gap).toFixed(2)} over ${intel.gapCount} eligible trades (counterfactual before slippage/funding)`
+                  : 'Discipline Gap requires simulated trades with verified stop/target exits'}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {prevScores && (
+                <button
+                  type="button"
+                  onClick={() => setShowCompare((v) => !v)}
+                  aria-pressed={showCompare}
+                  className={`cx-pill cx-pill-btn inline-flex items-center gap-1.5 ${showCompare ? 'on' : ''}`}
+                >
+                  <GitCompare size={13} /> Compare earlier
+                </button>
+              )}
+              <span className="text-[var(--cx-muted)]">Entry tolerance (%)</span>
+              <input
+                type="number"
+                min="0"
+                max="10"
+                step="0.05"
+                value={tol}
+                onChange={(e) => setTol(Number(e.target.value))}
+                className="cx-input cx-m !w-20 !py-1"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  setTolMsg('');
+                  try {
+                    decodeReviewSettings({ tolerancePct: tol });
+                    await onSaveTolerance(tol, currentTol);
+                    setTolMsg('Saved.');
+                  } catch (err) {
+                    setTolMsg(err instanceof Error ? err.message : String(err));
+                  }
+                }}
+                className="cx-pill cx-pill-btn !py-1 !px-3"
+              >
+                Update
+              </button>
+              {tolMsg && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{tolMsg}</span>}
             </div>
           </div>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-[var(--cx-muted)]">Entry tolerance (%)</span>
-            <input
-              type="number"
-              min="0"
-              max="10"
-              step="0.05"
-              value={tol}
-              onChange={(e) => setTol(Number(e.target.value))}
-              className="cx-input cx-m !w-20 !py-1"
-            />
-            <button
-              type="button"
-              onClick={async () => {
-                setTolMsg('');
-                try {
-                  decodeReviewSettings({ tolerancePct: tol });
-                  await onSaveTolerance(tol, currentTol);
-                  setTolMsg('Saved.');
-                } catch (err) {
-                  setTolMsg(err instanceof Error ? err.message : String(err));
-                }
-              }}
-              className="cx-pill cx-pill-btn !py-1 !px-3"
-            >
-              Update
-            </button>
-            {tolMsg && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{tolMsg}</span>}
-          </div>
-        </div>
 
-        {showCompare && prevScores && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            {intel.dimensions.map((d) => (
-              <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
-                <div className="cx-k">{d.name}</div>
-                <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
-                <div className="text-[11px] text-[var(--cx-muted)]">
-                  Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
+          {showCompare && prevScores && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              {intel.dimensions.map((d) => (
+                <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">{d.name}</div>
+                  <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
+                  <div className="text-[11px] text-[var(--cx-muted)]">
+                    Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
-          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-            <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
-            <span>{pat.unmatched}</span>
-          </div>
-          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-            <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
-            <span>{pat.ambiguous}</span>
-          </div>
-          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-            <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
-            <span>{pat.leverage}</span>
-          </div>
-          <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
-            <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
-            <span>
-              {pat.rapid} / {pat.lossOpportunities}
-            </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
+              <span>{pat.unmatched}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
+              <span>{pat.ambiguous}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
+              <span>{pat.leverage}</span>
+            </div>
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
+              <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
+              <span>
+                {pat.rapid} / {pat.lossOpportunities}
+              </span>
+            </div>
           </div>
         </div>
-      </section>
+      </details>
 
       <ExecutionJournalPanel
         w={w}
@@ -407,6 +480,7 @@ export function ReplayPage({
   const [cursor, setCursor] = useState(3);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);
+  const [candleDriven, setCandleDriven] = useState(false);
 
   const filtered = useMemo(
     () => allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter).slice().reverse(),
@@ -428,17 +502,21 @@ export function ReplayPage({
   useEffect(() => {
     setCursor(0);
     setPlaying(false);
+    setCandleDriven(false);
   }, [execution?.id, totalSteps]);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || candleDriven) return;
     if (clampedCursor >= totalSteps - 1) {
       setPlaying(false);
       return;
     }
     const id = window.setTimeout(() => setCursor((c) => Math.min(totalSteps - 1, c + 1)), speedMs);
     return () => window.clearTimeout(id);
-  }, [playing, clampedCursor, totalSteps, speedMs]);
+  }, [playing, candleDriven, clampedCursor, totalSteps, speedMs]);
+
+  const handleStopPlay = useCallback(() => setPlaying(false), []);
+  const handleCandlesReady = useCallback((ready: boolean) => setCandleDriven(ready), []);
 
   const currentEvent = events[clampedCursor];
   const entryDeltaPct = execution && matchedPlan && matchedPlan.entry > 0
@@ -450,15 +528,26 @@ export function ReplayPage({
 
   return (
     <div className="cx-page">
-      {/* Header Row */}
+      {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="space-y-1">
           <div className="cx-k">
-            Replay{totalSteps > 0 ? ` · step ${clampedCursor + 1} of ${totalSteps}` : ''}
+            Replay{totalSteps > 0 ? ` · ${currentEvent?.label ?? 'Step'} (${clampedCursor + 1}/${totalSteps})` : ''}
           </div>
-          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight">
-            {currentEvent?.label ?? 'Execution replay'}
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight">
+            {!execution
+              ? 'No trades recorded yet'
+              : matchedPlan
+                ? `Planned entry $${fmt(matchedPlan.entry)} → Recorded entry $${fmt(execution.entry)}`
+                : `${execution.market} · Recorded entry $${fmt(execution.entry)}`}
           </h1>
+          {execution && (
+            <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
+              {matchedPlan
+                ? `Entry ${entryDeltaPct != null ? `${entryDeltaPct >= 0 ? '+' : ''}${entryDeltaPct.toFixed(2)}% vs plan` : 'checked'} · Leverage ${execution.leverage ?? '—'}× (plan ${matchedPlan.leverage}×) · ${execution.exit != null ? `Exit $${fmt(execution.exit)}` : 'Open'}`
+                : 'Unmatched execution — inspect recorded fills or link to a prior plan below.'}
+            </p>
+          )}
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
@@ -481,7 +570,7 @@ export function ReplayPage({
               aria-label="Execution"
               value={execution.id}
               onChange={(e) => setActiveId(e.target.value)}
-              className="cx-select cx-m !w-auto max-w-[240px]"
+              className="cx-select cx-m !w-auto max-w-[260px]"
             >
               {filtered.map(({ execution: e, match: m }) => (
                 <option key={e.id} value={e.id}>
@@ -490,40 +579,132 @@ export function ReplayPage({
               ))}
             </select>
           )}
-          <div className="flex items-center gap-1 cx-m">
-            {[
-              [1400, '0.5x'],
-              [850, '1x'],
-              [420, '2x'],
-            ].map(([ms, label]) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setSpeedMs(Number(ms))}
-                aria-pressed={speedMs === ms}
-                className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${speedMs === ms ? 'on' : ''}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      {/* Main Chart + Docked Telemetry Footer */}
+      {/* Main Chart + Docked Telemetry + Unified Transport Controls */}
       <section className="cx-g !p-0 overflow-hidden">
         {execution ? (
           <ReplayChart
-              execution={execution}
-              plan={matchedPlan}
-              events={events}
-              cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
-              onSelect={(idx) => {
-                setPlaying(false);
-                setCursor(Math.min(totalSteps - 1, idx));
-              }}
-            />
-        ) : <p className="p-6 text-sm">No recorded executions for this source.</p>}
+            execution={execution}
+            plan={matchedPlan}
+            events={events}
+            cursor={Math.min(clampedCursor, Math.max(0, events.length - 1))}
+            playing={playing}
+            speedMs={speedMs}
+            onSyncCursor={setCursor}
+            onStopPlay={handleStopPlay}
+            onCandlesReady={handleCandlesReady}
+            onSelect={(idx) => {
+              setPlaying(false);
+              setCursor(Math.min(totalSteps - 1, idx));
+            }}
+          />
+        ) : (
+          <p className="p-6 text-sm text-[var(--cx-muted)]">No trades recorded yet for this source.</p>
+        )}
+
+        {/* Unified Playback & Timeline Strip */}
+        {execution && totalSteps > 0 && (
+          <div className="border-t border-[var(--cx-line)] px-4 sm:px-5 py-3 flex flex-col gap-2.5">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  className="cx-btn !py-1.5 !px-4 text-xs"
+                  disabled={totalSteps < 2 && !candleDriven}
+                  aria-label={playing ? 'Pause replay' : 'Play replay'}
+                  onClick={() => {
+                    if (clampedCursor >= totalSteps - 1) setCursor(0);
+                    setPlaying((p) => !p);
+                  }}
+                >
+                  {playing ? <Pause size={13} /> : <Play size={13} />}
+                  {playing ? 'Pause' : 'Play'}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Previous step"
+                  disabled={clampedCursor <= 0}
+                  onClick={() => {
+                    setPlaying(false);
+                    setCursor((c) => Math.max(0, c - 1));
+                  }}
+                  className="cx-pill cx-pill-btn !px-2 !py-1.5 disabled:opacity-35"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next step"
+                  disabled={clampedCursor >= totalSteps - 1}
+                  onClick={() => {
+                    setPlaying(false);
+                    setCursor((c) => Math.min(totalSteps - 1, c + 1));
+                  }}
+                  className="cx-pill cx-pill-btn !px-2 !py-1.5 disabled:opacity-35"
+                >
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+
+              <div className="flex-1 min-w-[160px] flex items-center gap-3">
+                <input
+                  className="w-full min-w-0 accent-current cursor-pointer"
+                  type="range"
+                  aria-label="Replay timeline"
+                  min={0}
+                  max={Math.max(0, totalSteps - 1)}
+                  value={clampedCursor}
+                  disabled={totalSteps < 2}
+                  aria-valuetext={currentEvent?.label}
+                  onChange={(e) => {
+                    setPlaying(false);
+                    setCursor(Number(e.target.value));
+                  }}
+                />
+              </div>
+
+              <div className="flex items-center gap-1 cx-m text-[11px] shrink-0">
+                {[
+                  [1400, '0.5x'],
+                  [850, '1x'],
+                  [420, '2x'],
+                ].map(([ms, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    onClick={() => setSpeedMs(Number(ms))}
+                    aria-pressed={speedMs === ms}
+                    className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${speedMs === ms ? 'on' : ''}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {events.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {events.map((ev, idx) => (
+                  <button
+                    key={`${ev.at}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setPlaying(false);
+                      setCursor(idx);
+                    }}
+                    aria-pressed={idx === clampedCursor}
+                    className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${idx === clampedCursor ? 'on' : ''}`}
+                  >
+                    {idx + 1}. {ev.label}
+                    {typeof ev.price === 'number' ? ` · $${fmt(ev.price)}` : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Clean Docked Execution Readout Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs">
@@ -552,28 +733,9 @@ export function ReplayPage({
         </div>
       </section>
 
-      {/* Play & Scrub Capsule Bar */}
-      <div className="cx-g !rounded-full !py-2.5 !px-4 flex items-center gap-4">
-        <button
-          type="button"
-          className="cx-btn !py-2 !px-5"
-          disabled={totalSteps < 2}
-          aria-label={playing ? 'Pause replay' : 'Play replay'}
-          onClick={() => {
-            if (clampedCursor >= totalSteps - 1) setCursor(0);
-            setPlaying((p) => !p);
-          }}
-        >
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <input className="w-full min-w-0 accent-current" type="range" aria-label="Replay timeline"
-          min={0} max={Math.max(0,totalSteps-1)} value={clampedCursor} disabled={totalSteps < 2}
-          aria-valuetext={currentEvent?.label} onChange={e=>{setPlaying(false);setCursor(Number(e.target.value));}}/>
-      </div>
-
       {/* Historical Candles & Gap Audit */}
       {execution && (
-        <details className="cx-details">
+        <details className="cx-details" open={execution.source !== 'simulation'}>
           <summary>
             <span>Execution metrics and gap audit</span>
             <span className="cx-k">
@@ -581,9 +743,8 @@ export function ReplayPage({
             </span>
           </summary>
           <div className="space-y-4">
-
             {d && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs cx-m">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs cx-m">
                 <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Planned Entry</div>
                   <div className="mt-1">{fmt(d.plannedEntry)}</div>
@@ -591,6 +752,16 @@ export function ReplayPage({
                 <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Actual Entry</div>
                   <div className="mt-1">{fmt(d.actualEntry)}</div>
+                </div>
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Planned Stop / Target</div>
+                  <div className="mt-1">
+                    {matchedPlan ? `${fmt(matchedPlan.stop)} / ${fmt(matchedPlan.target)}` : '—'}
+                  </div>
+                </div>
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
+                  <div className="cx-k">Recorded Exit</div>
+                  <div className="mt-1">{fmt(execution.exit)}</div>
                 </div>
                 <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Planned Size</div>
