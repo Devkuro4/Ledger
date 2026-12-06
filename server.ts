@@ -1,3 +1,4 @@
+import {readPhoenixBook} from './server/phoenix-market.mjs';
 import { conversation, conversationInstruction } from './server/coach-conversation.mjs';
 import 'dotenv/config';
 import express from 'express';
@@ -113,19 +114,6 @@ async function startServer() {
     res.json({ status: 'ok', network: 'devnet', version: '0.34.0' });
   });
 
-  app.get('/ledger-source.zip', (_req, res) => {
-    if (process.env.NODE_ENV === 'production') {
-      return res.status(404).send('Not found');
-    }
-    const zipPath = '/tmp/ledger-overhaul.zip';
-    if (!fs.existsSync(zipPath)) {
-      return res.status(404).send('Source archive not found');
-    }
-    res.setHeader('Content-Type', 'application/zip');
-    res.setHeader('Content-Disposition', 'attachment; filename="ledger-overhaul.zip"');
-    return res.sendFile(zipPath);
-  });
-
   app.post('/api/market/candles', async (req, res) => {
     try {
       const user = await verifyOptionalSupabaseUser(req);
@@ -159,6 +147,10 @@ async function startServer() {
     } catch (e: any) {
       return res.status(e?.status || 502).json({ error: e?.message || 'Reference market data unavailable' });
     }
+  });
+
+  app.post('/api/phoenix/depth', async (req,res) => {
+    try { const user=await verifyOptionalSupabaseUser(req); const q=marketQuery({market:req.body?.market,interval:'1m'}); if(!q)return res.status(400).json({error:'Unsupported market'}); if(!allow(`phoenix:${user}`,20,60000))return res.status(429).json({error:'Phoenix quota reached'}); return res.json(await readPhoenixBook(q.market)); } catch(e:any){return res.status(e?.status||502).json({error:'Phoenix depth unavailable'});} 
   });
 
   app.post('/api/market/depth', async (req, res) => {

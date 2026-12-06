@@ -1,0 +1,21 @@
+Sponsor release verification (local; external services not exercised)
+  ...
+1..185
+# tests 185
+# suites 0
+# pass 185
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2124.219549
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK
+
+> react-example@0.0.0 build
+> vite build
+
+sh: 1: vite: not found

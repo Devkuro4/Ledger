@@ -21,7 +21,7 @@ import type { Execution, Plan, Rules } from '../engine';
 import type { TradeAction } from '../account-transactions';
 import { useLivePrices } from '../live-prices';
 import { freshQuote, positionValue, valuation } from '../valuation';
-import { assessment } from '../paper';
+import { fillAssessment } from '../paper';
 import { planState } from '../commit-model';
 import { sma, ema, fib, change, sizing } from '../pro-chart-model';
 import type { Drawing, ChartPoint } from '../pro-chart-model';
@@ -49,7 +49,7 @@ type Snapshot = {
   observedAt: string;
 };
 type DepthRow = { price: number; size: number; total: number };
-type Depth = { market: string; observedAt: string; bids: DepthRow[]; asks: DepthRow[] };
+type Depth = { source?: string; slot?: number; market: string; observedAt: string; bids: DepthRow[]; asks: DepthRow[] };
 
 const money = (n: number | null) =>
   n === null ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -162,6 +162,7 @@ export function TerminalPage({
   const [showDepth, setShowDepth] = useState(false);
   const [bookTab, setBookTab] = useState<'depth' | 'trades'>('depth');
   const [depthSide, setDepthSide] = useState<'both' | 'bids' | 'asks'>('both');
+  const [depthVenue, setDepthVenue] = useState<'phoenix'|'coinbase'>('phoenix');
   const [depthData, setDepthData] = useState<Depth | null>(null);
   const [depthError, setDepthError] = useState('');
 
@@ -173,7 +174,7 @@ export function TerminalPage({
     (p) => (p.platform === 'simulation' || (!p.platform && p.accountId === 'preview')) && !p.draft && planState(p, plans, executions, book.positions) !== 'committed'
   );
   const [selectedPlanId, setSelectedPlanId] = useState(preferredPlan || committedSimPlans.find(p => p.market === market)?.id || '');
-  const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId) ?? committedSimPlans.find(p => p.market === market);
+  const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId && p.market === market) ?? committedSimPlans.find(p => p.market === market);
 
   const [entryPrice, setEntryPrice] = useState('');
   const [ackWarnings, setAckWarnings] = useState(false);
@@ -267,13 +268,13 @@ export function TerminalPage({
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const r = await apiPost('/api/market/depth', { market });
+        const r = await apiPost(depthVenue === 'phoenix' ? '/api/phoenix/depth' : '/api/market/depth', { market });
         if (alive) {
           setDepthData(r);
           setDepthError('');
         }
       } catch {
-        if (alive) setDepthError('Spot depth unavailable');
+        if (alive) setDepthError(depthVenue === 'phoenix' ? 'Phoenix perpetual depth unavailable' : 'Spot depth unavailable');
       } finally {
         pending = false;
       }
@@ -285,7 +286,7 @@ export function TerminalPage({
       alive = false;
       window.clearInterval(timer);
     };
-  }, [market, showDepth]);
+  }, [market, showDepth, depthVenue]);
 
   const chartKey = `${market}:${interval}`;
   const marks = drawings[chartKey] ?? [];
@@ -323,9 +324,10 @@ export function TerminalPage({
   const q = freshQuote(live.quotes[market], live.now);
   const stats = q?.stats;
   const pct24 = q ? spotChange(q.price, stats?.open) : null;
-  const currentBook = depthData?.market === market && live.now - Date.parse(depthData.observedAt) < 35000 ? depthData : null;
-  const bestBid = currentBook?.bids[0]?.price ?? stats?.bid;
-  const bestAsk = currentBook?.asks[0]?.price ?? stats?.ask;
+  const currentBook = depthData?.market === market && (depthVenue === 'phoenix' ? depthData.source === 'Phoenix perpetuals L2' : depthData.source !== 'Phoenix perpetuals L2') && live.now - Date.parse(depthData.observedAt) < 35000 ? depthData : null;
+  const bestBid = (depthVenue === 'coinbase' ? currentBook?.bids[0]?.price : undefined) ?? stats?.bid;
+  const bestAsk = (depthVenue === 'coinbase' ? currentBook?.asks[0]?.price : undefined) ?? stats?.ask;
+  const depthSpread = spotSpread(currentBook?.bids[0]?.price, currentBook?.asks[0]?.price);
   const spread = spotSpread(bestBid, bestAsk);
   const maxDepthTotal = Math.max(1, ...(currentBook ? [...currentBook.bids, ...currentBook.asks].map((r) => r.total) : []));
 
@@ -504,16 +506,7 @@ export function TerminalPage({
   const nowIso = () => new Date().toISOString();
   const planGuard =
     activePlan && market === activePlan.market
-      ? assessment(
-          book,
-          rules,
-          {
-            ...activePlan,
-            entry: Number(entryPrice) > 0 ? Number(entryPrice) : activePlan.entry,
-          },
-          nowIso(),
-          ackWarnings
-        )
+      ? fillAssessment(book, rules, activePlan, Number(entryPrice) > 0 ? Number(entryPrice) : activePlan.entry, nowIso(), ackWarnings)
       : null;
 
   const ticketMetrics =
@@ -532,7 +525,10 @@ export function TerminalPage({
     calc.side
   );
 
+  const actionLock = useRef(false);
   const runAction = async (fn: () => Promise<void>, successText: string) => {
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusy(true);
     setTicketMsg('');
     try {
@@ -541,6 +537,7 @@ export function TerminalPage({
     } catch (e) {
       setTicketMsg(e instanceof Error ? e.message : String(e));
     } finally {
+      actionLock.current = false;
       setBusy(false);
     }
   };
@@ -1411,13 +1408,15 @@ export function TerminalPage({
                     const estRisk = ticketMetrics?.risk ?? null;
                     const headline = !hasIssues
                       ? `Ready · Guard (${rules.mode}) passed`
+                      : planGuard?.hard
+                        ? `Invalid simulated fill · ${issuesList.find(issue => ['Invalid fill price','Price moved outside planned entry tolerance','Fill crosses planned stop or target','Planned risk limit'].includes(issue)) || 'Review commitment'}`
                       : isBlocked
                         ? `Entry blocked · ${planGuard?.violations[0] || 'Rule limit exceeded'}`
                         : rules.mode === 'coach'
                           ? `Warning · Confirm before entry`
                           : `Logged · ${planGuard?.violations[0] || 'Rule breach recorded'}`;
                     const reasonText = !hasIssues
-                      ? `Estimated loss at stop (${activePlan.stop}) is ${money(estRisk)} within your ${money(maxRiskCap)} per-trade limit.`
+                      ? `Estimated loss at stop (${activePlan.stop}) is ${money(estRisk)} before fees and slippage; per-trade limit ${money(maxRiskCap)}.`
                       : planGuard?.violations.includes('Risk limit') && estRisk !== null
                         ? `Estimated loss at your stop is ${money(estRisk)} before fees and slippage. Your per-trade limit is ${money(maxRiskCap)} (${rules.maxRiskPct}% of ${money(book.equity)}).`
                         : `${issuesList.join(' · ')}. Adjust your plan or limits to continue.`;
@@ -1472,7 +1471,7 @@ export function TerminalPage({
                             </details>
                           </div>
                         )}
-                        {!planGuard?.allowed && rules.mode === 'coach' && (
+                        {hasIssues && !planGuard?.hard && rules.mode === 'coach' && (
                           <label className="flex items-center gap-2 pt-1 text-[11px] cursor-pointer">
                             <input
                               type="checkbox"
@@ -1498,7 +1497,7 @@ export function TerminalPage({
 
                   <button
                     type="button"
-                    disabled={busy || recovery || market !== activePlan.market || !(Number(entryPrice) > 0)}
+                    disabled={busy || recovery || market !== activePlan.market || !(Number(entryPrice) > 0) || Boolean(planGuard?.hard) || (rules.mode === 'coach' && !planGuard?.allowed)}
                     onClick={() =>
                       void runAction(
                         () =>
@@ -1519,7 +1518,7 @@ export function TerminalPage({
                     }
                     className="terminal-ticket-primary w-full py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer"
                   >
-                    {planGuard?.allowed
+                    {planGuard?.hard ? 'Adjust fill to match commitment' : planGuard?.allowed
                       ? 'Open paper position'
                       : rules.mode === 'strict'
                         ? 'Record blocked attempt'
@@ -1527,6 +1526,7 @@ export function TerminalPage({
                   </button>
                   {ticketMetrics && (
                     <dl className="terminal-ticket-estimates">
+                      <div><dt>Notional</dt><dd>{money(Number(entryPrice || activePlan.entry) * activePlan.size)}</dd></div>
                       <div><dt>Est. margin</dt><dd>{money(ticketMetrics.margin)}</dd></div>
                       <div><dt>Risk at stop</dt><dd>{money(ticketMetrics.risk)}</dd></div>
                       <div><dt>Reward / risk</dt><dd>{ticketMetrics.ratio.toFixed(2)}R</dd></div>
@@ -1681,7 +1681,7 @@ export function TerminalPage({
             <button type="button" onClick={onLantern} className="underline text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer">
               Lantern Coaching ↗
             </button>
-            <span className="text-[var(--muted)]">Simulated equity only</span>
+            <span className="text-[var(--muted)]">Paper · fees, funding & liquidation not modeled</span>
           </div>
         </section>
 
@@ -1954,7 +1954,7 @@ export function TerminalPage({
                     bookTab === 'trades' ? 'bg-[var(--bg-muted)] text-[var(--fg)] border border-[var(--border)]' : 'text-[var(--muted)]'
                   }`}
                 >
-                  Fills ({book.events.length})
+                  Paper fills ({book.events.filter(e => book.positions.some(p => p.id === e.position && p.plan.market === market)).length})
                 </button>
               </div>
               {bookTab === 'depth' && (
@@ -1977,6 +1977,8 @@ export function TerminalPage({
 
             {bookTab === 'depth' ? (
               <div className="p-3 text-xs font-mono space-y-2 flex-1">
+                <label className="flex items-center justify-between gap-2 text-[10px] text-[var(--muted)]">Reference venue<select aria-label="Order book venue" className="cx-select" value={depthVenue} onChange={e=>setDepthVenue(e.target.value === 'phoenix' ? 'phoenix' : 'coinbase')}><option value="phoenix">Phoenix perps</option><option value="coinbase">Coinbase spot</option></select></label>
+                <div className="text-[10px] text-[var(--muted)]">Reference only · chart and paper fills use spot prices</div>
                 <div className="grid grid-cols-3 text-[10px] text-[var(--muted)] pb-1 border-b border-[var(--border)]">
                   <span>Price</span>
                   <span className="text-right">Size</span>
@@ -2006,7 +2008,7 @@ export function TerminalPage({
 
                     <div className="py-1.5 px-2 border-y border-[var(--border)] bg-[var(--bg)] flex items-center justify-between text-[11px]">
                       <span className="text-[var(--muted)]">Spread</span>
-                      <span>{spread !== null ? `${spread.toFixed(3)}%` : '—'}</span>
+                      <span>{depthSpread !== null ? `${depthSpread.toFixed(3)}%` : '—'}</span>
                     </div>
 
                     {(depthSide === 'both' || depthSide === 'bids') && (
@@ -2025,13 +2027,13 @@ export function TerminalPage({
                       </div>
                     )}
                     <div className="pt-2 text-[10px] font-sans text-[var(--muted)]">
-                      Coinbase Exchange spot L2 · Updated {new Date(currentBook.observedAt).toLocaleTimeString()}
+                      {currentBook.source ?? 'Coinbase Exchange spot L2'} · Updated {new Date(currentBook.observedAt).toLocaleTimeString()}{currentBook.slot !== undefined ? ` · slot ${currentBook.slot}` : ''}
                     </div>
                   </>
                 ) : (
                   <div className="py-6 text-center space-y-2">
-                    <div className="text-[var(--muted)] font-sans">{depthError || 'Waiting for spot order book…'}</div>
-                    {bestBid && bestAsk && (
+                    <div className="text-[var(--muted)] font-sans">{depthError || 'Waiting for reference order book…'}</div>
+                    {depthVenue === 'coinbase' && bestBid && bestAsk && (
                       <div className="text-[11px]">
                         Level 1 fallback: <span className="text-[var(--fin-up)]">{numFmt(bestBid)}</span> /{' '}
                         <span className="text-[var(--fin-down)]">{numFmt(bestAsk)}</span>
@@ -2042,8 +2044,9 @@ export function TerminalPage({
               </div>
             ) : (
               <div className="p-3 text-xs font-mono space-y-2">
-                {book.events.length ? (
+                {book.events.some(e => book.positions.some(p => p.id === e.position && p.plan.market === market)) ? (
                   book.events
+                    .filter(e => book.positions.some(p => p.id === e.position && p.plan.market === market))
                     .slice(-12)
                     .reverse()
                     .map((ev, idx) => {

@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {freshPaper,fillAssessment,openPaper,closePaper} from '../src/paper.ts';
+import {emptyJournal,appendPlan,tradeMutation} from '../src/account-transactions.ts';
+import {freshGuard} from '../src/guard-model.ts';
+import type {Plan,Rules} from '../src/engine.ts';
+const at=new Date().toISOString();
+const p:Plan={id:'release-plan',accountId:'preview',market:'SOL-PERP',side:'long',entry:100,stop:99,target:105,size:10,leverage:2,rationale:'Test',committedAt:new Date(Date.now()-60000).toISOString()};
+const rules:Rules={mode:'strict',maxRiskPct:1.1,maxDailyLossPct:10,maxTrades:5,maxLeverage:5,requirePlan:true};
+test('actual fill is rechecked against Guard before opening',()=>{assert.equal(fillAssessment(freshPaper(),rules,p,100,at).allowed,true);assert.equal(fillAssessment(freshPaper(),rules,p,100.4,at).allowed,false);assert.throws(()=>openPaper(freshPaper(),rules,p,100.4,'x',at),/Risk limit/)});
+test('observer cannot enter outside commitment or across stop',()=>{assert.equal(fillAssessment(freshPaper(),{...rules,mode:'observer'},p,102,at).allowed,false);assert.equal(fillAssessment(freshPaper(),{...rules,mode:'observer'},{...p,stop:99.9},99.8,at).allowed,false)});
+test('cloud trade records fill-based block without mutating plan',()=>{const g=freshGuard();const j=appendPlan({...emptyJournal(),guardState:{...g,rules:{...g.rules,...rules}}},p);const next=tradeMutation(j,{type:'open',planId:p.id,id:'block',price:100.4,at,rules,ack:false,recovery:false,guardVersion:g.version});assert.equal(next.paper.positions.length,0);assert.deepEqual(next.plans,j.plans);assert.equal(next.guardState?.decisions.at(-1)?.outcome,'blocked')});
+test('coach acknowledgement never bypasses commitment bounds; reductions stay available',()=>{const coach={...rules,mode:'coach' as const};assert.equal(fillAssessment(freshPaper(),coach,p,100.4,at,true).allowed,true);assert.equal(fillAssessment(freshPaper(),coach,p,101,at,true).allowed,false);const book=openPaper(freshPaper(),rules,p,100,'x',at);assert.equal(closePaper(book,'x',99,10,at).positions[0].status,'closed')});

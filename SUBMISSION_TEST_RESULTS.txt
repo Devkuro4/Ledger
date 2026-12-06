@@ -1,0 +1,1161 @@
+
+> react-example@0.0.0 test
+> node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs
+
+TAP version 13
+# (node:6039) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: two devices opening different plans preserve both positions and events
+ok 1 - two devices opening different plans preserve both positions and events
+  ---
+  duration_ms: 4.661657
+  type: 'test'
+  ...
+# Subtest: same plan on two devices creates just one position
+ok 2 - same plan on two devices creates just one position
+  ---
+  duration_ms: 2.596434
+  type: 'test'
+  ...
+# Subtest: lost response after partial reduction does not reduce twice
+ok 3 - lost response after partial reduction does not reduce twice
+  ---
+  duration_ms: 0.990579
+  type: 'test'
+  ...
+# Subtest: two reductions use latest remaining amount, full close never double closes
+ok 4 - two reductions use latest remaining amount, full close never double closes
+  ---
+  duration_ms: 1.38337
+  type: 'test'
+  ...
+# Subtest: new account concurrent plan insertion retries without dropping plans
+ok 5 - new account concurrent plan insertion retries without dropping plans
+  ---
+  duration_ms: 0.755817
+  type: 'test'
+  ...
+# Subtest: recommitting setup generates independent plan while used plan stays unavailable
+ok 6 - recommitting setup generates independent plan while used plan stays unavailable
+  ---
+  duration_ms: 1.42968
+  type: 'test'
+  ...
+# Subtest: old journal without paper decodes, new operation history survives round trip
+ok 7 - old journal without paper decodes, new operation history survives round trip
+  ---
+  duration_ms: 0.928126
+  type: 'test'
+  ...
+# Subtest: strict guard is re-evaluated on current cloud book
+ok 8 - strict guard is re-evaluated on current cloud book
+  ---
+  duration_ms: 0.898861
+  type: 'test'
+  ...
+# Subtest: deletion during a collision cannot resurrect earlier positions
+ok 9 - deletion during a collision cannot resurrect earlier positions
+  ---
+  duration_ms: 0.895597
+  type: 'test'
+  ...
+# Subtest: reject mainnet configuration and unsafe RPC
+ok 10 - reject mainnet configuration and unsafe RPC
+  ---
+  duration_ms: 2.127578
+  type: 'test'
+  ...
+# Subtest: aggregate validation strips private fields and requires consent
+ok 11 - aggregate validation strips private fields and requires consent
+  ---
+  duration_ms: 0.274602
+  type: 'test'
+  ...
+# Subtest: HTTP API authentication, CORS, cluster and coaching controls
+ok 12 - HTTP API authentication, CORS, cluster and coaching controls
+  ---
+  duration_ms: 132.99838
+  type: 'test'
+  ...
+# (node:6046) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: chart colors accept only six-digit hex values
+ok 13 - chart colors accept only six-digit hex values
+  ---
+  duration_ms: 0.906473
+  type: 'test'
+  ...
+# Subtest: empty balance history never fabricates a trend
+ok 14 - empty balance history never fabricates a trend
+  ---
+  duration_ms: 0.899432
+  type: 'test'
+  ...
+# Subtest: realized history includes partial and short closes
+ok 15 - realized history includes partial and short closes
+  ---
+  duration_ms: 0.270607
+  type: 'test'
+  ...
+# (node:6072) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: records shared post-loss evidence without inferring emotion
+ok 16 - records shared post-loss evidence without inferring emotion
+  ---
+  duration_ms: 0.839682
+  type: 'test'
+  ...
+# Subtest: does not compare other markets, accounts or sources
+ok 17 - does not compare other markets, accounts or sources
+  ---
+  duration_ms: 0.127582
+  type: 'test'
+  ...
+# Subtest: unknown or profitable closest preceding close is not a loss signal
+ok 18 - unknown or profitable closest preceding close is not a loss signal
+  ---
+  duration_ms: 0.220882
+  type: 'test'
+  ...
+# Subtest: future closes cannot influence a historical entry
+ok 19 - future closes cannot influence a historical entry
+  ---
+  duration_ms: 0.104406
+  type: 'test'
+  ...
+# Subtest: Lantern uses the account consent endpoint and ignores client-supplied mindset counts
+ok 20 - Lantern uses the account consent endpoint and ignores client-supplied mindset counts
+  ---
+  duration_ms: 49.07152
+  type: 'test'
+  ...
+# (node:6094) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: older journals open with empty behavior and private check-ins require explicit memory consent
+ok 21 - older journals open with empty behavior and private check-ins require explicit memory consent
+  ---
+  duration_ms: 7.52383
+  type: 'test'
+  ...
+# Subtest: import corrections retain original values, support reimport, and reject stale edits
+ok 22 - import corrections retain original values, support reimport, and reject stale edits
+  ---
+  duration_ms: 11.810155
+  type: 'test'
+  ...
+# Subtest: revision retries retain concurrent journal actions and record a recovery transition once
+ok 23 - revision retries retain concurrent journal actions and record a recovery transition once
+  ---
+  duration_ms: 1.147125
+  type: 'test'
+  ...
+# Subtest: spreadsheet exports escape formulas and delimiters
+ok 24 - spreadsheet exports escape formulas and delimiters
+  ---
+  duration_ms: 0.209586
+  type: 'test'
+  ...
+# (node:6105) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: new device automatically loads cloud positions
+ok 25 - new device automatically loads cloud positions
+  ---
+  duration_ms: 1.104481
+  type: 'test'
+  ...
+# Subtest: identical state resumes sync without replacing it
+ok 26 - identical state resumes sync without replacing it
+  ---
+  duration_ms: 0.111618
+  type: 'test'
+  ...
+# Subtest: clean cached account receives updated positions on reload
+ok 27 - clean cached account receives updated positions on reload
+  ---
+  duration_ms: 0.089775
+  type: 'test'
+  ...
+# Subtest: unsaved local records are protected from cloud replacement
+ok 28 - unsaved local records are protected from cloud replacement
+  ---
+  duration_ms: 0.077306
+  type: 'test'
+  ...
+# Subtest: initial local-only records may upload, but known deleted records cannot silently resurrect
+ok 29 - initial local-only records may upload, but known deleted records cannot silently resurrect
+  ---
+  duration_ms: 0.141633
+  type: 'test'
+  ...
+# Subtest: polling applies remote updates only to clean local state
+ok 30 - polling applies remote updates only to clean local state
+  ---
+  duration_ms: 0.145598
+  type: 'test'
+  ...
+# Subtest: lost write acknowledgement accepts identical server state
+ok 31 - lost write acknowledgement accepts identical server state
+  ---
+  duration_ms: 0.169745
+  type: 'test'
+  ...
+# Subtest: dirty local state cannot overwrite another device revision
+ok 32 - dirty local state cannot overwrite another device revision
+  ---
+  duration_ms: 0.084567
+  type: 'test'
+  ...
+# Subtest: new account writes first position and subsequent changes with expected revision
+ok 33 - new account writes first position and subsequent changes with expected revision
+  ---
+  duration_ms: 0.40591
+  type: 'test'
+  ...
+# Subtest: connection errors retry while permission or conflict errors do not
+ok 34 - connection errors retry while permission or conflict errors do not
+  ---
+  duration_ms: 0.66571
+  type: 'test'
+  ...
+# (node:6116) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: long and short ranges use conservative entry and validate directional boundaries
+ok 35 - long and short ranges use conservative entry and validate directional boundaries
+  ---
+  duration_ms: 1.960838
+  type: 'test'
+  ...
+# Subtest: MetaTrader uses explicit contract multiplier, never silently assumes a lot equals a unit
+ok 36 - MetaTrader uses explicit contract multiplier, never silently assumes a lot equals a unit
+  ---
+  duration_ms: 0.36572
+  type: 'test'
+  ...
+# Subtest: draft cannot match or open; committed revision preserves draft snapshot
+ok 37 - draft cannot match or open; committed revision preserves draft snapshot
+  ---
+  duration_ms: 0.657549
+  type: 'test'
+  ...
+# Subtest: revision is effective prospectively; previous execution uses original plan
+ok 38 - revision is effective prospectively; previous execution uses original plan
+  ---
+  duration_ms: 0.665009
+  type: 'test'
+  ...
+# Subtest: cancel and expiry exclude new trades but retain historic matching
+ok 39 - cancel and expiry exclude new trades but retain historic matching
+  ---
+  duration_ms: 0.707984
+  type: 'test'
+  ...
+# Subtest: paper fills respect explicit ranges and preserve original plan on execution
+ok 40 - paper fills respect explicit ranges and preserve original plan on execution
+  ---
+  duration_ms: 3.123596
+  type: 'test'
+  ...
+# Subtest: external matching respects platform and ambiguity
+ok 41 - external matching respects platform and ambiguity
+  ---
+  duration_ms: 0.370888
+  type: 'test'
+  ...
+# Subtest: concurrent revisions cannot both supersede the same commitment
+ok 42 - concurrent revisions cannot both supersede the same commitment
+  ---
+  duration_ms: 1.422959
+  type: 'test'
+  ...
+# (node:6122) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: legacy coaching unchanged
+ok 43 - legacy coaching unchanged
+  ---
+  duration_ms: 0.99752
+  type: 'test'
+  ...
+# Subtest: conversation requires explicit consent
+ok 44 - conversation requires explicit consent
+  ---
+  duration_ms: 0.296146
+  type: 'test'
+  ...
+# Subtest: conversation bounds and strips arbitrary fields
+ok 45 - conversation bounds and strips arbitrary fields
+  ---
+  duration_ms: 0.726272
+  type: 'test'
+  ...
+# Subtest: account deletion cannot target another user
+ok 46 - account deletion cannot target another user
+  ---
+  duration_ms: 0.213531
+  type: 'test'
+  ...
+# Subtest: deletion disabled without admin credential
+ok 47 - deletion disabled without admin credential
+  ---
+  duration_ms: 4.323049
+  type: 'test'
+  ...
+# Subtest: deletion uses exact authenticated target and backend key
+ok 48 - deletion uses exact authenticated target and backend key
+  ---
+  duration_ms: 0.515264
+  type: 'test'
+  ...
+# Subtest: provider rejection is not a success
+ok 49 - provider rejection is not a success
+  ---
+  duration_ms: 0.28634
+  type: 'test'
+  ...
+# Subtest: goal creation and no-trade improvement history
+ok 50 - goal creation and no-trade improvement history
+  ---
+  duration_ms: 0.443056
+  type: 'test'
+  ...
+# Subtest: goal conflicts reject stale status changes
+ok 51 - goal conflicts reject stale status changes
+  ---
+  duration_ms: 0.504878
+  type: 'test'
+  ...
+# Subtest: goal deletion and malformed state
+ok 52 - goal deletion and malformed state
+  ---
+  duration_ms: 1.482198
+  type: 'test'
+  ...
+# Subtest: unsafe account deletion URL is rejected
+ok 53 - unsafe account deletion URL is rejected
+  ---
+  duration_ms: 4.255698
+  type: 'test'
+  ...
+# Subtest: Connections exposes existing importer, read-only diagnostics and journal navigation
+ok 54 - Connections exposes existing importer, read-only diagnostics and journal navigation
+  ---
+  duration_ms: 1.018201
+  type: 'test'
+  ...
+# Subtest: local watcher reports scope, freshness, source and account validation
+ok 55 - local watcher reports scope, freshness, source and account validation
+  ---
+  duration_ms: 0.223176
+  type: 'test'
+  ...
+# Subtest: receipt route verifies devnet and reports the finalized network fee without claiming a fill
+ok 56 - receipt route verifies devnet and reports the finalized network fee without claiming a fill
+  ---
+  duration_ms: 64.471532
+  type: 'test'
+  ...
+# (node:6160) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: devnet preflight verifies accounts
+ok 57 - devnet preflight verifies accounts
+  ---
+  duration_ms: 21.96422
+  type: 'test'
+  ...
+# Subtest: wrong cluster fails closed
+ok 58 - wrong cluster fails closed
+  ---
+  duration_ms: 0.646612
+  type: 'test'
+  ...
+# Subtest: nonexecutable deployment fails readiness
+ok 59 - nonexecutable deployment fails readiness
+  ---
+  duration_ms: 0.639041
+  type: 'test'
+  ...
+# Subtest: runtime mainnet rejected before fetch
+ok 60 - runtime mainnet rejected before fetch
+  ---
+  duration_ms: 0.156726
+  type: 'test'
+  ...
+# Subtest: uses full canonical devnet genesis hash
+ok 61 - uses full canonical devnet genesis hash
+  ---
+  duration_ms: 0.091688
+  type: 'test'
+  ...
+# (node:6171) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: session boundaries and invalid timestamps
+ok 62 - session boundaries and invalid timestamps
+  ---
+  duration_ms: 1.164711
+  type: 'test'
+  ...
+# Subtest: timeline orders observed records, excludes unrelated dates
+ok 63 - timeline orders observed records, excludes unrelated dates
+  ---
+  duration_ms: 0.985271
+  type: 'test'
+  ...
+# Subtest: no future mindset attribution; low coverage suppressed
+ok 64 - no future mindset attribution; low coverage suppressed
+  ---
+  duration_ms: 0.414353
+  type: 'test'
+  ...
+# Subtest: three assessments permit descriptive average
+ok 65 - three assessments permit descriptive average
+  ---
+  duration_ms: 0.213972
+  type: 'test'
+  ...
+# Subtest: UTC period excludes future events and undated goals
+ok 66 - UTC period excludes future events and undated goals
+  ---
+  duration_ms: 0.581744
+  type: 'test'
+  ...
+# Subtest: advisory uses current day and never turns a self-report into a restriction
+ok 67 - advisory uses current day and never turns a self-report into a restriction
+  ---
+  duration_ms: 0.43874
+  type: 'test'
+  ...
+# Subtest: evicted coaching records remain complete and archive only on a new cache
+ok 68 - evicted coaching records remain complete and archive only on a new cache
+  ---
+  duration_ms: 0.313281
+  type: 'test'
+  ...
+# Subtest: coach note migration follows actual review; clear removes all coach annotations
+ok 69 - coach note migration follows actual review; clear removes all coach annotations
+  ---
+  duration_ms: 0.503306
+  type: 'test'
+  ...
+# (node:6178) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan validation and gross risk
+ok 70 - plan validation and gross risk
+  ---
+  duration_ms: 1.865956
+  type: 'test'
+  ...
+# Subtest: disciplined loss is positive
+ok 71 - disciplined loss is positive
+  ---
+  duration_ms: 0.427492
+  type: 'test'
+  ...
+# Subtest: profitable deviation is not disciplined
+ok 72 - profitable deviation is not disciplined
+  ---
+  duration_ms: 0.411659
+  type: 'test'
+  ...
+# Subtest: missing evidence cannot earn full verdict
+ok 73 - missing evidence cannot earn full verdict
+  ---
+  duration_ms: 0.287552
+  type: 'test'
+  ...
+# Subtest: matching rejects future or other account plans
+ok 74 - matching rejects future or other account plans
+  ---
+  duration_ms: 0.227291
+  type: 'test'
+  ...
+# Subtest: three modes and safe exits
+ok 75 - three modes and safe exits
+  ---
+  duration_ms: 0.49259
+  type: 'test'
+  ...
+# Subtest: strict refuses missing data
+ok 76 - strict refuses missing data
+  ---
+  duration_ms: 0.170987
+  type: 'test'
+  ...
+# (node:6188) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: locked constitution permits tightening but not loosening or removing rest days
+ok 77 - locked constitution permits tightening but not loosening or removing rest days
+  ---
+  duration_ms: 1.473014
+  type: 'test'
+  ...
+# Subtest: strict rejection is persisted, never opens a position
+ok 78 - strict rejection is persisted, never opens a position
+  ---
+  duration_ms: 2.076462
+  type: 'test'
+  ...
+# Subtest: coach requires acknowledgement of current warnings; observer logs and permits
+ok 79 - coach requires acknowledgement of current warnings; observer logs and permits
+  ---
+  duration_ms: 0.906393
+  type: 'test'
+  ...
+# Subtest: stale version cannot open using previously reviewed rules
+ok 80 - stale version cannot open using previously reviewed rules
+  ---
+  duration_ms: 0.191828
+  type: 'test'
+  ...
+# Subtest: cooldown and UTC rest day warn; risk-reducing exit still works
+ok 81 - cooldown and UTC rest day warn; risk-reducing exit still works
+  ---
+  duration_ms: 1.141947
+  type: 'test'
+  ...
+# Subtest: concurrent constitution updates preserve only the confirmed revision
+ok 82 - concurrent constitution updates preserve only the confirmed revision
+  ---
+  duration_ms: 0.970179
+  type: 'test'
+  ...
+# Subtest: legacy journal decodes and malformed Guard state is rejected
+ok 83 - legacy journal decodes and malformed Guard state is rejected
+  ---
+  duration_ms: 0.210115
+  type: 'test'
+  ...
+# (node:6204) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty intelligence does not fabricate scores
+ok 84 - empty intelligence does not fabricate scores
+  ---
+  duration_ms: 1.003208
+  type: 'test'
+  ...
+# Subtest: paper scenario gap and external exclusion
+ok 85 - paper scenario gap and external exclusion
+  ---
+  duration_ms: 0.764619
+  type: 'test'
+  ...
+# Subtest: streak and evidence profile
+ok 86 - streak and evidence profile
+  ---
+  duration_ms: 1.491682
+  type: 'test'
+  ...
+# Subtest: imports are deduplicated and evidence stripped
+ok 87 - imports are deduplicated and evidence stripped
+  ---
+  duration_ms: 0.746412
+  type: 'test'
+  ...
+# Subtest: malformed imports fail atomically
+ok 88 - malformed imports fail atomically
+  ---
+  duration_ms: 0.168994
+  type: 'test'
+  ...
+# Subtest: commitment period rejects loosened limits but permits tighter limits
+ok 89 - commitment period rejects loosened limits but permits tighter limits
+  ---
+  duration_ms: 0.489035
+  type: 'test'
+  ...
+# Subtest: CSV neutralizes formula prefixes and escapes quotes
+ok 90 - CSV neutralizes formula prefixes and escapes quotes
+  ---
+  duration_ms: 0.271658
+  type: 'test'
+  ...
+# Subtest: weekly review distinguishes missing data from zero
+ok 91 - weekly review distinguishes missing data from zero
+  ---
+  duration_ms: 0.280281
+  type: 'test'
+  ...
+# Subtest: conversation requires consent, bounded text and bounded history
+ok 92 - conversation requires consent, bounded text and bounded history
+  ---
+  duration_ms: 1.506385
+  type: 'test'
+  ...
+# Subtest: authenticated coach accepts follow-ups without trades and forwards only bounded context
+ok 93 - authenticated coach accepts follow-ups without trades and forwards only bounded context
+  ---
+  duration_ms: 38.468421
+  type: 'test'
+  ...
+# Subtest: allowlist prevents arbitrary product and interval
+ok 94 - allowlist prevents arbitrary product and interval
+  ---
+  duration_ms: 0.668856
+  type: 'test'
+  ...
+# Subtest: candles sorted, validated and deduplicated with no invented gaps
+ok 95 - candles sorted, validated and deduplicated with no invented gaps
+  ---
+  duration_ms: 0.915015
+  type: 'test'
+  ...
+# Subtest: market snapshot uses fixed public provider and fails honestly on absent ticker
+ok 96 - market snapshot uses fixed public provider and fails honestly on absent ticker
+  ---
+  duration_ms: 21.502805
+  type: 'test'
+  ...
+# Subtest: spot depth sorts bids and asks and calculates displayed cumulative size
+ok 97 - spot depth sorts bids and asks and calculates displayed cumulative size
+  ---
+  duration_ms: 0.393231
+  type: 'test'
+  ...
+# Subtest: depth reads fixed spot endpoint
+ok 98 - depth reads fixed spot endpoint
+  ---
+  duration_ms: 0.653071
+  type: 'test'
+  ...
+# Subtest: historical candles allow only bounded aligned past windows and exclude out-of-range rows
+ok 99 - historical candles allow only bounded aligned past windows and exclude out-of-range rows
+  ---
+  duration_ms: 0.640773
+  type: 'test'
+  ...
+# (node:6237) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: ticker stats accept valid spot fields without fabricating missing data
+ok 100 - ticker stats accept valid spot fields without fabricating missing data
+  ---
+  duration_ms: 1.411521
+  type: 'test'
+  ...
+# Subtest: spot change and spread only when evidence available
+ok 101 - spot change and spread only when evidence available
+  ---
+  duration_ms: 0.225599
+  type: 'test'
+  ...
+# Subtest: market filtering matches name and symbol and honors favorites
+ok 102 - market filtering matches name and symbol and honors favorites
+  ---
+  duration_ms: 0.227002
+  type: 'test'
+  ...
+# Subtest: stale quotes hide market statistics along with price
+ok 103 - stale quotes hide market statistics along with price
+  ---
+  duration_ms: 2.689273
+  type: 'test'
+  ...
+# (node:6248) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the week starts at the prior realized balance, including all fills in that week
+ok 104 - the week starts at the prior realized balance, including all fills in that week
+  ---
+  duration_ms: 5.389251
+  type: 'test'
+  ...
+# Subtest: short months clamp the day and empty history has no fabricated gains
+ok 105 - short months clamp the day and empty history has no fabricated gains
+  ---
+  duration_ms: 0.198358
+  type: 'test'
+  ...
+# Subtest: Overview is the first navigation destination and has its original label
+ok 106 - Overview is the first navigation destination and has its original label
+  ---
+  duration_ms: 1.564502
+  type: 'test'
+  ...
+# Subtest: overview URL selects the original Overview component and is explicit on navigation
+ok 107 - overview URL selects the original Overview component and is explicit on navigation
+  ---
+  duration_ms: 1.420015
+  type: 'test'
+  ...
+# Subtest: original portfolio content is retained
+ok 108 - original portfolio content is retained
+  ---
+  duration_ms: 0.313702
+  type: 'test'
+  ...
+# (node:6270) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: refresh restores positions, equity, events, and plans for the same account
+ok 109 - refresh restores positions, equity, events, and plans for the same account
+  ---
+  duration_ms: 6.834925
+  type: 'test'
+  ...
+# Subtest: cloud restore preserves full paper state including closed positions
+ok 110 - cloud restore preserves full paper state including closed positions
+  ---
+  duration_ms: 0.500742
+  type: 'test'
+  ...
+# Subtest: legacy backup does not erase active paper account
+ok 111 - legacy backup does not erase active paper account
+  ---
+  duration_ms: 0.854605
+  type: 'test'
+  ...
+# Subtest: rejects malformed paper data and wrong account identity
+ok 112 - rejects malformed paper data and wrong account identity
+  ---
+  duration_ms: 0.311578
+  type: 'test'
+  ...
+# (node:6276) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paper open and stop close
+ok 113 - paper open and stop close
+  ---
+  duration_ms: 1.592053
+  type: 'test'
+  ...
+# Subtest: partial reductions aggregate
+ok 114 - partial reductions aggregate
+  ---
+  duration_ms: 0.309816
+  type: 'test'
+  ...
+# Subtest: strict blocks leverage even acknowledged
+ok 115 - strict blocks leverage even acknowledged
+  ---
+  duration_ms: 0.305579
+  type: 'test'
+  ...
+# Subtest: recovery blocks new positions but permits close
+ok 116 - recovery blocks new positions but permits close
+  ---
+  duration_ms: 0.172159
+  type: 'test'
+  ...
+# Subtest: duplicate plan and over-reduction rejected
+ok 117 - duplicate plan and over-reduction rejected
+  ---
+  duration_ms: 0.696917
+  type: 'test'
+  ...
+# Subtest: insufficient margin and moved price blocked
+ok 118 - insufficient margin and moved price blocked
+  ---
+  duration_ms: 0.205168
+  type: 'test'
+  ...
+# Subtest: address validation
+ok 119 - address validation
+  ---
+  duration_ms: 0.307282
+  type: 'test'
+  ...
+# Subtest: RPC mock verifies read request
+ok 120 - RPC mock verifies read request
+  ---
+  duration_ms: 23.661281
+  type: 'test'
+  ...
+# (node:6292) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: guided setup has $3 risk, $9 reward, and Strict rejects the oversized example
+ok 121 - guided setup has $3 risk, $9 reward, and Strict rejects the oversized example
+  ---
+  duration_ms: 2.737466
+  type: 'test'
+  ...
+# Subtest: practice stop records evidence and leaves another position in the same market open
+ok 122 - practice stop records evidence and leaves another position in the same market open
+  ---
+  duration_ms: 2.503033
+  type: 'test'
+  ...
+# (node:6303) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: moving averages require complete warmup
+ok 123 - moving averages require complete warmup
+  ---
+  duration_ms: 1.63636
+  type: 'test'
+  ...
+# Subtest: Fibonacci works in both directions
+ok 124 - Fibonacci works in both directions
+  ---
+  duration_ms: 0.23915
+  type: 'test'
+  ...
+# Subtest: measurement rejects invalid denominator
+ok 125 - measurement rejects invalid denominator
+  ---
+  duration_ms: 0.151749
+  type: 'test'
+  ...
+# Subtest: position estimates are directional and reject invalid levels
+ok 126 - position estimates are directional and reject invalid levels
+  ---
+  duration_ms: 0.284488
+  type: 'test'
+  ...
+# Subtest: replay window is aligned, bounded and excludes future or overly long history
+ok 127 - replay window is aligned, bounded and excludes future or overly long history
+  ---
+  duration_ms: 0.362795
+  type: 'test'
+  ...
+# Subtest: trade chart covers normal executions and falls back to the entry for open or long trades
+ok 128 - trade chart covers normal executions and falls back to the entry for open or long trades
+  ---
+  duration_ms: 0.279149
+  type: 'test'
+  ...
+# Subtest: a trade in the current minute uses only preceding completed candles
+ok 129 - a trade in the current minute uses only preceding completed candles
+  ---
+  duration_ms: 0.264908
+  type: 'test'
+  ...
+# Subtest: fixed point prices avoid float rounding
+ok 130 - fixed point prices avoid float rounding
+  ---
+  duration_ms: 1.173845
+  type: 'test'
+  ...
+# Subtest: oracle is unavailable if stale, invalid or missing
+ok 131 - oracle is unavailable if stale, invalid or missing
+  ---
+  duration_ms: 1.453506
+  type: 'test'
+  ...
+# Subtest: receipt RPC allows one exact signature and no unsafe methods
+ok 132 - receipt RPC allows one exact signature and no unsafe methods
+  ---
+  duration_ms: 1.140695
+  type: 'test'
+  ...
+# Subtest: coaching followup accepts only known topics and bounded aggregate counts
+ok 133 - coaching followup accepts only known topics and bounded aggregate counts
+  ---
+  duration_ms: 0.853813
+  type: 'test'
+  ...
+# Subtest: wallet PDA failure does not hide token balance
+ok 134 - wallet PDA failure does not hide token balance
+  ---
+  duration_ms: 0.858271
+  type: 'test'
+  ...
+# (node:6347) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: normalized CSV preserves evidence, quoting and numbers; malformed input rejected
+ok 135 - normalized CSV preserves evidence, quoting and numbers; malformed input rejected
+  ---
+  duration_ms: 1.599524
+  type: 'test'
+  ...
+# Subtest: import timestamp zones and delimiter collisions are rejected
+ok 136 - import timestamp zones and delimiter collisions are rejected
+  ---
+  duration_ms: 0.204397
+  type: 'test'
+  ...
+# Subtest: ambiguous external match correction is audited and immutable, reimport stays idempotent
+ok 137 - ambiguous external match correction is audited and immutable, reimport stays idempotent
+  ---
+  duration_ms: 2.77347
+  type: 'test'
+  ...
+# Subtest: historical rules use previous version and unknown equity is not a confirmed breach
+ok 138 - historical rules use previous version and unknown equity is not a confirmed breach
+  ---
+  duration_ms: 1.345252
+  type: 'test'
+  ...
+# Subtest: rapid reentry is account-specific and only follows a recorded loss
+ok 139 - rapid reentry is account-specific and only follows a recorded loss
+  ---
+  duration_ms: 0.524458
+  type: 'test'
+  ...
+# Subtest: replay does not invent MetaTrader units, costs or leverage
+ok 140 - replay does not invent MetaTrader units, costs or leverage
+  ---
+  duration_ms: 0.188884
+  type: 'test'
+  ...
+# Subtest: Eclipse is authoritative in latest journal, cannot block reductions
+ok 141 - Eclipse is authoritative in latest journal, cannot block reductions
+  ---
+  duration_ms: 1.653306
+  type: 'test'
+  ...
+# Subtest: cloud codec and snapshot preserve recovery and cached coaching; malformed payload rejected
+ok 142 - cloud codec and snapshot preserve recovery and cached coaching; malformed payload rejected
+  ---
+  duration_ms: 0.9974
+  type: 'test'
+  ...
+# Subtest: receipt status checks exact signature and does not interpret fills
+ok 143 - receipt status checks exact signature and does not interpret fills
+  ---
+  duration_ms: 44.26172
+  type: 'test'
+  ...
+# Subtest: reported stop, equity and multiplier support a risk check without inventing missing inputs
+ok 144 - reported stop, equity and multiplier support a risk check without inventing missing inputs
+  ---
+  duration_ms: 0.986673
+  type: 'test'
+  ...
+# Subtest: configurable tolerance recalculates checks but leaves the original execution unchanged
+ok 145 - configurable tolerance recalculates checks but leaves the original execution unchanged
+  ---
+  duration_ms: 4.784272
+  type: 'test'
+  ...
+# Subtest: coaching cache is bounded, keyed by evidence and topic, and replaceable
+ok 146 - coaching cache is bounded, keyed by evidence and topic, and replaceable
+  ---
+  duration_ms: 0.533842
+  type: 'test'
+  ...
+# Subtest: paper Guard warning prevents rewarding an otherwise adherent execution
+ok 147 - paper Guard warning prevents rewarding an otherwise adherent execution
+  ---
+  duration_ms: 2.021229
+  type: 'test'
+  ...
+# Subtest: empty rest day remains no recorded activity, not verified abstinence
+ok 148 - empty rest day remains no recorded activity, not verified abstinence
+  ---
+  duration_ms: 0.205439
+  type: 'test'
+  ...
+# Subtest: Eclipse can persist a reviewed plan and validated stop with its private note
+ok 149 - Eclipse can persist a reviewed plan and validated stop with its private note
+  ---
+  duration_ms: 0.333591
+  type: 'test'
+  ...
+# (node:6353) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: expired token refreshes once, uses new token
+ok 150 - expired token refreshes once, uses new token
+  ---
+  duration_ms: 1.578263
+  type: 'test'
+  ...
+# Subtest: no retries for forbidden or persistent unauthorized
+ok 151 - no retries for forbidden or persistent unauthorized
+  ---
+  duration_ms: 0.245359
+  type: 'test'
+  ...
+# Subtest: account switch prevents retry
+ok 152 - account switch prevents retry
+  ---
+  duration_ms: 0.61847
+  type: 'test'
+  ...
+# Subtest: journal canonical equality survives JSONB key order
+ok 153 - journal canonical equality survives JSONB key order
+  ---
+  duration_ms: 0.327092
+  type: 'test'
+  ...
+# Subtest: journal conflict detection refuses deleted, recreated and changed rows
+ok 154 - journal conflict detection refuses deleted, recreated and changed rows
+  ---
+  duration_ms: 0.215123
+  type: 'test'
+  ...
+# Subtest: guest market preview serves public spot data but not private coaching or RPC
+ok 155 - guest market preview serves public spot data but not private coaching or RPC
+  ---
+  duration_ms: 40.916511
+  type: 'test'
+  ...
+# (node:6380) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: actual fill is rechecked against Guard before opening
+ok 156 - actual fill is rechecked against Guard before opening
+  ---
+  duration_ms: 1.879606
+  type: 'test'
+  ...
+# Subtest: observer cannot enter outside commitment or across stop
+ok 157 - observer cannot enter outside commitment or across stop
+  ---
+  duration_ms: 0.248513
+  type: 'test'
+  ...
+# Subtest: cloud trade records fill-based block without mutating plan
+ok 158 - cloud trade records fill-based block without mutating plan
+  ---
+  duration_ms: 0.902467
+  type: 'test'
+  ...
+# Subtest: coach acknowledgement never bypasses commitment bounds; reductions stay available
+ok 159 - coach acknowledgement never bypasses commitment bounds; reductions stay available
+  ---
+  duration_ms: 0.466572
+  type: 'test'
+  ...
+# Subtest: market watch is visible above portfolio and retains real quote and route
+ok 160 - market watch is visible above portfolio and retains real quote and route
+  ---
+  duration_ms: 1.000834
+  type: 'test'
+  ...
+# Subtest: market routing discards stale preferred plan and selects matching market
+ok 161 - market routing discards stale preferred plan and selects matching market
+  ---
+  duration_ms: 2.00928
+  type: 'test'
+  ...
+# Subtest: new Journal archive keeps search, exports, audited corrections and Replay links
+ok 162 - new Journal archive keeps search, exports, audited corrections and Replay links
+  ---
+  duration_ms: 0.264258
+  type: 'test'
+  ...
+# Subtest: chat remains consent-gated and is accessible on both coaching pages
+ok 163 - chat remains consent-gated and is accessible on both coaching pages
+  ---
+  duration_ms: 0.39221
+  type: 'test'
+  ...
+# (node:6402) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: terminal context uses current market and selected matching plan without private IDs
+ok 164 - terminal context uses current market and selected matching plan without private IDs
+  ---
+  duration_ms: 1.784423
+  type: 'test'
+  ...
+# Subtest: terminal snapshot is opt-in, bounded, and strips private or unsupported fields
+ok 165 - terminal snapshot is opt-in, bounded, and strips private or unsupported fields
+  ---
+  duration_ms: 0.517718
+  type: 'test'
+  ...
+# Subtest: all chat views share the workspace provider and the terminal coach cannot invoke trade actions
+ok 166 - all chat views share the workspace provider and the terminal coach cannot invoke trade actions
+  ---
+  duration_ms: 0.89199
+  type: 'test'
+  ...
+# (node:6403) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: marks long and short without changing balance
+ok 167 - marks long and short without changing balance
+  ---
+  duration_ms: 1.579084
+  type: 'test'
+  ...
+# Subtest: missing and stale quotes suppress aggregate valuation
+ok 168 - missing and stale quotes suppress aggregate valuation
+  ---
+  duration_ms: 0.169995
+  type: 'test'
+  ...
+# Subtest: empty positions need no quotes
+ok 169 - empty positions need no quotes
+  ---
+  duration_ms: 0.137727
+  type: 'test'
+  ...
+# Subtest: ticker validation
+ok 170 - ticker validation
+  ---
+  duration_ms: 0.736147
+  type: 'test'
+  ...
+# Subtest: SDK probe requires authenticated origin and verified devnet, and caches result
+ok 171 - SDK probe requires authenticated origin and verified devnet, and caches result
+  ---
+  duration_ms: 40.459664
+  type: 'test'
+  ...
+# Subtest: SDK probe caches successful responses and fails closed on SDK error
+ok 172 - SDK probe caches successful responses and fails closed on SDK error
+  ---
+  duration_ms: 14.577144
+  type: 'test'
+  ...
+# (node:6436) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: price scale ignores missing, invalid and nonpositive prices
+ok 173 - price scale ignores missing, invalid and nonpositive prices
+  ---
+  duration_ms: 0.75831
+  type: 'test'
+  ...
+# Subtest: plan diagram rejects invalid and inverted entry ranges
+ok 174 - plan diagram rejects invalid and inverted entry ranges
+  ---
+  duration_ms: 0.174683
+  type: 'test'
+  ...
+# Subtest: paper replay uses actual recorded reductions and no invented events
+ok 175 - paper replay uses actual recorded reductions and no invented events
+  ---
+  duration_ms: 0.735235
+  type: 'test'
+  ...
+# Subtest: imported execution never borrows simulated fills or invents close timestamp
+ok 176 - imported execution never borrows simulated fills or invents close timestamp
+  ---
+  duration_ms: 0.12598
+  type: 'test'
+  ...
+# (node:6446) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty dashboard has no score
+ok 177 - empty dashboard has no score
+  ---
+  duration_ms: 0.736097
+  type: 'test'
+  ...
+# Subtest: plan immutable append and duplicate prevention
+ok 178 - plan immutable append and duplicate prevention
+  ---
+  duration_ms: 0.490117
+  type: 'test'
+  ...
+# Subtest: disciplined loss and profitable deviation
+ok 179 - disciplined loss and profitable deviation
+  ---
+  duration_ms: 1.721087
+  type: 'test'
+  ...
+# Subtest: duplicate sample import is idempotent
+ok 180 - duplicate sample import is idempotent
+  ---
+  duration_ms: 0.11976
+  type: 'test'
+  ...
+# Subtest: invalid settings rejected
+ok 181 - invalid settings rejected
+  ---
+  duration_ms: 0.194924
+  type: 'test'
+  ...
+# Subtest: strict and coach evaluate preview rules
+ok 182 - strict and coach evaluate preview rules
+  ---
+  duration_ms: 0.328103
+  type: 'test'
+  ...
+1..182
+# tests 182
+# suites 0
+# pass 182
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2090.705597
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.000s
+
+OK

@@ -1,3 +1,4 @@
+import {WalletConnect} from './WalletConnect';
 import React, { useRef, useState } from 'react';
 import type { Workspace } from '../workspace';
 import { importExternal } from '../intelligence';
@@ -36,8 +37,10 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
   const sol = w.executions.filter(e => e.source === 'solana');
   const nodes = [
     { id: 'metatrader', label: 'MetaTrader', description: 'Closed trade history', status: `${meta.length} imported`, icon: CandlestickChart },
-    { id: 'solana', label: 'Solana Devnet', description: 'Public wallet lookup', status: walletAddress.trim() ? 'Address entered' : 'Not configured', icon: Wallet },
+    { id: 'solana', label: 'Solflare / Phantom', description: 'Solana Devnet wallet lookup', status: walletAddress.trim() ? 'Address entered' : 'Not configured', icon: Wallet },
     { id: 'paper', label: 'Paper trading', description: 'Simulated execution', status: 'Available', icon: CircleDot },
+    { id: 'phoenix', label: 'Phoenix', description: 'Perpetual market reference', status: 'Read-only feed', icon: Database },
+    { id: 'world', label: 'World ID', description: 'Optional human verification', status: 'Setup required', icon: CircleDot },
     { id: 'coinbase', label: 'Coinbase', description: 'Public spot reference', status: 'Market data source', icon: Database },
   ];
   const current = selectedNode === 'solana' ? sol : meta;
@@ -77,7 +80,9 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
       <div className="connections-heading"><div><span className="cx-k">Selected source</span><h2>{nodes.find(n => n.id === selectedNode)?.label}</h2></div></div>
       {(selectedNode === 'metatrader' || selectedNode === 'solana') && <div className="connections-stats"><div><small>Imported records</small><strong className="cx-m">{current.length}</strong></div><div><small>Account references</small><strong className="cx-m">{aliases.length}</strong></div><div><small>Latest recorded close</small><strong>{latestClose ? new Date(latestClose).toLocaleDateString() : '—'}</strong></div></div>}
       {selectedNode === 'metatrader' && <><p className="connections-copy">Import closed trades into Journal. Records are user-reported, not broker-verified. Optional demo sync reads a local snapshot while this page is open.</p><details className="connections-more"><summary>Automatic demo history import</summary><ExternalWatch onImport={onImport}/></details></>}
-      {selectedNode === 'solana' && <><p className="connections-copy">Devnet only. Enter a public address for a read-only lookup. No private keys, signing or native order execution.</p><label className="connections-field">Public Devnet wallet address<input className="cx-input cx-m" value={walletAddress} onChange={e=>onWalletAddress(e.target.value)} placeholder="Enter public wallet address"/></label><DevnetStatus address={walletAddress.trim()}/><details className="connections-more"><summary>Transaction fee receipt</summary><DevnetFeeReceipt/></details></>}
+      {selectedNode === 'solana' && <><p className="connections-copy">Devnet only. Enter a public address for a read-only lookup. No private keys, signing or native order execution.</p><WalletConnect address={walletAddress} onAddress={onWalletAddress}/><DevnetStatus address={walletAddress.trim()}/><details className="connections-more"><summary>Transaction fee receipt</summary><DevnetFeeReceipt/></details></>}
+      {selectedNode === 'phoenix' && <p className="connections-copy">Select Phoenix perps in Trade → Order Book to view public perpetual bids, asks and spread. The chart and simulated execution remain Coinbase spot references. Native Phoenix orders and execution history sync are not enabled. <a href="https://www.phoenix.trade/" target="_blank" rel="noreferrer">Phoenix ↗</a></p>}
+      {selectedNode === 'world' && <p className="connections-copy">Optional World ID verification is planned for human accountability. A registered relying party and server-verified proof are required; no verification badge is issued by this build. <a href="https://developer.world.org/" target="_blank" rel="noreferrer">World developer portal ↗</a></p>}
       {selectedNode === 'paper' && <p className="connections-copy">Paper trading uses simulated USD collateral and reference fills against your commitments. Trades are automatically recorded in Journal. Real funds, fees, funding rates and liquidation engines are not modeled.</p>}
       {selectedNode === 'coinbase' && <p className="connections-copy">Public Coinbase Exchange spot reference prices for SOL, BTC and ETH. No account credentials are needed. Feed availability is shown in the trading terminal; these are not executable perpetual quotes.</p>}
     </section>

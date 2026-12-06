@@ -2,7 +2,7 @@ import {emptyRecovery,recoveryActive,defaultReviewSettings} from './review-model
 import type {Recovery,Coaching,ReviewSettings} from './review-model.ts';
 import {freshGuard} from './guard-model.ts';
 import type {GuardState} from './guard-model.ts';
-import {assessment} from './paper.ts';
+import {fillAssessment} from './paper.ts';
 import {activeAt,planState} from './commit-model.ts';
 import {canonical} from './journal-sync.ts';
 import {transientCloudError} from './cloud-policy.ts';
@@ -31,9 +31,9 @@ export function tradeMutation(j:Journal,a:TradeAction):Journal{
   if(!activeAt(p,j.plans,Date.parse(a.at))||!availablePlans(j.plans,paper,Date.now(),j.executions).some(x=>x.id===p.id))throw Error('This plan has already been executed or is no longer active. Select an unused committed plan or recommit it.');
   const state=j.guardState??freshGuard();const rules=j.guardState||a.guardVersion!==undefined?state.rules:a.rules;
   if(state.decisions.some(d=>d.id===a.id))return j;
-  const check=assessment(paper,rules,p,a.at,false),warnings=[...check.violations,...check.unknown];
+  const check=fillAssessment(paper,rules,p,a.price,a.at,false),warnings=[...check.violations,...check.unknown];
   const ack=a.ack&&((!j.guardState&&a.guardVersion===undefined)||(a.guardVersion===state.version&&JSON.stringify(a.reviewedWarnings)===JSON.stringify(warnings)));
-  const blocked=rules.mode==='strict'&&warnings.length>0||rules.mode==='coach'&&warnings.length>0&&!ack;
+  const blocked=check.hard||rules.mode==='strict'&&warnings.length>0||rules.mode==='coach'&&warnings.length>0&&!ack;
   if((j.guardState||a.guardVersion!==undefined)&&a.guardVersion!==state.version)throw Error('Guard rules changed. Review the latest rules before opening.');
   if(j.guardState||a.guardVersion!==undefined)guardState={...state,decisions:[...state.decisions,{id:a.id,at:a.at,version:state.version,planId:p.id,outcome:blocked?'blocked' as const:warnings.length&&ack&&rules.mode==='coach'?'acknowledged' as const:'allowed' as const,warnings}].slice(-500)};
   if(blocked){if(!j.guardState&&a.guardVersion===undefined)throw Error(warnings.join('; '));return {...j,guardState};}
