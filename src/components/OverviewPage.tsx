@@ -170,6 +170,7 @@ export function OverviewPage({
   return (
     <div className="calm-overview">
       <header className="calm-page-heading"><div><span className="cx-k">You vs. you.</span><h1>Overview</h1></div><WorkspaceButton className="calm-command" onClick={() => onPage('Commit')}><Plus size={16} /> New commitment</WorkspaceButton></header>
+      <section className="calm-markets" aria-label="Market watch"><span className="calm-markets-label">Market watch</span><div>{MARKETS.map(({id,symbol}) => {const quote=freshQuote(live.quotes[id],live.now); const chg=quote ? spotChange(quote.price,quote.stats?.open) : null;return <WorkspaceButton key={id} onClick={() => openMarket(id)}><span>{symbol}</span><b className="cx-m">{quote ? compactPrice(quote.price) : '—'}</b><small>{chg === null ? 'Unavailable' : `${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`}</small><ArrowUpRight size={14}/></WorkspaceButton>;})}</div></section>
       <section className="calm-performance" aria-label="Performance and discipline">
         <div className="calm-equity">
           <span className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</span>
@@ -205,7 +206,6 @@ export function OverviewPage({
           {view === 'Exposure' && <div className="calm-exposure"><div className="calm-allocation" role="img" aria-label={exposureSpheres.map(s => `${s.symbol} ${s.pct}%`).join(', ') || 'No open positions'}>{exposureSpheres.map((s,i) => <span key={s.symbol} data-tone={i} style={{flexGrow:s.pct}} />)}</div><div className="calm-allocation-labels">{exposureSpheres.map((s,i) => <WorkspaceButton key={s.symbol} onClick={() => openMarket(s.market)}><i data-tone={i}/><span>{s.symbol}</span><b className="cx-m">{s.pct}%</b><ArrowUpRight size={14}/></WorkspaceButton>)}</div>{!exposureSpheres.length && <p className="calm-empty">No open positions</p>}</div>}
         </div>
       </section>
-      <details className="calm-markets"><summary>Market watch</summary><div>{MARKETS.map(({id,symbol}) => {const quote=freshQuote(live.quotes[id],live.now); const chg=quote ? spotChange(quote.price,quote.stats?.open) : null;return <WorkspaceButton key={id} onClick={() => openMarket(id)}><span>{symbol}</span><b className="cx-m">{quote ? compactPrice(quote.price) : '—'}</b><small>{chg === null ? 'Unavailable' : `${chg >= 0 ? '+' : '−'}${Math.abs(chg).toFixed(1)}%`}</small><ArrowUpRight size={14}/></WorkspaceButton>;})}</div></details>
     </div>
   );
 }

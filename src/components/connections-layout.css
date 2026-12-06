@@ -1,0 +1,23 @@
+.calm-connections { display:grid; gap:36px; min-width:0; }
+.connections-sources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:36px; }
+.connections-source { display:grid; grid-template-columns:24px minmax(0,1fr) auto 14px; align-items:center; gap:12px; text-align:left; width:100%; padding:18px 0; border-bottom:1px solid var(--line); min-width:0; color:var(--foreground); }
+.connections-source[aria-pressed=true] { border-bottom-color:var(--foreground); }
+.connections-source strong,.connections-source small { display:block; overflow-wrap:anywhere; }
+.connections-source small,.connections-source-status,.connections-copy,.connections-field,.connections-stats small { color:var(--muted); font-size:12px; }
+.connections-source small { margin-top:4px; }
+.connections-source-status { text-align:right; overflow-wrap:anywhere; }
+.connections-detail { display:grid; gap:18px; min-width:0; padding-top:24px; border-top:1px solid var(--line); }
+.connections-heading h2 { font-size:20px; margin:5px 0 0; font-weight:500; }
+.connections-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+.connections-stats div { display:grid; gap:8px; }
+.connections-stats strong { font-size:20px; font-weight:500; overflow-wrap:anywhere; }
+.connections-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+.connections-field { display:grid; gap:8px; min-width:0; }
+.connections-field input,.connections-field select,.connections-more textarea { width:100%; min-width:0; }
+.connections-copy { line-height:1.65; overflow-wrap:anywhere; }
+.connections-more { border-top:1px solid var(--line); padding-top:14px; min-width:0; }
+.connections-more summary { cursor:pointer; font-size:13px; color:var(--foreground); }
+.connections-more[open] summary { margin-bottom:16px; }
+.connections-actions { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.connections-watch { display:grid; gap:12px; }
+@media(max-width:700px){ .calm-connections { gap:28px; } .connections-sources,.connections-fields { grid-template-columns:minmax(0,1fr); } .connections-stats { gap:10px; } .connections-stats strong { font-size:15px; } .connections-source { gap:9px; } }

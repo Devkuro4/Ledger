@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { Workspace } from '../workspace';
 import { importExternal } from '../intelligence';
 import { parseClosedCsv } from '../import-csv';
@@ -9,276 +9,88 @@ import { supabase } from '../auth';
 import { DevnetStatus } from '../devnet-ui';
 import { DevnetFeeReceipt } from './DevnetFeeReceipt';
 
-export function ConnectionsPage({
-  w,
-  onImport,
-  onOpenJournal,
-  walletAddress,
-  onWalletAddress,
-}: {
+import { ArrowUpRight, CandlestickChart, CircleDot, Database, Wallet } from 'lucide-react';
+import { WorkspaceButton } from './WorkspaceButton';
+import { ExternalWatch } from './ExternalWatch';
+import './connections-layout.css';
+
+export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onWalletAddress }: {
   w: Workspace;
   onImport: (input: unknown) => Promise<number>;
   onOpenJournal: () => void;
   walletAddress: string;
   onWalletAddress: (addr: string) => void;
 }) {
-  const [selectedNode, setSelectedNode] = useState<string>('solana');
+  const [selectedNode, setSelectedNode] = useState('metatrader');
   const [csvSource, setCsvSource] = useState<'metatrader' | 'solana'>('metatrader');
   const [csvAccount, setCsvAccount] = useState('');
   const [jsonText, setJsonText] = useState('');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
-
-  const nodes = useMemo(
-    () => [
-      {
-        id: 'solana',
-        label: 'Solana Devnet RPC',
-        status: walletAddress ? `Address ${walletAddress.slice(0, 6)}…` : 'Read-only Devnet lookup',
-      },
-      {
-        id: 'metatrader',
-        label: 'MetaTrader Import',
-        status: `${w.executions.filter((e) => e.source === 'metatrader').length} imported records`,
-      },
-      {
-        id: 'paper',
-        label: 'Paper Simulation',
-        status: 'Active local / cloud ledger',
-      },
-      {
-        id: 'coinbase',
-        label: 'Coinbase Spot Feed',
-        status: 'Public spot reference data',
-      },
-    ],
-    [walletAddress, w.executions]
-  );
-
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
+  const [fileName, setFileName] = useState('');
+  const [lastImport, setLastImport] = useState('');
+  const [advanced, setAdvanced] = useState(false);
+  const lock = useRef(false);
+  const fileRequest = useRef(0);
+  const meta = w.executions.filter(e => e.source === 'metatrader');
+  const sol = w.executions.filter(e => e.source === 'solana');
+  const nodes = [
+    { id: 'metatrader', label: 'MetaTrader', description: 'Closed trade history', status: `${meta.length} imported`, icon: CandlestickChart },
+    { id: 'solana', label: 'Solana Devnet', description: 'Public wallet lookup', status: walletAddress.trim() ? 'Address entered' : 'Not configured', icon: Wallet },
+    { id: 'paper', label: 'Paper trading', description: 'Simulated execution', status: 'Available', icon: CircleDot },
+    { id: 'coinbase', label: 'Coinbase', description: 'Public spot reference', status: 'Market data source', icon: Database },
+  ];
+  const current = selectedNode === 'solana' ? sol : meta;
+  const latestClose = current.reduce((latest, e) => Math.max(latest, Date.parse(e.closedAt ?? e.openedAt) || 0), 0);
+  const aliases = [...new Set(current.map(e => e.accountId))];
+  function clearDraft() { fileRequest.current++; setJsonText(''); setFileName(''); setMsg(''); }
+  async function handleFile(file: File | undefined) {
+    if (!file || lock.current) return;
+    clearDraft(); const request = fileRequest.current;
     try {
       if (file.size > 262144) throw Error('Choose a file smaller than 256 KB.');
       const raw = await file.text();
-      const parsed = file.name.toLowerCase().endsWith('.csv')
-        ? parseClosedCsv(raw, csvSource, csvAccount.trim())
-        : JSON.parse(raw);
+      const parsed = file.name.toLowerCase().endsWith('.csv') ? parseClosedCsv(raw, csvSource, csvAccount.trim()) : JSON.parse(raw);
       importExternal(w, parsed);
-      setJsonText(JSON.stringify(parsed, null, 2));
-      setMsg('File validated. Review records below and click Validate & import.');
-    } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  return (
-    <div className="space-y-5">
-      <header className="ledger-overview-heading">
-        <div>
-          <h1>Connections</h1>
-          <p>External execution imports, read-only Devnet lookups, and spot feeds.</p>
-        </div>
-        <button type="button" className="ledger-secondary-button" onClick={onOpenJournal}>Open Journal</button>
-      </header>
-
-      {/* Normalized CSV / JSON Import */}
-      <section className="cx-g space-y-4 text-xs">
-        <div className="border-b border-[var(--cx-line)] pb-3">
-          <h2 className="text-sm font-semibold">Import closed trades</h2>
-          <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
-            Upload a CSV or JSON export. These trades are recorded as user-reported.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="space-y-1">
-            <span className="text-[11px] text-[var(--cx-muted)]">Source</span>
-            <select
-              value={csvSource}
-              onChange={(e) => setCsvSource(e.target.value as 'metatrader' | 'solana')}
-              className="cx-select text-xs"
-            >
-              <option value="metatrader">MetaTrader</option>
-              <option value="solana">Solana</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] text-[var(--cx-muted)]">Account Reference (matches Commit)</span>
-            <input
-              type="text"
-              value={csvAccount}
-              onChange={(e) => setCsvAccount(e.target.value)}
-              placeholder="external-1"
-              className="cx-input cx-m text-xs"
-            />
-          </label>
-          <label className="space-y-1">
-            <span className="text-[11px] text-[var(--cx-muted)]">Upload CSV / JSON</span>
-            <input
-              type="file"
-              accept=".csv,.json,text/csv,application/json"
-              onChange={(e) => {
-                void handleFile(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-              className="cx-input text-xs file:mr-2 file:rounded-full file:border-0 file:bg-[var(--cx-pill-bg)] file:px-2.5 file:py-1 file:text-[11px] file:text-[var(--cx-text)]"
-            />
-          </label>
-        </div>
-
-        <textarea
-          rows={5}
-          value={jsonText}
-          onChange={(e) => setJsonText(e.target.value)}
-          placeholder='[{"id":"trade-1","accountId":"external-1","source":"metatrader","market":"EURUSD","side":"long","openedAt":"2026-12-01T10:00:00Z","closedAt":"2026-12-01T10:30:00Z","entry":1.1,"exit":1.11,"size":1000,"pnl":10}]'
-          className="cx-textarea cx-m text-[11px]"
-        />
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            disabled={busy || !jsonText.trim()}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                const count = await onImport(JSON.parse(jsonText));
-                setMsg(`${count} records imported.`);
-                setJsonText('');
-              } catch (e) {
-                setMsg(e instanceof Error ? e.message : String(e));
-              } finally {
-                setBusy(false);
-              }
-            }}
-            className="cx-btn !py-2 !px-4 text-xs"
-          >
-            Validate &amp; import
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setJsonText(
-                JSON.stringify(
-                  [
-                    {
-                      id: 'example-1',
-                      accountId: 'external-1',
-                      source: 'metatrader',
-                      market: 'EURUSD',
-                      side: 'long',
-                      openedAt: '2026-12-01T10:00:00Z',
-                      closedAt: '2026-12-01T10:30:00Z',
-                      entry: 1.1,
-                      exit: 1.11,
-                      size: 1000,
-                      pnl: 10,
-                    },
-                  ],
-                  null,
-                  2
-                )
-              )
-            }
-            className="cx-pill cx-pill-btn text-xs"
-          >
-            Load format example
-          </button>
-        </div>
-        {msg && (
-          <div role="status" className="cx-m text-[11px] text-[var(--cx-muted)]">
-            {msg}
-          </div>
-        )}
-      </section>
-      <details className="ledger-detail-panel">
-        <summary>More · Data sources and Devnet diagnostics</summary>
-        <div className="mt-4">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="lg:col-span-6 cx-g space-y-4">
-          <div className="border-b border-[var(--cx-line)] pb-3">
-            <h2 className="text-sm font-semibold">Data sources</h2>
-            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
-              Select a source to see its status and controls.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            {nodes.map((n) => {
-              const active = selectedNode === n.id;
-              return (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => setSelectedNode(n.id)}
-                  aria-pressed={active}
-                  className="p-3 rounded-[14px] border text-left cursor-pointer transition-colors"
-                  style={{
-                    borderColor: active ? 'var(--cx-text)' : 'var(--cx-card-border)',
-                    background: active ? 'var(--cx-card-bg)' : 'var(--cx-pill-bg)',
-                  }}
-                >
-                  <div className="font-semibold text-[var(--cx-text)]">{n.label}</div>
-                  <div className="cx-m text-[11px] text-[var(--cx-muted)] mt-1">{n.status}</div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Node Controls */}
-        <section className="lg:col-span-6 cx-g space-y-4 text-xs">
-          <div className="border-b border-[var(--cx-line)] pb-3">
-            <h2 className="text-sm font-semibold">
-              {nodes.find((n) => n.id === selectedNode)?.label ?? 'Source Controls'}
-            </h2>
-          </div>
-
-          {selectedNode === 'solana' && (
-            <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-[11px] text-[var(--cx-muted)]">Public Solana Devnet Wallet Address</span>
-                <input
-                  type="text"
-                  value={walletAddress}
-                  onChange={(e) => onWalletAddress(e.target.value)}
-                  placeholder="Enter public Devnet address (read-only lookup)"
-                  className="cx-input cx-m text-xs"
-                />
-              </label>
-              <DevnetStatus address={walletAddress.trim()} />
-            </div>
-          )}
-
-          {selectedNode === 'paper' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Paper trading uses simulated USD collateral and fills against your committed plans. Real funds, fees, funding rates, and liquidation engines are not modeled.
-              </p>
-            </div>
-          )}
-
-          {selectedNode === 'coinbase' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Public Coinbase Exchange spot WebSocket ticker and REST candle/order-book endpoints provide live reference marks for SOL-USD, BTC-USD, and ETH-USD.
-              </p>
-            </div>
-          )}
-
-          {selectedNode === 'metatrader' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Continuous automated MT4/MT5 broker sync is not enabled. Import normalized CSV or JSON closed executions below; imported records are labeled user-reported.
-              </p>
-            </div>
-          )}
-        </section>
-      </div>
-
-        </div>
-        <DevnetFeeReceipt />
-      </details>
+      if (request !== fileRequest.current) return;
+      setJsonText(JSON.stringify(parsed, null, 2)); setFileName(file.name);
+      setMsg(`${parsed.length} closed executions validated. Review and import when ready.`);
+    } catch (error) { if (request === fileRequest.current) setMsg(error instanceof Error ? error.message : String(error)); }
+  }
+  async function submitImport() {
+    if (lock.current || !jsonText.trim()) return;
+    lock.current = true; fileRequest.current++; setBusy(true); setMsg('');
+    try {
+      const parsed = JSON.parse(jsonText); importExternal(w, parsed);
+      const count = await onImport(parsed);
+      setLastImport(new Date().toISOString()); setJsonText(''); setFileName('');
+      setMsg(count ? `${count} new records imported into Journal.` : 'No new records. Existing executions were kept.');
+    } catch (error) { setMsg(error instanceof Error ? error.message : String(error)); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  return <div className="calm-connections">
+    <header className="calm-page-heading"><div><span className="cx-k">Your workspace</span><h1>Connections</h1></div><WorkspaceButton className="calm-command" onClick={onOpenJournal}>Open Journal <ArrowUpRight size={15}/></WorkspaceButton></header>
+    <div className="connections-sources" aria-label="Data sources">
+      {nodes.map(({id,label,description,status,icon:Icon}) => <WorkspaceButton key={id} className="connections-source" aria-pressed={selectedNode === id} onClick={() => {setSelectedNode(id); if ((id === 'metatrader' || id === 'solana') && csvSource !== id) {setCsvSource(id); clearDraft();}}} disabled={busy}><Icon size={20} strokeWidth={1.5}/><span><strong>{label}</strong><small>{description}</small></span><span className="connections-source-status">{status}</span><ArrowUpRight size={14}/></WorkspaceButton>)}
     </div>
-  );
+    <section className="connections-detail" aria-label="Selected source details">
+      <div className="connections-heading"><div><span className="cx-k">Selected source</span><h2>{nodes.find(n => n.id === selectedNode)?.label}</h2></div></div>
+      {(selectedNode === 'metatrader' || selectedNode === 'solana') && <div className="connections-stats"><div><small>Imported records</small><strong className="cx-m">{current.length}</strong></div><div><small>Account references</small><strong className="cx-m">{aliases.length}</strong></div><div><small>Latest recorded close</small><strong>{latestClose ? new Date(latestClose).toLocaleDateString() : '—'}</strong></div></div>}
+      {selectedNode === 'metatrader' && <><p className="connections-copy">Import closed trades into Journal. Records are user-reported, not broker-verified. Optional demo sync reads a local snapshot while this page is open.</p><details className="connections-more"><summary>Automatic demo history import</summary><ExternalWatch onImport={onImport}/></details></>}
+      {selectedNode === 'solana' && <><p className="connections-copy">Devnet only. Enter a public address for a read-only lookup. No private keys, signing or native order execution.</p><label className="connections-field">Public Devnet wallet address<input className="cx-input cx-m" value={walletAddress} onChange={e=>onWalletAddress(e.target.value)} placeholder="Enter public wallet address"/></label><DevnetStatus address={walletAddress.trim()}/><details className="connections-more"><summary>Transaction fee receipt</summary><DevnetFeeReceipt/></details></>}
+      {selectedNode === 'paper' && <p className="connections-copy">Paper trading uses simulated USD collateral and reference fills against your commitments. Trades are automatically recorded in Journal. Real funds, fees, funding rates and liquidation engines are not modeled.</p>}
+      {selectedNode === 'coinbase' && <p className="connections-copy">Public Coinbase Exchange spot reference prices for SOL, BTC and ETH. No account credentials are needed. Feed availability is shown in the trading terminal; these are not executable perpetual quotes.</p>}
+    </section>
+    <section className="connections-detail" aria-label="Import closed trades">
+      <div className="connections-heading"><div><span className="cx-k">Journal</span><h2>Import closed trades</h2></div></div>
+      <p className="connections-copy">Upload a normalized CSV or JSON export. Duplicate executions are skipped and conflicting records are rejected.</p>
+      <div className="connections-fields"><label className="connections-field">Source<select className="cx-select" value={csvSource} disabled={busy} onChange={e=>{setCsvSource(e.target.value as 'metatrader'|'solana');clearDraft();}}><option value="metatrader">MetaTrader</option><option value="solana">Solana</option></select></label><label className="connections-field">Account reference (for CSV)<input className="cx-input cx-m" value={csvAccount} disabled={busy} onChange={e=>{setCsvAccount(e.target.value);clearDraft();}} placeholder="external-1"/></label><label className="connections-field">Upload CSV / JSON<input className="cx-input" type="file" accept=".csv,.json,text/csv,application/json" disabled={busy} onChange={e=>{void handleFile(e.target.files?.[0]);e.target.value='';}}/></label></div>
+      {fileName && <p className="connections-copy">Selected: {fileName}</p>}
+      <details className="connections-more" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}><summary>Review or paste JSON</summary><textarea className="cx-textarea cx-m" rows={6} value={jsonText} disabled={busy} onChange={e=>{fileRequest.current++;setFileName('');setJsonText(e.target.value);setMsg('');}} placeholder="Paste a normalized closed execution JSON array"/><p className="connections-copy">Required fields: id, accountId, source, market, side, openedAt, closedAt, entry, exit, size, pnl.</p></details>
+      <div className="connections-actions"><WorkspaceButton className="cx-btn" disabled={busy || !jsonText.trim()} onClick={()=>void submitImport()}>{busy ? 'Importing…' : 'Validate & import'}</WorkspaceButton><WorkspaceButton className="cx-pill" disabled={busy || !jsonText} onClick={clearDraft}>Clear</WorkspaceButton><WorkspaceButton className="calm-link" onClick={onOpenJournal}>View Journal <ArrowUpRight size={13}/></WorkspaceButton></div>
+      {msg && <p role="status" className="connections-copy">{msg}</p>}{lastImport && <p className="connections-copy">Last successful import this visit: {new Date(lastImport).toLocaleString()}</p>}
+    </section>
+  </div>;
 }
 
 export function PrivacyTrustPage({

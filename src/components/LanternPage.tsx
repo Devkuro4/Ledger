@@ -177,6 +177,7 @@ export function LanternPage({
 
   return (
     <div className="cx-page">
+      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} />
       {/* Main 2-Column Aligned Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(240px,42%)_minmax(0,1fr)] gap-6 items-center">
         {/* Centered Lantern Orb */}
@@ -390,7 +391,6 @@ export function LanternPage({
           )}
         </div>
       </details>
-      <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} />
     </div>
   );
 }

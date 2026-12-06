@@ -298,10 +298,10 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
 .calm-allocation [data-tone="2"], .calm-allocation-labels [data-tone="2"] { background: var(--allocation-tertiary); }
 .calm-allocation-labels b { font-weight: 400; font-size: 12px; }
 .calm-empty { padding: 28px 0; color: var(--muted-foreground); font-size: 13px; }
-.calm-markets { border-top: 1px solid var(--line); padding-top: 20px; font-size: 12px; color: var(--muted-foreground); }
-.calm-markets summary { cursor: pointer; padding: 8px 0; }
-.calm-markets > div { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 24px; padding-top: 24px; }
-.calm-markets button { display: flex; gap: 12px; background: transparent; border: 0; color: var(--foreground); align-items: center; padding: 12px 0; flex-wrap: wrap; }
+.calm-markets { min-width: 0; font-size: 12px; color: var(--muted-foreground); margin-bottom: -16px; }
+.calm-markets-label { display: block; margin-bottom: 14px; }
+.calm-markets > div { display: grid; grid-template-columns: repeat(3,minmax(max-content,1fr)); gap: 24px; overflow-x: auto; scrollbar-width: thin; }
+.calm-markets button { display: flex; gap: 12px; background: transparent; border: 0; color: var(--foreground); align-items: center; padding: 8px 0; flex-wrap: nowrap; white-space: nowrap; width: max-content; }
 .calm-markets b { font-weight: 400; }
 .calm-markets small { font-size: 10px; color: var(--muted-foreground); }
 .ledger-shell .calm-eclipse { max-width: 760px; gap: 32px; }
@@ -367,7 +367,7 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
   .calm-execution > svg { display: none; }
   .calm-allocation-labels { flex-direction: column; gap: 14px; }
   .calm-allocation-labels button > span { flex: 1; text-align: left; }
-  .calm-markets > div { grid-template-columns: 1fr; gap: 10px; }
+  .calm-markets > div { grid-template-columns: repeat(3,minmax(max-content,1fr)); gap: 24px; }
   .calm-eclipse .eclipse-sanctuary { padding: 8px 0 0; gap: 22px; }
   .calm-eclipse .eclipse-disc { width: 164px; height: 164px; }
   .calm-eclipse .eclipse-orbit { gap: 22px; padding: 20px 0; }

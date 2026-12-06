@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Search, ChevronRight, CandlestickChart, Compass, ShieldCheck, Sparkles, CircleDot, BookOpen } from 'lucide-react';
 import type { Journal } from '../account-transactions';
 import { DailyProgressReport } from './DailyProgressReport';
 import type { Workspace } from '../workspace';
@@ -173,13 +174,13 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
   const peakActivity = Math.max(1, ...tradeDays.values());
 
   return (
-    <div className="ledger-detail-page ledger-records">
+    <div className="ledger-detail-page ledger-records journal-refresh">
       <header className="ledger-overview-heading">
         <div><h1>Journal</h1><p>Trading decisions and daily reports.</p></div>
         <button type="button" className="ledger-secondary-button" onClick={onConnections}>Import trades</button>
       </header>
-      <section className="ledger-detail-panel">
-        <h2>Trading session</h2>
+      <details className="ledger-detail-panel journal-optional">
+        <summary>Trading session</summary>
         <p>{active ? 'Session started ' + dateLabel(active.at) : 'No session is active.'}</p>
         <button className="ledger-secondary-button" disabled={busy} onClick={() => {
           const now = identity();
@@ -204,7 +205,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
             <button className="ledger-secondary-button" disabled={busy}>Save check-in</button>
           </form>
         </details>
-      </section>
+      </details>
 
       <details className="ledger-detail-panel ledger-record-report">
         <summary>Calendar report · UTC</summary>
@@ -246,8 +247,9 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
 
       <section className="ledger-detail-panel">
         <h2>Activity history</h2>
-        <div className="ledger-record-controls">
-          <label>Search<input type="search" placeholder="Market, action or note" value={query} onChange={e => setQuery(e.target.value)} /></label>
+        <div className="journal-tabs" aria-label="Record categories">{[['', 'All records'], ['trade', 'Trades'], ['plan', 'Plans'], ['guard', 'Guard'], ['behavior', 'Behavior'], ['coaching', 'Lantern'], ['recovery', 'Eclipse']].map(([value, label]) => <button type="button" key={label} aria-pressed={kind === value} onClick={() => { setKind(value); setLimit(40); }}>{label}</button>)}</div>
+        <div className="ledger-record-controls journal-filters">
+          <label className="journal-search"><span><Search size={14}/> Search</span><input type="search" placeholder="Market, action or note" value={query} onChange={e => { setQuery(e.target.value); setLimit(40); }} /></label>
           <label>Category<select value={kind} onChange={e => setKind(e.target.value)}><option value="">All categories</option>
             {kinds.map(k => <option key={k}>{k}</option>)}</select></label>
           <label>Show<select value={visibility} onChange={e => setVisibility(e.target.value)}>
@@ -268,8 +270,9 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
         </div>
         </details>
         <p role="status">{status || `${filtered.length} matching records`}</p>
+        {!filtered.length && <p className="journal-empty">No matching records. Change the filters or import trading history.</p>}
         {filtered.slice(0, limit).map(r => <details className="ledger-record-entry" key={r.id}>
-          <summary><strong>{r.title}</strong> <span>{r.kind} · {dateLabel(r.at)}{noteFor(r.id).bookmarked ? ' · Bookmarked' : ''}</span></summary>
+          <summary className="journal-row"><span className="journal-icon">{r.kind === 'trade' ? <CandlestickChart size={17}/> : r.kind === 'plan' ? <Compass size={17}/> : r.kind === 'guard' ? <ShieldCheck size={17}/> : r.kind === 'coaching' ? <Sparkles size={17}/> : r.kind === 'recovery' ? <CircleDot size={17}/> : <BookOpen size={17}/>}</span><span className="journal-row-title"><strong>{r.title}</strong><small>{r.kind}{noteFor(r.id).bookmarked ? ' · Bookmarked' : ''}</small></span><time className="journal-row-time">{dateLabel(r.at)}</time><ChevronRight size={15} className="journal-chevron"/></summary>
           <p>{r.detail}</p>
           {r.data && <dl>{Object.entries(r.data).filter(([, value]) => typeof value === 'number' || typeof value === 'string').map(([key, value]) =>
             <React.Fragment key={key}><dt>{key}</dt><dd>{value}</dd></React.Fragment>)}</dl>}

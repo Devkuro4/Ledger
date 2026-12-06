@@ -993,7 +993,7 @@ export default function App() {
           w={w}
           paper={paper}
           onPage={handlePage}
-          onSelectMarket={(m) => setPreferredMarket(m)}
+          onSelectMarket={(m) => { setSelected(''); setPreferredMarket(m); }}
           onReview={(id) => openExecution('Mirror', id)}
           onStartPractice={startPracticeGuide}
         />

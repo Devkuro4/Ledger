@@ -192,7 +192,7 @@ export function timeline(j: Journal, goal = ''): TimelineEntry[] {
   for (const [index, e] of j.paper.events.entries()) rows.push({ id: `paper:${e.position}:${e.at}:${index}`, at: e.at, kind: 'behavior', title: 'Paper position ' + e.kind, detail: `${e.size} at ${e.price}`, data: e });
   const coaching = j.coaching;
   if (coaching) {
-    for (const [index, c] of [coaching, ...(coaching.previous ?? [])].entries()) rows.push({ id: `coach:${c.at}:${c.key}:${index}`, at: c.at, kind: 'coaching', title: 'Lantern review', detail: c.text });
+    for (const [index, c] of [coaching, ...(coaching.previous ?? [])].entries()) rows.push({ id: `coach:${c.at}:${c.key}:${index}`, at: c.at, kind: 'coaching', title: c.key.startsWith('conversation:') ? 'Lantern conversation' : 'Lantern review', detail: c.text });
   }
   if (j.recovery?.startedAt) rows.push({ id: 'eclipse:' + j.recovery.startedAt, at: j.recovery.startedAt, kind: 'recovery', title: 'Eclipse reflection', detail: j.recovery.notes, data: j.recovery });
   for (const s of b.sessions) {

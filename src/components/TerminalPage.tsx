@@ -169,8 +169,8 @@ export function TerminalPage({
   const usedPlans = plans.filter(
     (p) => (p.platform === 'simulation' || (!p.platform && p.accountId === 'preview')) && !p.draft && planState(p, plans, executions, book.positions) !== 'committed'
   );
-  const [selectedPlanId, setSelectedPlanId] = useState(preferredPlan || committedSimPlans[0]?.id || '');
-  const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId) ?? committedSimPlans[0];
+  const [selectedPlanId, setSelectedPlanId] = useState(preferredPlan || committedSimPlans.find(p => p.market === market)?.id || '');
+  const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId) ?? committedSimPlans.find(p => p.market === market);
 
   const [entryPrice, setEntryPrice] = useState('');
   const [ackWarnings, setAckWarnings] = useState(false);
@@ -192,8 +192,11 @@ export function TerminalPage({
   });
 
   useEffect(() => {
-    if (preferredPlan) setSelectedPlanId(preferredPlan);
+    if (preferredPlan) { setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
   }, [preferredPlan]);
+
+  useEffect(() => { setEntryPrice(''); setAckWarnings(false); }, [activePlan?.id]);
+  useEffect(() => { setAckWarnings(false); }, [guardVersion, market]);
 
   useEffect(() => {
     const viewport = chartViewport.current;
@@ -1274,6 +1277,9 @@ export function TerminalPage({
                 <div className="terminal-market-card" data-selected={market === item.id} key={item.id}>
                   <button type="button" className="terminal-market-select" aria-pressed={market === item.id} onClick={() => {
                     setMarket(item.id);
+                    setEntryPrice('');
+                    setAckWarnings(false);
+                    setSelectedPlanId(committedSimPlans.find(p => p.market === item.id)?.id || '');
                     if (window.matchMedia('(max-width: 800px)').matches) jumpTo('Chart', chartSection.current);
                   }}>
                     <span className="terminal-market-card-heading">
