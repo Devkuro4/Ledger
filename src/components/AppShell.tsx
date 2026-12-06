@@ -40,9 +40,9 @@ const PAGE_LABELS: Record<string, string> = {
 };
 
 const NAV_GROUPS = [
-  { label: 'Core Workspace', items: ['Home', 'Trade', 'Commit', 'Mirror', 'Replay', 'Lantern', 'Eclipse'] },
-  { label: 'Execution & Risk', items: ['Trade', 'Guard', 'Progress'] },
-  { label: 'Records & Trust', items: ['Journal', 'Connections', 'Privacy & Trust'] },
+  { label: 'Trade', items: ['Home', 'Commit', 'Trade', 'Guard'] },
+  { label: 'Review', items: ['Journal', 'Mirror', 'Replay', 'Lantern'] },
+  { label: 'Workspace', items: ['Progress', 'Eclipse', 'Connections', 'Privacy & Trust'] },
 ];
 
 const PAGE_ICONS: Record<string, typeof LayoutGrid> = {
@@ -90,6 +90,16 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
+  const content = useRef<HTMLElement>(null);
+  const previousPage = useRef(page);
+
+  useEffect(() => {
+    document.title = `Ledger · ${PAGE_LABELS[page] ?? page}`;
+    if (previousPage.current === page) return;
+    previousPage.current = page;
+    window.scrollTo(0, 0);
+    content.current?.focus({ preventScroll: true });
+  }, [page]);
   const isConceptPage = page !== 'Trade' && PRIMARY_PAGES.includes(page);
 
   useEffect(() => {
@@ -101,7 +111,6 @@ export function AppShell({
       event.preventDefault();
       drawer.current?.close();
       onPage(destination);
-      window.scrollTo(0, 0);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -110,7 +119,6 @@ export function AppShell({
   function selectPage(destination: string) {
     drawer.current?.close();
     onPage(destination);
-    window.scrollTo(0, 0);
   }
 
   return (
@@ -234,7 +242,7 @@ export function AppShell({
             aria-haspopup="dialog"
           >
             <Menu size={15} strokeWidth={1.7} />
-            {!isConceptPage && <span>{PAGE_LABELS[page] ?? page}</span>}
+            <span>More</span>
           </button>
           {recoveryActive && page !== 'Eclipse' && isConceptPage && (
             <button
@@ -314,7 +322,7 @@ export function AppShell({
 
       {walkthrough}
 
-      <main className={isConceptPage ? 'cx-stage-wrap' : 'ledger-main'} aria-label={PAGE_LABELS[page] ?? page}>
+      <main ref={content} tabIndex={-1} className={isConceptPage ? 'cx-stage-wrap' : 'ledger-main'} aria-label={PAGE_LABELS[page] ?? page}>
         {children}
       </main>
     </div>

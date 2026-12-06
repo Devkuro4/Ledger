@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, GitCompare, Pause, Play } from 'lucide-react
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
 import { matchPlans } from '../engine';
-import { reports } from '../workspace';
+import { reports, summary } from '../workspace';
 import { intelligence, disciplineGap } from '../intelligence';
 import {
   behavior,
@@ -27,6 +27,8 @@ const RING_OFFSETS = [0, -235.6, -471.2, -706.9] as const;
 
 export function MirrorPage({
   w,
+  initialExecution,
+  onSelectExecution,
   onSaveTolerance,
   onEditMatch,
   onGoConnections,
@@ -34,6 +36,8 @@ export function MirrorPage({
   onOpenLantern,
 }: {
   w: Workspace;
+  initialExecution?: string;
+  onSelectExecution: (id: string) => void;
   onSaveTolerance: (value: number, expected: number) => Promise<void>;
   onEditMatch: (id: string, next: string | null, reason: string, expected: number) => Promise<void>;
   onGoConnections: () => void;
@@ -49,7 +53,7 @@ export function MirrorPage({
   const [showCompare, setShowCompare] = useState(false);
   const [selectedAxis, setSelectedAxis] = useState<string>('Entry');
   const [sourceFilter, setSourceFilter] = useState('all');
-  const [activeId, setActiveId] = useState('');
+  const [activeId, setActiveId] = useState(initialExecution ?? '');
 
   useEffect(() => {
     setTol(currentTol);
@@ -60,6 +64,7 @@ export function MirrorPage({
     [allReports, sourceFilter]
   );
 
+  const overall = summary(w, filteredJournal);
   const activeRecord = filteredJournal.find((r) => r.execution.id === activeId) ?? filteredJournal[0] ?? null;
   const execution = activeRecord?.execution;
   const matchedPlan =
@@ -71,14 +76,11 @@ export function MirrorPage({
   const checkByName = (name: string) => checks.find((c) => c.name === name);
   const passed = checks.filter((c) => c.status === 'pass').length;
   const totalChecks = checks.length || 4;
-  const displayScore =
-    activeRecord?.result?.score != null ? Math.round(activeRecord.result.score) : null;
-
-  const statusText = useMemo(() => {
-    if (!activeRecord?.result) return 'Awaiting evidence';
-    if (activeRecord.result.coverage < 1) return `Provisional · ${passed} of ${totalChecks}`;
-    return `Verified · ${passed} of ${totalChecks}`;
-  }, [activeRecord, passed, totalChecks]);
+  const completeChecks = activeRecord?.result?.coverage === 1;
+  const displayScore = completeChecks && activeRecord?.result?.score != null
+    ? String(Math.round(activeRecord.result.score))
+    : checks.length ? `${passed}/${totalChecks}` : '—';
+  const statusText = completeChecks ? 'Adherence score' : checks.length ? 'Incomplete evidence' : 'No score';
 
   const entryDeltaPct =
     execution && matchedPlan && matchedPlan.entry
@@ -198,7 +200,7 @@ export function MirrorPage({
               ? 'No trades recorded yet'
               : checks.length
                 ? `${passed} of ${totalChecks} checks passed`
-                : 'Unplanned trade · Needs review'}
+                : activeRecord?.match.status === 'ambiguous' ? 'Plan match needs review' : 'Unplanned trade'}
           </h1>
           <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
             {headlineReason}
@@ -210,7 +212,7 @@ export function MirrorPage({
             )}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           {execution && onInspectReplay && (
             <button
               type="button"
@@ -220,15 +222,6 @@ export function MirrorPage({
               Inspect in Replay ↗
             </button>
           )}
-          {onOpenLantern && (
-            <button
-              type="button"
-              onClick={onOpenLantern}
-              className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
-            >
-              Open Lantern
-            </button>
-          )}
           <select
             aria-label="Filter execution source"
             value={sourceFilter}
@@ -236,7 +229,7 @@ export function MirrorPage({
               setSourceFilter(e.target.value);
               setActiveId('');
             }}
-            className="cx-select !w-auto text-xs"
+            className="cx-select !w-auto max-w-full text-xs"
           >
             <option value="all">All sources</option>
             <option value="simulation">Paper simulation</option>
@@ -322,7 +315,7 @@ export function MirrorPage({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <div className="cx-t text-[76px] sm:text-[84px] font-bold tracking-[-0.04em] leading-none">
-              {displayScore ?? '—'}
+              {displayScore}
             </div>
             <div className="cx-k mt-2">{statusText}</div>
           </div>
@@ -352,10 +345,24 @@ export function MirrorPage({
       {/* More: Evidence, Tolerance, Discipline Gap & Audit Journal */}
       <details className="cx-details">
         <summary>
-          <span>More · Evidence for {selectedAxis}, tolerance ({tol}%), &amp; pattern summary</span>
+          <span>More · Scoring and evidence</span>
           <span className="cx-k">{evidenceForAxis.length} records evaluated</span>
         </summary>
         <div className="space-y-4">
+          <div className="text-xs">
+            <strong>Overall adherence {overall.score === null ? '—' : `${overall.score}/100`}</strong>
+            <p className="text-[var(--cx-muted)]">{overall.assessed} assessed · {overall.unplanned} unplanned · {overall.unresolved} unresolved</p>
+            <p className="text-[var(--cx-muted)]">Checks are equally weighted. Unplanned trades and recorded violations score zero. Unresolved records are excluded.</p>
+          {onOpenLantern && (
+            <button
+              type="button"
+              onClick={onOpenLantern}
+              className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
+            >
+              Open Lantern
+            </button>
+          )}
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="cx-k">Evidence for {selectedAxis}</div>
@@ -381,7 +388,7 @@ export function MirrorPage({
               <input
                 type="number"
                 min="0"
-                max="10"
+                max="5"
                 step="0.05"
                 value={tol}
                 onChange={(e) => setTol(Number(e.target.value))}
@@ -453,7 +460,10 @@ export function MirrorPage({
           setSourceFilter(s);
           setActiveId('');
         }}
-        onSelectId={setActiveId}
+        onSelectId={(id) => {
+          setActiveId(id);
+          onSelectExecution(id);
+        }}
         onEditMatch={onEditMatch}
         onGoConnections={onGoConnections}
       />
@@ -465,12 +475,16 @@ export function ReplayPage({
   w,
   paper,
   initialExecution,
+  onSelectExecution,
+  onReview,
   onEditMatch,
   onGoConnections,
 }: {
   w: Workspace;
   paper: Paper;
   initialExecution?: string;
+  onSelectExecution: (id: string) => void;
+  onReview: (id: string) => void;
   onEditMatch: (id: string, next: string | null, reason: string, expected: number) => Promise<void>;
   onGoConnections: () => void;
 }) {
@@ -551,6 +565,11 @@ export function ReplayPage({
         </div>
 
         <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-xs">
+          {execution && (
+            <button type="button" className="cx-pill cx-pill-btn" onClick={() => onReview(execution.id)}>
+              Review in Mirror
+            </button>
+          )}
           <select
             aria-label="Execution source"
             value={sourceFilter}
@@ -569,7 +588,10 @@ export function ReplayPage({
             <select
               aria-label="Execution"
               value={execution.id}
-              onChange={(e) => setActiveId(e.target.value)}
+              onChange={(e) => {
+                setActiveId(e.target.value);
+                onSelectExecution(e.target.value);
+              }}
               className="cx-select cx-m !w-auto max-w-[260px]"
             >
               {filtered.map(({ execution: e, match: m }) => (
@@ -786,7 +808,10 @@ export function ReplayPage({
           setSourceFilter(s);
           setActiveId('');
         }}
-        onSelectId={setActiveId}
+        onSelectId={(id) => {
+          setActiveId(id);
+          onSelectExecution(id);
+        }}
         onEditMatch={onEditMatch}
         onGoConnections={onGoConnections}
       />
@@ -837,7 +862,7 @@ function ExecutionJournalPanel({
         <select
           value={sourceFilter}
           onChange={(ev) => onSourceFilter(ev.target.value)}
-          className="cx-select !w-auto text-xs"
+          className="cx-select !w-auto max-w-full text-xs"
         >
           <option value="all">All sources</option>
           <option value="simulation">Paper simulation</option>

@@ -3,7 +3,7 @@ import { Check, PauseCircle, PlayCircle } from 'lucide-react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
 import { summary } from '../workspace';
-import { intelligence, weeklyReview } from '../intelligence';
+import { commitmentStreak, intelligence, weeklyReview } from '../intelligence';
 import { behavior, dailyProgress, type Recovery } from '../review-model';
 import { recoverySteps } from '../safety';
 import { DailyProgressReport } from './DailyProgressReport';
@@ -11,6 +11,7 @@ import { DailyProgressReport } from './DailyProgressReport';
 export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
   const a = intelligence(w);
   const weekly = weeklyReview(w);
+  const commitments = commitmentStreak(w);
   const b = behavior(w);
   const stats = summary(w);
   const asOf = Date.now();
@@ -53,8 +54,8 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
     a.eligible === 0 && b.count === 0
       ? 'Commit a plan and record a trade to track streaks and weekly comparisons. Rest days never break your streak.'
       : weekly.recent.score !== null && weekly.previous.score !== null
-        ? `Recent 7 days: ${weekly.recent.score}/100 across ${weekly.recent.count} complete trades vs ${weekly.previous.score}/100 across ${weekly.previous.count} trades previously.`
-        : `Recent 7 days: ${weekly.recent.score ?? '—'}/100 across ${weekly.recent.count} complete trades. Rest days are respected without forcing trades.`;
+        ? `Recent 7 days: ${weekly.recent.score}/100 across ${weekly.recent.count} assessed trades vs ${weekly.previous.score}/100 across ${weekly.previous.count} trades previously.`
+        : `Recent 7 days: ${weekly.recent.score ?? '—'}/100 across ${weekly.recent.count} assessed trades. Rest days are respected without forcing trades.`;
 
   return (
     <div className="cx-page">
@@ -82,8 +83,8 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
       {/* Stat Rack */}
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          ['Current streak', `${a.streak} trades`],
-          ['Personal best', `${a.best} trades`],
+          ['Current streak', `${commitments.streak} commitments`],
+          ['Personal best', `${commitments.best} commitments`],
           ['Complete evidence', `${a.eligible} trades`],
           ['Discipline average', stats.score === null ? '—' : `${stats.score} / 100`],
         ].map(([k, val]) => (
@@ -154,7 +155,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
                         ? `${d.count} ${d.count === 1 ? 'trade' : 'trades'}`
                         : activityDates.has(d.at)
                           ? 'Activity'
-                          : 'No activity'}
+                          : 'No records'}
                 </div>
               </button>
             );
@@ -186,12 +187,12 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
               <div className="border border-[var(--cx-line)] rounded-xl p-3">
                 <div className="font-sans text-[11px] text-[var(--cx-muted)]">Recent 7 Days</div>
                 <div className="text-lg font-semibold mt-1">{weekly.recent.score ?? '—'} / 100</div>
-                <div className="text-[11px] text-[var(--cx-muted)]">{weekly.recent.count} complete trades</div>
+                <div className="text-[11px] text-[var(--cx-muted)]">{weekly.recent.count} assessed trades</div>
               </div>
               <div className="border border-[var(--cx-line)] rounded-xl p-3">
                 <div className="font-sans text-[11px] text-[var(--cx-muted)]">Previous 7 Days</div>
                 <div className="text-lg font-semibold mt-1">{weekly.previous.score ?? '—'} / 100</div>
-                <div className="text-[11px] text-[var(--cx-muted)]">{weekly.previous.count} complete trades</div>
+                <div className="text-[11px] text-[var(--cx-muted)]">{weekly.previous.count} assessed trades</div>
               </div>
             </div>
             <p className="text-[11px] text-[var(--cx-muted)]">
@@ -207,7 +208,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
               {windowDays} days.
             </div>
             <p className="text-[var(--cx-subtle)] leading-relaxed">
-              {a.best >= 5
+              {commitments.best >= 5
                 ? 'Milestone achieved: Five consecutive eligible adherent trades with zero recorded risk failures or Guard warnings.'
                 : 'Next milestone: Five adherent trades in succession whenever you next choose to participate.'}
             </p>

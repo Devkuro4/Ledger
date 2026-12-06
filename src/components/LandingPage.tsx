@@ -145,12 +145,6 @@ export function LandingPage({
             <a href="#systems" className="hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0">
               Intelligence
             </a>
-            <a href="#workflow" className="hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0">
-              Workflow
-            </a>
-            <a href="#themes" className="hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0">
-              Appearance
-            </a>
             <a href="/trust" className="hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0">
               Trust
             </a>
@@ -158,14 +152,13 @@ export function LandingPage({
 
           <div className="flex items-center gap-2.5 shrink-0">
             <ThemeToggle compact />
-            <button
-              type="button"
-              onClick={onStart}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Enter LEDGER
-              <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-            </button>
+              <button
+                type="button"
+                onClick={onLogin}
+                className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium text-[var(--muted)] hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Sign in
+              </button>
           </div>
         </div>
       </header>
@@ -174,16 +167,13 @@ export function LandingPage({
         {/* Hero Section */}
         <section className="max-w-[1360px] mx-auto px-6 pt-16 pb-14 lg:pt-24 lg:pb-20">
           <div className="max-w-4xl mx-auto text-center">
-            <p className="text-xs font-mono tracking-[0.2em] uppercase text-[var(--muted)] mb-5">
-              YOU VS. YOU.
-            </p>
             <h1 className="text-4xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight leading-[1.03] text-[var(--fg)]">
               Trade anywhere.
               <br />
               Improve everywhere.
             </h1>
             <p className="mt-6 text-base sm:text-lg text-[var(--muted)] max-w-2xl mx-auto leading-relaxed">
-              An AI-powered trading discipline and behavioral intelligence platform. Commit structured setups, enforce personal risk rules, and review every execution against your original intent.
+              Plan your trades, set risk limits, and see how each execution compares with your plan.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               {onPractice && (
@@ -215,13 +205,6 @@ export function LandingPage({
               >
                 Explore local preview
               </button>
-              <button
-                type="button"
-                onClick={onLogin}
-                className="inline-flex items-center gap-1.5 px-4 py-3 text-sm font-medium text-[var(--muted)] hover:text-[var(--fg)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Sign in
-              </button>
             </div>
           </div>
 
@@ -244,7 +227,7 @@ export function LandingPage({
               Seven Intelligence Systems
             </p>
             <h2 className="mt-2 text-2xl sm:text-4xl font-bold text-[var(--fg)]">
-              Every stage of a trade, audited against intent.
+              Review every stage of a trade
             </h2>
           </div>
 
@@ -313,6 +296,8 @@ export function LandingPage({
           </div>
         </section>
 
+        <details className="border-t border-[var(--border)]">
+          <summary className="mx-auto max-w-[1360px] cursor-pointer px-6 py-5 text-sm font-medium">More about Ledger</summary>
         {/* Workflow Demonstration */}
         <section id="workflow" className="border-t border-[var(--border)] bg-[var(--bg-elevated)] py-20">
           <div className="max-w-[1360px] mx-auto px-6">
@@ -447,36 +432,7 @@ export function LandingPage({
         </section>
 
         {/* Final Call to Action */}
-        <section className="border-t border-[var(--border)] bg-[var(--bg-elevated)] py-20">
-          <div className="max-w-3xl mx-auto px-6 text-center">
-            <p className="font-mono text-xs tracking-[0.2em] uppercase text-[var(--muted)]">
-              YOU VS. YOU.
-            </p>
-            <h2 className="mt-3 text-3xl sm:text-4xl font-bold text-[var(--fg)]">
-              Build discipline before taking risk.
-            </h2>
-            <p className="mt-4 text-sm sm:text-base text-[var(--muted)]">
-              Start immediately in local paper preview or sign in with your configured Supabase account.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={onStart}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:opacity-90 transition-opacity cursor-pointer"
-              >
-                Enter LEDGER
-                <ArrowUpRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onPreview}
-                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] hover:border-[var(--fg)] transition-colors cursor-pointer"
-              >
-                Explore local preview
-              </button>
-            </div>
-          </div>
-        </section>
+        </details>
       </main>
 
       <footer className="border-t border-[var(--border)] py-8">

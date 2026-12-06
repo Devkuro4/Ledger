@@ -38,7 +38,7 @@ export function LanternPage({
   ) => Promise<void>;
 }) {
   const [topic, setTopic] = useState<string>('overview');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const lockRef = useRef(false);
@@ -135,14 +135,11 @@ export function LanternPage({
       return `${weakest.name} adherence is ${weakest.score}% across ${weakest.count} evaluated trades.`;
     }
     if (stats.score == null) return 'Complete execution evidence is needed for an overall discipline score.';
-    return `Across ${w.executions.length} recorded trades, your adherence averages ${stats.score}% with a ${a.streak}-trade compliant streak.`;
-  }, [hasAnyEvidence, manualExitsCount, w.executions.length, weakest, stats.score, a.streak]);
+    return `Across ${stats.assessed} assessed trades, your adherence averages ${stats.score}% with a ${a.streak}-trade compliant streak.`;
+  }, [hasAnyEvidence, manualExitsCount, w.executions.length, weakest, stats.assessed, stats.score, a.streak]);
 
   const requestCoaching = async () => {
-    if (lockRef.current || !hasAnyEvidence) return;
-    if (!consent) {
-      setConsent(true);
-    }
+    if (lockRef.current || !hasAnyEvidence || !consent || cached) return;
     lockRef.current = true;
     setBusy(true);
     setStatusMsg('');
@@ -276,11 +273,11 @@ export function LanternPage({
               </div>
               <button
                 type="button"
-                disabled={busy || !hasAnyEvidence}
+                disabled={busy || !hasAnyEvidence || !consent || Boolean(cached)}
                 onClick={() => void requestCoaching()}
                 className="cx-btn w-full mt-4"
               >
-                {busy ? 'Reviewing…' : 'Request review'}
+                {busy ? 'Reviewing…' : cached ? 'Review saved' : 'Request review'}
               </button>
             </div>
           </div>

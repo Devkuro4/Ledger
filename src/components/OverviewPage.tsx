@@ -97,12 +97,14 @@ export function OverviewPage({
   paper,
   onPage,
   onSelectMarket,
+  onReview,
   onStartPractice,
 }: {
   w: Workspace;
   paper: Paper;
   onPage: (p: string) => void;
   onSelectMarket?: (m: string) => void;
+  onReview: (id: string) => void;
   onStartPractice?: () => void;
 }) {
   const live = useLivePrices();
@@ -307,7 +309,7 @@ export function OverviewPage({
               </text>
             </svg>
             <div className="min-w-0">
-              <div className="cx-k">Discipline avg</div>
+              <div className="cx-k" title={`${stats.assessed} assessed · ${stats.unresolved} unresolved`}>Discipline avg</div>
               <div className="text-[15px] my-1.5">
                 Streak <b>{intel.streak} trades</b>
               </div>
@@ -324,9 +326,9 @@ export function OverviewPage({
       </div>
 
       <div className="overview-cards">
-          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
+          <div className="cx-float-card flex flex-col min-h-[132px]">
             <div className="cx-k">Exposure</div>
-            <div className="flex items-center justify-around gap-3 pt-3 pb-1">
+            <div className="flex flex-1 items-center justify-around gap-3 pt-3 pb-1">
               {!exposureSpheres.length && <p className="overview-caption">No open positions</p>}
               {exposureSpheres.map((s, idx) => {
                 const styles = [
@@ -378,8 +380,13 @@ export function OverviewPage({
             </div>
           </div>
 
-          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
-            <div className="cx-k mb-1">Active commitments</div>
+          <div className="cx-float-card flex flex-col min-h-[132px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="cx-k">Active commitments</div>
+              <button type="button" onClick={() => onPage('Commit')} className="text-xs underline underline-offset-2">
+                {commitmentRows.length ? 'View plans' : 'New plan'}
+              </button>
+            </div>
             <div className="flex-1 flex flex-col justify-center">
               {commitmentRows.length > 0 ? (
                 commitmentRows.map(({ plan, badge }) => (
@@ -400,17 +407,17 @@ export function OverviewPage({
                 ))
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No active commitments.{' '}
-                  <button type="button" onClick={() => onPage('Commit')} className="underline text-[var(--cx-text)] cursor-pointer">
-                    Create plan
-                  </button>
+                  No active commitments
                 </div>
               )}
             </div>
           </div>
 
-          <div className="cx-float-card flex flex-col justify-between min-h-[150px]">
-            <div className="cx-k mb-1">Recent executions · checks passed</div>
+          <div className="cx-float-card flex flex-col min-h-[132px]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="cx-k">Recent executions</div>
+              {recentReports.length > 0 && <span className="overview-caption">Checks passed</span>}
+            </div>
             <div className="flex-1 flex flex-col justify-center">
               {recentReports.length > 0 ? (
                 recentReports.map(({ execution, result }) => {
@@ -421,7 +428,7 @@ export function OverviewPage({
                     <button type="button"
                       key={execution.id}
                       className="cx-r cursor-pointer hover:opacity-85 transition-opacity"
-                      onClick={() => onPage('Mirror')}
+                      onClick={() => onReview(execution.id)}
                     >
                       <span>
                         {execution.market}
@@ -431,63 +438,24 @@ export function OverviewPage({
                         </span>
                       </span>
                       <span className="cx-m" style={{ color: passed >= 3 ? 'var(--cx-text)' : 'var(--cx-muted)' }}>
-                        {total ? `${passed} / ${total}` : 'Unverified'}
+                        {total ? `${passed} / ${total}` : '—'}
                       </span>
                     </button>
                   );
                 })
               ) : (
                 <div className="py-4 text-xs text-[var(--cx-muted)]">
-                  No trades recorded yet.{' '}
-                  <button type="button" onClick={() => onPage('Trade')} className="underline text-[var(--cx-text)] cursor-pointer">
-                    Open Trade
-                  </button>
+                  No trades recorded yet.
+                  {onStartPractice && (
+                    <button type="button" onClick={onStartPractice} className="block mt-2 underline text-[var(--cx-text)]">
+                      Try a practice trade
+                    </button>
+                  )}
                 </div>
               )}
             </div>
           </div>
       </div>
-
-      {/* Five-second Next Action & Beginner Practice Bar */}
-      <section className="cx-float-card flex flex-wrap items-center justify-between gap-4 !py-3.5 !px-5">
-        <div className="min-w-0 space-y-0.5">
-          <div className="cx-k">
-            {pauseActive
-              ? 'Eclipse pause active · Exits remain open'
-              : 'Paper Simulation · Solana Devnet Read-Only'}
-          </div>
-          <p className="text-xs text-[var(--cx-subtle)]">
-            {commitmentRows.length > 0
-              ? `${commitmentRows.length} active plan${commitmentRows.length === 1 ? '' : 's'} ready. Pick a plan in Trade or walk through a guided practice trade.`
-              : 'New to LEDGER? Try a guided practice trade from plan to review, or commit your first setup.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {onStartPractice && (
-            <button
-              type="button"
-              onClick={onStartPractice}
-              className="cx-pill cx-pill-btn on !py-1.5 !px-3.5 text-xs"
-            >
-              Try a practice trade
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => onPage('Commit')}
-            className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
-          >
-            New plan
-          </button>
-          <button
-            type="button"
-            onClick={() => onPage('Trade')}
-            className="cx-pill cx-pill-btn !py-1.5 !px-3.5 text-xs"
-          >
-            Open Trade
-          </button>
-        </div>
-      </section>
     </div>
   );
 }

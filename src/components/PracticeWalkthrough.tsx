@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Compass, ShieldAlert, X } from 'lucide-react';
+import { ArrowRight, X } from 'lucide-react';
 
 export type WalkthroughStepId =
   | 'commit'
@@ -94,12 +94,14 @@ export const WALKTHROUGH_STEPS: Array<{
 
 export function PracticeWalkthrough({
   stepIndex,
+  busy,
   guardBlockedDemo,
   onRunStepAction,
   onJumpStep,
   onClose,
 }: {
   stepIndex: number;
+  busy: boolean;
   guardBlockedDemo: boolean;
   onRunStepAction: (stepId: WalkthroughStepId) => Promise<void> | void;
   onJumpStep: (index: number) => void;
@@ -108,130 +110,49 @@ export function PracticeWalkthrough({
   const isDone = stepIndex >= WALKTHROUGH_STEPS.length;
   const step = WALKTHROUGH_STEPS[Math.min(stepIndex, WALKTHROUGH_STEPS.length - 1)];
 
+  const blocked = step.id === 'guard' && guardBlockedDemo;
+  const title = isDone ? 'Practice complete' : blocked ? 'Entry blocked' : step.title;
+  const description = isDone
+    ? 'The $3.00 paper loss followed the plan.'
+    : blocked ? 'Estimated risk is $15.00. The practice limit is $10.00.' : step.summary;
+
   return (
     <aside
       aria-label="Guided practice walkthrough"
-      className="w-[min(1120px,calc(100%-32px))] mx-auto mt-3 cx-g !py-3.5 !px-4 space-y-3"
+      className="w-[min(1120px,calc(100%-32px))] mx-auto mt-3 cx-g !py-3 !px-4 space-y-2"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5 min-w-0">
-          {isDone ? (
-            <CheckCircle2 className="w-4 h-4 text-[var(--fin-up)] shrink-0 mt-0.5" />
-          ) : step.id === 'guard' && guardBlockedDemo ? (
-            <ShieldAlert className="w-4 h-4 text-[var(--fin-warn)] shrink-0 mt-0.5" />
-          ) : (
-            <Compass className="w-4 h-4 text-[var(--cx-text)] shrink-0 mt-0.5" />
-          )}
-          <div className="min-w-0">
-            <div className="cx-k">
-              {isDone
-                ? 'Practice trade complete · Paper simulation'
-                : `Guided practice trade · Step ${stepIndex + 1} of ${WALKTHROUGH_STEPS.length} · ${step.page}`}
-            </div>
-            <h2 className="text-sm font-semibold text-[var(--cx-text)] mt-0.5">
-              {isDone
-                ? 'You completed a full plan-to-review cycle'
-                : step.title}
-            </h2>
-            <p className="cx-m text-[11px] text-[var(--cx-muted)] mt-0.5">
-              {isDone
-                ? 'You saw how a $3.00 disciplined loss passes all checks while a $15.00 oversized entry is blocked.'
-                : step.summary}
-            </p>
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="cx-k">{isDone ? 'Paper simulation' : `Practice · ${stepIndex + 1} of ${WALKTHROUGH_STEPS.length}`}</p>
+          <h2 className="text-sm font-semibold mt-1">{title}</h2>
+          <p className="text-xs text-[var(--cx-muted)] mt-1">{description}</p>
         </div>
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="cx-pill cx-pill-btn !py-1 !px-2.5 text-[11px] inline-flex items-center gap-1 shrink-0"
-          aria-label="Close practice walkthrough"
-        >
-          <X size={12} /> Close guide
+        <button type="button" onClick={onClose} className="ledger-icon-button shrink-0" aria-label="Close practice walkthrough">
+          <X size={16} />
         </button>
       </div>
-
       {!isDone && (
-        <>
-          <p className="text-xs text-[var(--cx-subtle)] leading-relaxed">{step.detail}</p>
-
-          {step.id === 'guard' && guardBlockedDemo && (
-            <div className="border border-[var(--fin-down)]/50 bg-[var(--bg)]/60 rounded-xl p-3 text-xs space-y-1">
-              <div className="font-semibold text-[var(--fin-down)]">
-                Entry blocked · Risk limit exceeded
-              </div>
-              <div className="text-[var(--cx-subtle)]">
-                Estimated loss at your $147.00 stop with 5.00 SOL is $15.00 before fees and slippage. Your per-trade limit is $10.00.
-              </div>
-              <div className="cx-m text-[11px] text-[var(--cx-muted)]">
-                Next action: Return size to 1.00 SOL ($3.00 risk) in Trade.
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex flex-wrap items-center gap-1">
-              {WALKTHROUGH_STEPS.map((s, idx) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  onClick={() => onJumpStep(idx)}
-                  aria-current={idx === stepIndex ? 'step' : undefined}
-                  className={`cx-pill cx-pill-btn !py-0.5 !px-2 text-[10px] cx-m ${
-                    idx === stepIndex ? 'on' : ''
-                  }`}
-                >
-                  {s.num} {s.page}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {stepIndex > 0 && (
-                <button
-                  type="button"
-                  onClick={() => onJumpStep(stepIndex - 1)}
-                  className="cx-pill cx-pill-btn !py-1.5 !px-3 text-xs"
-                >
-                  Back
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => void onRunStepAction(step.id)}
-                className="cx-btn !py-1.5 !px-4 text-xs"
-              >
-                {step.actionLabel}
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
-        </>
+        <details className="text-xs text-[var(--cx-muted)]">
+          <summary className="w-fit cursor-pointer">More</summary>
+          <p className="mt-1">{step.detail}</p>
+        </details>
       )}
-
-      {isDone && (
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <span className="text-xs text-[var(--cx-muted)]">
-            Your own plans and simulated trades stay isolated in your journal.
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onJumpStep(0)}
-              className="cx-pill cx-pill-btn !py-1.5 !px-3 text-xs"
-            >
-              Replay guide
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="cx-btn !py-1.5 !px-4 text-xs"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        {stepIndex > 0 && !isDone && (
+          <button type="button" disabled={busy} onClick={() => onJumpStep(stepIndex - 1)} className="cx-pill cx-pill-btn">
+            Back
+          </button>
+        )}
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => isDone ? onClose() : void onRunStepAction(step.id)}
+          className="cx-btn !py-1.5 !px-4 text-xs"
+        >
+          {isDone ? 'Done' : blocked ? 'Continue with 1 SOL' : step.actionLabel}
+          {!isDone && <ArrowRight size={13} />}
+        </button>
+      </div>
     </aside>
   );
 }

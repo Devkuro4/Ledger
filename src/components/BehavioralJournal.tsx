@@ -81,7 +81,7 @@ export function BehavioralPrivacy({ journal, onAction, signedIn }: { journal: Pi
   );
 }
 
-export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { journal: Journal; workspace: Workspace; onAction: ActionHandler; onReplay: (id: string) => void }) {
+export function BehavioralJournal({ journal, workspace, onAction, onReplay, onConnections }: { journal: Journal; workspace: Workspace; onAction: ActionHandler; onReplay: (id: string) => void; onConnections: () => void }) {
   const { act, busy, status } = useLedgerAction(onAction);
   const b = getBehavior(journal);
   const active = b.sessions.find(s => !s.endedAt);
@@ -174,7 +174,10 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { 
 
   return (
     <div className="ledger-detail-page ledger-records">
-      <header className="ledger-overview-heading"><div><h1>Journal</h1><p>Trading decisions, personal records and daily reports.</p></div></header>
+      <header className="ledger-overview-heading">
+        <div><h1>Journal</h1><p>Trading decisions and daily reports.</p></div>
+        <button type="button" className="ledger-secondary-button" onClick={onConnections}>Import trades</button>
+      </header>
       <section className="ledger-detail-panel">
         <h2>Trading session</h2>
         <p>{active ? 'Session started ' + dateLabel(active.at) : 'No session is active.'}</p>
@@ -203,8 +206,8 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { 
         </details>
       </section>
 
-      <section className="ledger-detail-panel ledger-record-report">
-        <h2>Calendar report · UTC</h2>
+      <details className="ledger-detail-panel ledger-record-report">
+        <summary>Calendar report · UTC</summary>
         <div className="ledger-record-controls">
           <label>Calendar month<input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label>
           <label>Report date<input type="date" value={date} onChange={e => {
@@ -236,7 +239,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { 
         </details>}
         {settled.some(e => e.source !== 'simulation' && !e.currency) && <p>Executions with an unreported currency appear in the history and are excluded from currency totals.</p>}
         {Array.from(totals, ([currency, total]) => <p key={currency}>Recorded P/L {total.toLocaleString(undefined, { maximumFractionDigits: 4 })} {currency}</p>)}
-      </section>
+      </details>
 
       {date && range === 'day' && <DailyProgressReport key={date} w={workspace} paper={journal.paper} date={date}
         asOf={Date.now()} restDay={workspace.guardState?.rules.restDays.includes(new Date(date).getUTCDay()) ?? false} />}
@@ -252,6 +255,8 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { 
           <label>Order<select value={oldest ? 'oldest' : 'newest'} onChange={e => setOldest(e.target.value === 'oldest')}>
             <option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></label>
         </div>
+        <details>
+          <summary>Export records</summary>
         <div className="ledger-record-controls">
           <button className="ledger-secondary-button" disabled={!exportRows.length} onClick={() => download('ledger-records.json', 'application/json', JSON.stringify(exportRows, null, 2))}>Export JSON</button>
           <button className="ledger-secondary-button" disabled={!exportRows.length} onClick={() => {
@@ -261,6 +266,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay }: { 
           <button className="ledger-secondary-button" disabled={!exportRows.length} onClick={() => window.print()}>Print / Save PDF</button>
           <label><input type="checkbox" checked={includePrivate} onChange={e => setIncludePrivate(e.target.checked)} /> Include private records in exports</label>
         </div>
+        </details>
         <p role="status">{status || `${filtered.length} matching records`}</p>
         {filtered.slice(0, limit).map(r => <details className="ledger-record-entry" key={r.id}>
           <summary><strong>{r.title}</strong> <span>{r.kind} · {dateLabel(r.at)}{noteFor(r.id).bookmarked ? ' · Bookmarked' : ''}</span></summary>

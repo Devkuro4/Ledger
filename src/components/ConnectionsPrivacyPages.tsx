@@ -11,11 +11,13 @@ import { DevnetStatus } from '../devnet-ui';
 export function ConnectionsPage({
   w,
   onImport,
+  onOpenJournal,
   walletAddress,
   onWalletAddress,
 }: {
   w: Workspace;
   onImport: (input: unknown) => Promise<number>;
+  onOpenJournal: () => void;
   walletAddress: string;
   onWalletAddress: (addr: string) => void;
 }) {
@@ -75,98 +77,15 @@ export function ConnectionsPage({
           <h1>Connections</h1>
           <p>External execution imports, read-only Devnet lookups, and spot feeds.</p>
         </div>
+        <button type="button" className="ledger-secondary-button" onClick={onOpenJournal}>Open Journal</button>
       </header>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-        <section className="lg:col-span-6 cx-g space-y-4">
-          <div className="border-b border-[var(--cx-line)] pb-3">
-            <h2 className="text-sm font-semibold">Data sources</h2>
-            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
-              Select a source to see its status and controls.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            {nodes.map((n) => {
-              const active = selectedNode === n.id;
-              return (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => setSelectedNode(n.id)}
-                  aria-pressed={active}
-                  className="p-3 rounded-[14px] border text-left cursor-pointer transition-colors"
-                  style={{
-                    borderColor: active ? 'var(--cx-text)' : 'var(--cx-card-border)',
-                    background: active ? 'var(--cx-card-bg)' : 'var(--cx-pill-bg)',
-                  }}
-                >
-                  <div className="font-semibold text-[var(--cx-text)]">{n.label}</div>
-                  <div className="cx-m text-[11px] text-[var(--cx-muted)] mt-1">{n.status}</div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Node Controls */}
-        <section className="lg:col-span-6 cx-g space-y-4 text-xs">
-          <div className="border-b border-[var(--cx-line)] pb-3">
-            <h2 className="text-sm font-semibold">
-              {nodes.find((n) => n.id === selectedNode)?.label ?? 'Source Controls'}
-            </h2>
-            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
-              Unsupported live broker streaming is never implied as active.
-            </p>
-          </div>
-
-          {selectedNode === 'solana' && (
-            <div className="space-y-4">
-              <label className="block space-y-1.5">
-                <span className="text-[11px] text-[var(--cx-muted)]">Public Solana Devnet Wallet Address</span>
-                <input
-                  type="text"
-                  value={walletAddress}
-                  onChange={(e) => onWalletAddress(e.target.value)}
-                  placeholder="Enter public Devnet address (read-only lookup)"
-                  className="cx-input cx-m text-xs"
-                />
-              </label>
-              <DevnetStatus address={walletAddress.trim()} />
-            </div>
-          )}
-
-          {selectedNode === 'paper' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Paper trading uses simulated USD collateral and fills against your committed plans. Real funds, fees, funding rates, and liquidation engines are not modeled.
-              </p>
-            </div>
-          )}
-
-          {selectedNode === 'coinbase' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Public Coinbase Exchange spot WebSocket ticker and REST candle/order-book endpoints provide live reference marks for SOL-USD, BTC-USD, and ETH-USD.
-              </p>
-            </div>
-          )}
-
-          {selectedNode === 'metatrader' && (
-            <div className="space-y-2">
-              <p className="text-[var(--cx-subtle)] leading-relaxed">
-                Continuous automated MT4/MT5 broker sync is not enabled. Import normalized CSV or JSON closed executions below; imported records are labeled user-reported.
-              </p>
-            </div>
-          )}
-        </section>
-      </div>
 
       {/* Normalized CSV / JSON Import */}
       <section className="cx-g space-y-4 text-xs">
         <div className="border-b border-[var(--cx-line)] pb-3">
-          <h2 className="text-sm font-semibold">External Journal Import (Normalized CSV / JSON)</h2>
+          <h2 className="text-sm font-semibold">Import closed trades</h2>
           <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
-            User-reported closed executions only. TradingView alerts cannot be treated as fills.
+            Upload a CSV or JSON export. These trades are recorded as user-reported.
           </p>
         </div>
 
@@ -270,6 +189,92 @@ export function ConnectionsPage({
           </div>
         )}
       </section>
+      <details className="ledger-detail-panel">
+        <summary>More · Data sources and Devnet diagnostics</summary>
+        <div className="mt-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <section className="lg:col-span-6 cx-g space-y-4">
+          <div className="border-b border-[var(--cx-line)] pb-3">
+            <h2 className="text-sm font-semibold">Data sources</h2>
+            <p className="text-[11px] text-[var(--cx-muted)] mt-0.5">
+              Select a source to see its status and controls.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            {nodes.map((n) => {
+              const active = selectedNode === n.id;
+              return (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => setSelectedNode(n.id)}
+                  aria-pressed={active}
+                  className="p-3 rounded-[14px] border text-left cursor-pointer transition-colors"
+                  style={{
+                    borderColor: active ? 'var(--cx-text)' : 'var(--cx-card-border)',
+                    background: active ? 'var(--cx-card-bg)' : 'var(--cx-pill-bg)',
+                  }}
+                >
+                  <div className="font-semibold text-[var(--cx-text)]">{n.label}</div>
+                  <div className="cx-m text-[11px] text-[var(--cx-muted)] mt-1">{n.status}</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Node Controls */}
+        <section className="lg:col-span-6 cx-g space-y-4 text-xs">
+          <div className="border-b border-[var(--cx-line)] pb-3">
+            <h2 className="text-sm font-semibold">
+              {nodes.find((n) => n.id === selectedNode)?.label ?? 'Source Controls'}
+            </h2>
+          </div>
+
+          {selectedNode === 'solana' && (
+            <div className="space-y-4">
+              <label className="block space-y-1.5">
+                <span className="text-[11px] text-[var(--cx-muted)]">Public Solana Devnet Wallet Address</span>
+                <input
+                  type="text"
+                  value={walletAddress}
+                  onChange={(e) => onWalletAddress(e.target.value)}
+                  placeholder="Enter public Devnet address (read-only lookup)"
+                  className="cx-input cx-m text-xs"
+                />
+              </label>
+              <DevnetStatus address={walletAddress.trim()} />
+            </div>
+          )}
+
+          {selectedNode === 'paper' && (
+            <div className="space-y-2">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
+                Paper trading uses simulated USD collateral and fills against your committed plans. Real funds, fees, funding rates, and liquidation engines are not modeled.
+              </p>
+            </div>
+          )}
+
+          {selectedNode === 'coinbase' && (
+            <div className="space-y-2">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
+                Public Coinbase Exchange spot WebSocket ticker and REST candle/order-book endpoints provide live reference marks for SOL-USD, BTC-USD, and ETH-USD.
+              </p>
+            </div>
+          )}
+
+          {selectedNode === 'metatrader' && (
+            <div className="space-y-2">
+              <p className="text-[var(--cx-subtle)] leading-relaxed">
+                Continuous automated MT4/MT5 broker sync is not enabled. Import normalized CSV or JSON closed executions below; imported records are labeled user-reported.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
+
+        </div>
+      </details>
     </div>
   );
 }

@@ -21,7 +21,7 @@ export const availablePlans=(plans:Plan[],book:Paper,now=Date.now(),executions:E
 export function linkedExecutions(j:Pick<Journal,'plans'|'executions'>){return j.executions.map(e=>{const m=matchPlans(e,j.plans);return {...e,planId:m.status==='matched'?m.candidates[0]:undefined}});}
 export function appendPlan(j:Journal,p:Plan):Journal{const errors=validatePlan(p);if(errors.length)throw Error(errors.join('; '));const old=j.plans.find(x=>x.id===p.id);if(old){if(canonical(old)===canonical(p))return j;throw Error('Plan ID already exists');}if(p.supersedes){const prior=j.plans.find(x=>x.id===p.supersedes);if(!prior||!['committed','draft','expired'].includes(planState(prior,j.plans,linkedExecutions(j),j.paper.positions))||Date.parse(p.committedAt)<=Date.parse(prior.committedAt)||j.plans.some(x=>x.supersedes===prior.id&&!x.draft))throw Error('Previous plan can no longer be revised. Reuse it as a new setup.');if(p.draft)throw Error('Save a revision as a committed plan.');}return {...j,plans:[...j.plans,p]};}
 export function cancelPlan(j:Journal,id:string,at:string):Journal{const p=j.plans.find(x=>x.id===id);if(!p||!['draft','committed','expired'].includes(planState(p,j.plans,linkedExecutions(j),j.paper.positions)))throw Error('Only unused plans can be cancelled');if(!Number.isFinite(Date.parse(at))||Date.parse(at)<Date.parse(p.committedAt))throw Error('Invalid cancellation time');return {...j,plans:j.plans.map(x=>x.id===id?{...x,cancelledAt:at}:x)};}
-export type TradeAction={type:'open';planId:string;id:string;price:number;at:string;rules:Rules;ack:boolean;recovery:boolean;guardVersion?:number;reviewedWarnings?:string[]}|{type:'reduce';id:string;price:number;quantity:number|'all';at:string}|{type:'tick';market:string;price:number;at:string};
+export type TradeAction={type:'open';planId:string;id:string;price:number;at:string;rules:Rules;ack:boolean;recovery:boolean;guardVersion?:number;reviewedWarnings?:string[]}|{type:'reduce';id:string;price:number;quantity:number|'all';at:string}|{type:'tick';market:string;positionId?:string;price:number;at:string};
 export function tradeMutation(j:Journal,a:TradeAction):Journal{
  let paper=j.paper;let guardState=j.guardState;
  if(a.type==='open'){
@@ -43,7 +43,7 @@ export function tradeMutation(j:Journal,a:TradeAction):Journal{
   if(p.status==='closed')return j;
   // Full close always uses latest remaining quantity. Explicit partial reductions are validated against the latest state.
   paper=closePaper(paper,p.id,a.price,a.quantity==='all'?p.remaining:a.quantity,a.at);
- }else paper=tick(paper,a.market,a.price,a.at);
+ }else paper=tick(paper,a.market,a.price,a.at,a.positionId);
  if(paper===j.paper)return j;
  const executions=closedExecutions(paper);return {...j,paper,...(guardState?{guardState}:{}),executions:[...j.executions.filter(e=>!executions.some(n=>n.id===e.id)),...executions]};
 }

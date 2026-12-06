@@ -82,7 +82,7 @@ export function TerminalPage({
   preferredPlan: string;
   initialMarket?: string;
   onLantern: () => void;
-  onReplay: () => void;
+  onReplay: (id: string) => void;
 }) {
   const live = useLivePrices();
   const [market, setMarket] = useState(initialMarket || 'SOL-PERP');
@@ -149,7 +149,7 @@ export function TerminalPage({
   const [busy, setBusy] = useState(false);
   const [ticketMsg, setTicketMsg] = useState('');
   const [reuseId, setReuseId] = useState('');
-  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets' | 'devnet'>('history');
+  const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets' | 'devnet'>(book.positions.some((p) => p.status === 'open') ? 'positions' : 'history');
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [reductions, setReductions] = useState<Record<string, { price?: string; quantity?: string }>>({});
 
@@ -1396,12 +1396,7 @@ export function TerminalPage({
 
             {dockTab === 'history' && (
               <div className="space-y-3">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-[var(--muted)]">Simulated paper fills</span>
-                  <button type="button" onClick={onReplay} className="underline cursor-pointer">
-                    Reconstruct in Replay ↗
-                  </button>
-                </div>
+                <p className="text-xs text-[var(--muted)]">Simulated paper fills</p>
                 {!book.events.length ? (
                   <p className="text-xs text-[var(--muted)]">No trades recorded yet.</p>
                 ) : (
@@ -1414,6 +1409,7 @@ export function TerminalPage({
                           <th className="py-2 pr-4 text-right">Size</th>
                           <th className="py-2 pr-4 text-right">Fill Price</th>
                           <th className="py-2 text-right">Timestamp</th>
+                          <th scope="col" className="py-2 text-right"><span className="sr-only">Review</span></th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border)]">
@@ -1427,6 +1423,13 @@ export function TerminalPage({
                               <td className="py-2 pr-4 text-right">{ev.size}</td>
                               <td className="py-2 pr-4 text-right">{money(ev.price)}</td>
                               <td className="py-2 text-right text-[var(--muted)]">{new Date(ev.at).toLocaleString()}</td>
+                              <td className="py-2 pl-3 text-right">
+                                {ev.kind === 'close' && executions.some((item) => item.id === ev.position && item.source === 'simulation') && (
+                                  <button type="button" className="underline underline-offset-2" onClick={() => onReplay(ev.position)}>
+                                    Replay
+                                  </button>
+                                )}
+                              </td>
                             </tr>
                           ))}
                       </tbody>
@@ -1468,9 +1471,10 @@ export function TerminalPage({
             <div>
               <h2 className="text-sm font-semibold">Trade ticket</h2>
               <p className="text-[11px] text-[var(--muted)]">
-                Mode: <strong className="text-[var(--fg)]">Paper Simulation</strong> (no real funds)
+                Paper simulation
               </p>
             </div>
+            {committedSimPlans.length > 0 && (
             <button
               type="button"
               onClick={onNewPlan}
@@ -1478,6 +1482,7 @@ export function TerminalPage({
             >
               + New plan
             </button>
+            )}
           </div>
 
           {committedSimPlans.length > 0 ? (
@@ -1487,7 +1492,10 @@ export function TerminalPage({
                 <select
                   value={activePlan?.id ?? ''}
                   onChange={(e) => {
-                    setSelectedPlanId(e.target.value);
+                    const plan = committedSimPlans.find((item) => item.id === e.target.value);
+                    if (!plan) return;
+                    setMarket(plan.market);
+                    setSelectedPlanId(plan.id);
                     setEntryPrice('');
                     setAckWarnings(false);
                   }}
@@ -1509,9 +1517,6 @@ export function TerminalPage({
                       <span className="ledger-plan-side" data-side={activePlan.side}>
                         {activePlan.market} · {activePlan.side.toUpperCase()}
                       </span>
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
-                        Paper Simulation
-                      </span>
                     </div>
                     <div className="grid grid-cols-3 gap-2 font-mono text-[11px] pt-1">
                       <div>
@@ -1529,9 +1534,10 @@ export function TerminalPage({
                         </strong>
                       </div>
                     </div>
-                    <p className="text-[10px] text-[var(--muted)] pt-0.5">
-                      Stop loss at <span className="font-mono">{activePlan.stop}</span> exits automatically if price moves against you. Leverage ({activePlan.leverage}×) multiplies gains and losses on margin.
-                    </p>
+                    <details className="text-xs text-[var(--muted)]">
+                      <summary className="cursor-pointer">More about this plan</summary>
+                      <p className="mt-1">Stop loss {activePlan.stop} · Target {activePlan.target}. Leverage increases exposure relative to margin.</p>
+                    </details>
                   </div>
 
                   <label className="block space-y-1">
@@ -1733,6 +1739,7 @@ export function TerminalPage({
                     if (p) {
                       void runAction(async () => {
                         const newId = await onRecommit(p);
+                        setMarket(p.market);
                         setSelectedPlanId(newId);
                       }, 'New independent plan committed.');
                     }

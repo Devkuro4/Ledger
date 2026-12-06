@@ -38,7 +38,6 @@ export function GuardPage({
   const [draft, setDraft] = useState<GuardRules>(state.rules);
   const [lockHours, setLockHours] = useState(0);
   const [error, setError] = useState('');
-  const [showCalc, setShowCalc] = useState(false);
 
   React.useEffect(() => {
     setDraft(state.rules);
@@ -72,7 +71,7 @@ export function GuardPage({
     }));
   };
 
-  const modeLabel = MODES.find((m) => m.value === draft.mode)?.label ?? draft.mode;
+  const modeLabel = MODES.find((m) => m.value === state.rules.mode)?.label ?? state.rules.mode;
 
   return (
     <div className="cx-page">
@@ -86,7 +85,7 @@ export function GuardPage({
             {latestBlocked ? (
               <>
                 <ShieldAlert className="w-7 h-7 text-[var(--fin-down)] shrink-0" />
-                <span>Entry blocked · {latestDecision.warnings[0] || 'Rule limit exceeded'}</span>
+                <span>Last entry blocked · {latestDecision.warnings[0] || 'Rule limit exceeded'}</span>
               </>
             ) : (
               <>
@@ -97,12 +96,12 @@ export function GuardPage({
           </h1>
           <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
             {latestBlocked
-              ? `${latestDecision.warnings.join(' · ')}. Adjust position size or limits, or review rules below. Closing open positions is never blocked.`
-              : `Per-trade limit ${draft.maxRiskPct}% ($${maxRiskDollars.toFixed(2)} on $${equity.toFixed(2)} equity) · Max leverage ${draft.maxLeverage}× · Closing or reducing risk always stays open.`}
+              ? `Rule version ${latestDecision.version}. Review your plan size and saved limits. You can still close open positions.`
+              : `Saved per-trade limit ${state.rules.maxRiskPct}% · Max leverage ${state.rules.maxLeverage}×. Reducing risk remains available.`}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           {locked && (
             <span className="cx-pill !py-1.5 !px-3 text-xs text-[var(--fin-warn)] inline-flex items-center gap-1.5">
               <Lock className="w-3.5 h-3.5" /> Locked until {new Date(state.lockedUntil).toLocaleDateString()}
@@ -119,39 +118,6 @@ export function GuardPage({
           )}
         </div>
       </div>
-
-      {/* How Guard Protects You: Plain-Language Scenario Strip */}
-      <section className="cx-g !py-3.5 !px-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="space-y-0.5 min-w-0">
-          <div className="font-semibold text-[var(--cx-text)]">
-            Example: Order risks $15.00 when your limit is $10.00
-          </div>
-          <p className="text-[var(--cx-muted)]">
-            Observer logs the breach · Coach asks you to acknowledge · Strict blocks the new entry until you reduce size.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowCalc((v) => !v)}
-          className="cx-pill cx-pill-btn !py-1 !px-3 text-[11px] shrink-0"
-        >
-          {showCalc ? 'Hide calculation' : 'View calculation'}
-        </button>
-      </section>
-
-      {showCalc && (
-        <section className="cx-g !py-3.5 !px-4 text-xs space-y-1.5">
-          <div className="cx-k">How per-trade risk is calculated</div>
-          <div className="cx-m text-[var(--cx-text)]">
-            Estimated loss at stop = |Entry − Stop Loss| × Position Size × Unit Multiplier
-          </div>
-          <p className="text-[var(--cx-muted)]">
-            Your active per-trade cap is {draft.maxRiskPct}% of current equity (${equity.toFixed(2)}) ={' '}
-            <strong className="text-[var(--cx-text)]">${maxRiskDollars.toFixed(2)}</strong>. Daily loss cap is{' '}
-            {draft.maxDailyLossPct}% = <strong className="text-[var(--cx-text)]">${maxDailyLossDollars.toFixed(2)}</strong>. If stop or equity inputs are missing on an external import, Guard reports risk as unknown rather than guessing.
-          </p>
-        </section>
-      )}
 
       {/* Primary Rules Editor */}
       <section className="cx-g">
@@ -330,6 +296,14 @@ export function GuardPage({
           </div>
         </form>
       </section>
+
+      <details className="cx-details text-xs">
+        <summary>How Guard calculates risk</summary>
+        <p className="text-[var(--cx-muted)]">
+          Estimated loss at stop = distance from entry to stop × size × instrument multiplier.
+          Missing stop or account equity is shown as unknown risk for external trades.
+        </p>
+      </details>
 
       {/* More: Decision Audit Log */}
       <details className="cx-details">

@@ -255,9 +255,8 @@ export function CommitPage({
               : `${candidate.market} ${candidate.side === 'long' ? 'Long' : 'Short'}`}
           </h1>
           <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
-            Where will you enter and where will you exit if wrong?{' '}
             {metrics.risk != null
-              ? `At ${Number(form.size || 0).toFixed(2)} units, you are risking about $${metrics.risk.toFixed(2)} before fees and slippage.`
+              ? `${Number(form.size || 0).toFixed(2)} units · Before fees and slippage`
               : 'Enter valid entry, stop loss, and target levels to calculate risk.'}
           </p>
         </div>
@@ -704,7 +703,7 @@ export function CommitPage({
                       Entry {fmt(p.entry)} · Stop {fmt(p.stop)} · Target {fmt(p.target)} · {p.size} @ {p.leverage}×
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className="cx-pill capitalize !py-1 !px-2.5 text-[11px]">{st}</span>
                     {st === 'committed' && (p.platform ?? 'simulation') === 'simulation' && (
                       <button

@@ -2,10 +2,11 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import { supabase } from './auth';
+import { authenticatedRequest, supabase } from './auth';
+import { practicePlan, practiceGuard } from './practice-plan';
 import { PreviewJournal, type AccountController } from './preview-journal';
 import {
   appendPlan,
@@ -72,6 +73,15 @@ const PAGES = [
   'Privacy & Trust',
 ];
 
+function pageSlug(page: string) {
+  return page === 'Home' ? 'overview' : page === 'Privacy & Trust' ? 'privacy' : page.toLowerCase();
+}
+
+function pageFromLocation() {
+  const slug = new URLSearchParams(window.location.search).get('page');
+  return PAGES.find((page) => pageSlug(page) === slug) ?? 'Home';
+}
+
 const DEFAULT_SEED = createPreviewSeed();
 
 function readLocalWorkspace(): Workspace {
@@ -111,12 +121,32 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(!supabase);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [profileLoadError, setProfileLoadError] = useState('');
+  const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
+  const activeUser = useRef<string | undefined>(undefined);
   const [loadedUser, setLoadedUser] = useState('');
   const [local, setLocal] = useState(!supabase);
   const [w, setW] = useState<Workspace>(() =>
     supabase ? initial() : readLocalWorkspace()
   );
-  const [page, setPage] = useState('Home');
+  const [page, setPageState] = useState(pageFromLocation);
+  const setPage = useCallback((destination: string) => {
+    if (!PAGES.includes(destination)) return;
+    const url = new URL(window.location.href);
+    if (destination === 'Home') url.searchParams.delete('page');
+    else url.searchParams.set('page', pageSlug(destination));
+    if (url.href !== window.location.href) window.history.pushState(null, '', url);
+    setPageState(destination);
+  }, []);
+
+  useEffect(() => {
+    const restorePage = () => {
+      setPageState(pageFromLocation());
+      setNotice('');
+    };
+    window.addEventListener('popstate', restorePage);
+    return () => window.removeEventListener('popstate', restorePage);
+  }, []);
   const [preferredMarket, setPreferredMarket] = useState<string>('SOL-PERP');
   const [notice, setNotice] = useState('');
   const [email, setEmail] = useState('');
@@ -130,7 +160,7 @@ export default function App() {
     goal: '',
   });
   const [selected, setSelected] = useState('');
-  const [replayExecution, setReplayExecution] = useState('');
+  const [reviewExecution, setReviewExecution] = useState('');
   const [walletAddress, setWalletAddress] = useState('');
   const [journalEpoch, setJournalEpoch] = useState(0);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
@@ -146,12 +176,18 @@ export default function App() {
     let alive = true;
     supabase.auth.getSession().then(({ data, error }) => {
       if (alive) {
+        activeUser.current = data.session?.user.id;
         setSession(data.session);
         setReady(true);
         if (error) setNotice(error.message);
       }
     });
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      activeUser.current = s?.user.id;
+      if (event === 'SIGNED_OUT') {
+        setSignup(false);
+        setLanding(false);
+      }
       setSession(s);
       setReady(true);
     });
@@ -181,19 +217,23 @@ export default function App() {
     }
     let alive = true;
     setProfileLoading(true);
+    setProfileLoadError('');
     setLoadedUser('');
     setW(initial());
     setPaper(freshPaper());
-    supabase
+    const userId = session.user.id;
+    const db = supabase;
+    authenticatedRequest(async (token) => db
       .from('profiles')
       .select('display_name,trading_mode,experience,goal')
-      .eq('user_id', session.user.id)
+      .eq('user_id', userId)
       .maybeSingle()
-      .then(({ data, error }) => {
+      .setHeader('Authorization', `Bearer ${token}`), userId)
+      .then(({ data, error, status }) => {
         if (!alive) return;
-        setProfileLoading(false);
-        setLoadedUser(session.user.id);
-        if (error) setNotice(error.message);
+        if (error) {
+          throw Error(status === 401 ? 'Your session expired. Please sign in again.' : error.message);
+        }
         if (data) {
           let saved = null;
           try {
@@ -220,11 +260,19 @@ export default function App() {
           });
           setPaper(saved?.paper ?? freshPaper());
         }
+      })
+      .catch((error: unknown) => {
+        if (alive) setProfileLoadError(error instanceof Error ? error.message : String(error));
+      })
+      .finally(() => {
+        if (!alive) return;
+        setLoadedUser(userId);
+        setProfileLoading(false);
       });
     return () => {
       alive = false;
     };
-  }, [session?.user.id, local]);
+  }, [session?.user.id, local, profileLoadAttempt]);
 
   // Write browser session backup for authenticated user
   useEffect(() => {
@@ -268,23 +316,39 @@ export default function App() {
     ? 'Local preview · simulated data'
     : 'Signed in · cloud sync workspace';
 
-  const saveProfile = () =>
+  const saveProfile = (nextProfile: Profile = profile, beginPractice = false) =>
     run(async () => {
       if (
-        !profile.display_name.trim() ||
-        profile.display_name.length > 80 ||
-        profile.goal.length > 1000
+        !nextProfile.display_name.trim() ||
+        nextProfile.display_name.length > 80 ||
+        nextProfile.goal.length > 1000
       ) {
         throw Error('Enter a valid name and goal');
       }
-      if (!local && session && supabase) {
-        const { error } = await supabase
+      if (!local) {
+        if (!session || !supabase) throw Error('Your session expired. Please sign in again.');
+        const userId = session.user.id;
+        const db = supabase;
+        const { error, status } = await authenticatedRequest(async (token) => db
           .from('profiles')
-          .upsert({ ...profile, user_id: session.user.id });
-        if (error) throw Error(error.message);
+          .upsert({ ...nextProfile, user_id: userId })
+          .setHeader('Authorization', `Bearer ${token}`), userId);
+        if (error) {
+          throw Error(status === 401 ? 'Your session expired. Please sign in again.' : error.message);
+        }
+        if (activeUser.current !== userId) return;
       }
-      setW((x) => ({ ...x, profile }));
+      setW((x) => ({ ...x, profile: nextProfile }));
+      if (beginPractice) startPracticeGuide();
     });
+
+  const signInAgain = () => run(async () => {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
+    if (error) throw Error(error.message);
+    setSignup(false);
+    setLanding(false);
+  });
 
   const sign = () =>
     run(async () => {
@@ -377,10 +441,14 @@ export default function App() {
     await commit(j => changeLedger(j, action));
   };
 
-  const handlePage = (p: string) => {
-    setReplayExecution('');
-    setPage(p);
+  const handlePage = useCallback((destination: string) => {
+    setPage(destination);
     setNotice('');
+  }, [setPage]);
+
+  const openExecution = (destination: 'Mirror' | 'Replay', id: string) => {
+    setReviewExecution(id);
+    handlePage(destination);
   };
 
   const startPracticeGuide = () => {
@@ -394,29 +462,7 @@ export default function App() {
   const runWalkthroughStep = async (stepId: WalkthroughStepId) => {
     if (stepId === 'commit') {
       const id = crypto.randomUUID();
-      const committedAt = new Date(Date.now() - 5000).toISOString();
-      const practicePlan: Plan = {
-        id,
-        accountId: 'preview',
-        platform: 'simulation',
-        market: 'SOL-PERP',
-        side: 'long',
-        entry: 150,
-        entryMin: 149.8,
-        entryMax: 150.2,
-        stop: 147,
-        target: 159,
-        size: 1,
-        leverage: 3,
-        unitMultiplier: 1,
-        riskLimit: 3,
-        mood: 'focused',
-        setup: 'Practice setup',
-        rationale: 'Practice setup: reclaim support; exit below $147',
-        committedAt,
-        expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
-      };
-      await savePlan(practicePlan);
+      await savePlan(practicePlan(id, Date.now()));
       setPracticePlanId(id);
       setPreferredMarket('SOL-PERP');
       setWalkthroughStep(1);
@@ -425,6 +471,7 @@ export default function App() {
     }
     if (stepId === 'guard') {
       if (!guardBlockedDemo) {
+        if (practiceGuard().allowed) throw Error("Practice Guard failed to block the oversized entry.");
         setGuardBlockedDemo(true);
         setPage('Guard');
         return;
@@ -438,29 +485,7 @@ export default function App() {
         practicePlanId &&
         availablePlans(w.plans, paper, Date.now(), w.executions).some((p) => p.id === practicePlanId);
       const planId = existingValid ? practicePlanId : crypto.randomUUID();
-      const newPlan: Plan | null = existingValid
-        ? null
-        : {
-            id: planId,
-            accountId: 'preview',
-            platform: 'simulation',
-            market: 'SOL-PERP',
-            side: 'long',
-            entry: 150,
-            entryMin: 149.8,
-            entryMax: 150.2,
-            stop: 147,
-            target: 159,
-            size: 1,
-            leverage: 3,
-            unitMultiplier: 1,
-            riskLimit: 3,
-            mood: 'focused',
-            setup: 'Practice setup',
-            rationale: 'Practice setup: reclaim support; exit below $147',
-            committedAt: new Date(Date.now() - 5000).toISOString(),
-            expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
-          };
+      const newPlan = existingValid ? null : practicePlan(planId, Date.now());
       if (newPlan) {
         setPracticePlanId(planId);
       }
@@ -486,10 +511,10 @@ export default function App() {
           return afterOpen;
         }
         return tradeMutation(afterOpen, {
-          type: 'reduce',
-          id: execId,
+          type: 'tick',
+          market: 'SOL-PERP',
+          positionId: execId,
           price: 147,
-          quantity: 'all',
           at: closeAt,
         });
       });
@@ -498,8 +523,11 @@ export default function App() {
         setNotice(`Guard blocked practice entry: ${blockedDecision.warnings.join('; ') || 'Rule cap reached.'}`);
         return;
       }
+      if (!saved.executions.some((execution) => execution.id === execId && execution.exitEvidence === 'stop')) {
+        throw Error('Practice trade did not reach its stop.');
+      }
       setPracticeExecId(execId);
-      setReplayExecution(execId);
+      setReviewExecution(execId);
       setNotice('Practice trade completed: 1.00 SOL entered at $150.00, stopped at $147.00 (−$3.00).');
       setWalkthroughStep(3);
       setPage('Mirror');
@@ -507,7 +535,7 @@ export default function App() {
     }
     if (stepId === 'mirror') {
       setWalkthroughStep(4);
-      if (practiceExecId) setReplayExecution(practiceExecId);
+      if (practiceExecId) setReviewExecution(practiceExecId);
       setPage('Replay');
       return;
     }
@@ -548,6 +576,7 @@ export default function App() {
         goal: '',
       });
       setSelected('');
+      setReviewExecution('');
       setLocal(!supabase);
       setLanding(true);
       setPage('Home');
@@ -716,6 +745,25 @@ export default function App() {
     );
   }
 
+  if (!local && session && profileLoadError) {
+    return (
+      <div className="ledger-entry min-h-screen flex items-center justify-center p-6">
+        <section className="w-full max-w-md border border-[var(--border)] bg-[var(--bg-elevated)] p-6 space-y-4">
+          <h1 className="text-xl font-bold">Couldn’t load your profile</h1>
+          <p role="status" className="text-sm">{notice || profileLoadError}</p>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <button type="button" className="underline" disabled={busy} onClick={() => setProfileLoadAttempt((attempt) => attempt + 1)}>
+              Try again
+            </button>
+            <button type="button" className="underline" disabled={busy} onClick={() => void signInAgain()}>
+              Sign in again
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   // Onboarding Profile Gate (shown also before entering local preview)
   if (!w.profile) {
     return (
@@ -843,21 +891,7 @@ export default function App() {
                 type="button"
                 disabled={busy}
                 onClick={() => {
-                  const nextProfile = {
-                    ...profile,
-                    display_name: profile.display_name.trim() || 'Trader',
-                  };
-                  setProfile(nextProfile);
-                  void run(async () => {
-                    if (!local && session && supabase) {
-                      const { error } = await supabase
-                        .from('profiles')
-                        .upsert({ ...nextProfile, user_id: session.user.id });
-                      if (error) throw Error(error.message);
-                    }
-                    setW((x) => ({ ...x, profile: nextProfile }));
-                    startPracticeGuide();
-                  });
+                  void saveProfile({ ...profile, display_name: profile.display_name.trim() || 'Trader' }, true);
                 }}
                 className="py-2.5 px-4 border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--fg)] font-medium hover:border-[var(--fg)] disabled:opacity-40 cursor-pointer text-xs"
               >
@@ -873,6 +907,11 @@ export default function App() {
             >
               {notice}
             </p>
+          )}
+          {notice && !local && session && (
+            <button type="button" className="text-xs underline" disabled={busy} onClick={() => void signInAgain()}>
+              Sign in again
+            </button>
           )}
         </section>
       </div>
@@ -897,7 +936,8 @@ export default function App() {
           <PracticeWalkthrough
             stepIndex={walkthroughStep}
             guardBlockedDemo={guardBlockedDemo}
-            onRunStepAction={(id) => runWalkthroughStep(id)}
+            busy={busy}
+            onRunStepAction={(id) => run(() => runWalkthroughStep(id))}
             onJumpStep={(idx) => {
               setWalkthroughStep(idx);
               const target = WALKTHROUGH_STEPS[idx];
@@ -939,6 +979,7 @@ export default function App() {
           paper={paper}
           onPage={handlePage}
           onSelectMarket={(m) => setPreferredMarket(m)}
+          onReview={(id) => openExecution('Mirror', id)}
           onStartPractice={startPracticeGuide}
         />
       )}
@@ -957,7 +998,7 @@ export default function App() {
           preferredPlan={selected}
           initialMarket={preferredMarket}
           onLantern={() => handlePage('Lantern')}
-          onReplay={() => handlePage('Replay')}
+          onReplay={(id) => openExecution('Replay', id)}
         />
       )}
 
@@ -973,6 +1014,8 @@ export default function App() {
             setNotice('Plan cancelled.');
           }}
           onTrade={(id) => {
+            const plan = w.plans.find((item) => item.id === id);
+            if (plan) setPreferredMarket(plan.market);
             setSelected(id);
             handlePage('Trade');
           }}
@@ -1009,11 +1052,9 @@ export default function App() {
       {page === 'Mirror' && (
         <MirrorPage
           w={w}
-          onInspectReplay={(execId) => {
-            setPage('Replay');
-            setReplayExecution(execId);
-            setNotice('');
-          }}
+          initialExecution={reviewExecution}
+          onSelectExecution={setReviewExecution}
+          onInspectReplay={(id) => openExecution('Replay', id)}
           onOpenLantern={() => handlePage('Lantern')}
           onSaveTolerance={async (value, expected) => {
             await commit((j) => {
@@ -1052,7 +1093,9 @@ export default function App() {
       {page === 'Replay' && (
         <ReplayPage
           w={w}
-          initialExecution={replayExecution}
+          initialExecution={reviewExecution}
+          onSelectExecution={setReviewExecution}
+          onReview={(id) => openExecution('Mirror', id)}
           paper={paper}
           onEditMatch={async (id, next, reason, expected) => {
             await commit((j) => ({
@@ -1095,10 +1138,8 @@ export default function App() {
 
       {page === 'Journal' && (
         <BehavioralJournal journal={{ version: 1, ...w, paper }} workspace={w} onAction={ledgerAction}
-          onReplay={id => {
-            handlePage('Replay');
-            setReplayExecution(id);
-          }} />
+          onReplay={(id) => openExecution('Replay', id)}
+          onConnections={() => handlePage('Connections')} />
       )}
 
       {page === 'Progress' && <ProgressPage w={w} paper={paper} />}
@@ -1125,6 +1166,7 @@ export default function App() {
         <ConnectionsPage
           w={w}
           onImport={importTrades}
+          onOpenJournal={() => handlePage('Journal')}
           walletAddress={walletAddress}
           onWalletAddress={setWalletAddress}
         />
@@ -1132,6 +1174,7 @@ export default function App() {
 
       {page === 'Privacy & Trust' && (
         <div className="space-y-5">
+          <header className="ledger-overview-heading"><h1>Privacy &amp; Trust</h1></header>
           <BehavioralPrivacy journal={w} onAction={ledgerAction} signedIn={Boolean(session && !local)} />
           <PrivacyTrustPage
             w={w}
