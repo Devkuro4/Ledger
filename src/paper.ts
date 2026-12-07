@@ -29,6 +29,11 @@ export function fillAssessment(book:Paper,rules:Rules,plan:Plan,price:number,now
 export function openPaper(book:Paper,rules:Rules,plan:Plan,price:number,id:string,now:string,ack=false,recovery=false):Paper{if(recovery)throw Error('Recovery pause active');if(plan.draft||(plan.platform&&plan.platform!=='simulation')||plan.cancelledAt||validatePlan(plan).length||!positive(price)||!id||!Number.isFinite(Date.parse(now))||Date.parse(now)<=Date.parse(plan.committedAt))throw Error('Invalid order');if(book.positions.some(x=>x.id===id||x.plan.id===plan.id))throw Error('Plan already used or duplicate order');const g=fillAssessment(book,rules,plan,price,now,ack);if(!g.allowed)throw Error([...g.violations,...g.unknown].join('; '));if(price<fillBounds(plan)[0]||price>fillBounds(plan)[1])throw Error('Price moved outside planned entry tolerance; create a new plan');const margin=price*plan.size/plan.leverage;const reserved=book.positions.filter(x=>x.status==='open').reduce((s,x)=>s+x.entry*x.remaining/x.plan.leverage,0);if(!Number.isFinite(margin)||margin>book.equity-reserved)throw Error('Insufficient simulated collateral');return {...book,positions:[...book.positions,{id,plan:{...plan},openedAt:now,entry:price,remaining:plan.size,closedSize:0,exitValue:0,pnl:0,status:'open'}],events:[...book.events,{at:now,position:id,kind:'open',price,size:plan.size}]};}
 // For direct positions only, a zero stop or target means that protection was not set.
 // This internal order snapshot is never appended to the commitment journal.
+// Small initial notional, never one whole coin by default on expensive markets.
+export function suggestedDirectQuantity(book:Paper,price:number):number {
+ const available=Math.max(0,book.equity-book.positions.filter(p=>p.status==='open').reduce((sum,p)=>sum+p.entry*p.remaining/p.plan.leverage,0));
+ return positive(price)&&positive(available)?Math.floor(Math.min(100,available*0.1)/price*1e8)/1e8:0;
+}
 export function directPlan(order:{id:string;market:string;side:Plan['side'];price:number;size:number;leverage:number;stop?:number;target?:number;at:string}):Plan {
  const stop=order.stop??0,target=order.target??0;
  if(!['SOL-PERP','BTC-PERP','ETH-PERP'].includes(order.market)||!['long','short'].includes(order.side)||!Number.isFinite(Date.parse(order.at))||!order.id||!positive(order.size)||!positive(order.price)||!Number.isFinite(order.leverage)||order.leverage<1||order.leverage>100)throw Error('Invalid paper order');
@@ -37,7 +42,8 @@ export function directPlan(order:{id:string;market:string;side:Plan['side'];pric
 }
 export function directAssessment(book:Paper,rules:Rules,p:Plan,at:string,ack=false){
  const dailyLoss=book.events.filter(e=>e.kind==='close'&&day(e.at)===day(at)).reduce((sum,e)=>{const pos=book.positions.find(x=>x.id===e.position)!;return sum+Math.max(0,(pos.entry-e.price)*e.size*(pos.plan.side==='long'?1:-1));},0);
- const base=guard(rules,{action:'increase',native:true,equity:book.equity,dailyLoss,tradeCount:book.positions.filter(x=>day(x.openedAt)===day(at)).length});
+ // Direct paper orders never require a commitment; other Guard limits still apply.
+ const base=guard({...rules,requirePlan:false},{action:'increase',native:true,equity:book.equity,dailyLoss,tradeCount:book.positions.filter(x=>day(x.openedAt)===day(at)).length});
  const violations=[...base.violations,...timingWarnings(book,rules,at)],unknown=base.unknown.filter(x=>x!=='Leverage'&&x!=='Risk');
  if(p.leverage>rules.maxLeverage)violations.push('Leverage limit');
  if(p.stop===0)unknown.push('Risk (no stop set)');

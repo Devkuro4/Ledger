@@ -217,7 +217,7 @@ export function GuardPage({
                 checked={draft.requirePlan}
                 onChange={(e) => setDraft({ ...draft, requirePlan: e.target.checked })}
               />
-              <span>Require an active committed plan before opening a position</span>
+              <span>Flag missing commitments in external trade reviews (direct paper orders remain available)</span>
             </label>
           </div>
 

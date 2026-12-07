@@ -398,7 +398,6 @@ export default function App() {
 
   const savePlan = async (p: Plan) => {
     await commit((j) => appendPlan(j, p));
-    setSelected(p.id);
     setNotice(p.draft ? 'Draft saved.' : 'Plan committed. Original history retained.');
   };
 
@@ -458,6 +457,7 @@ export default function App() {
   };
 
   const handlePage = useCallback((destination: string) => {
+    setSelected('');
     setPage(destination);
     setNotice('');
   }, [setPage]);
@@ -1032,8 +1032,8 @@ export default function App() {
           onTrade={(id) => {
             const plan = w.plans.find((item) => item.id === id);
             if (plan) setPreferredMarket(plan.market);
-            setSelected(id);
             handlePage('Trade');
+            setSelected(id);
           }}
         />
       )}
