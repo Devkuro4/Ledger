@@ -62,3 +62,201 @@
 .ledger-shell button { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
 :focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: 6px; }
 .calm-markets button svg { margin-left: auto; }
+
+/* Trade, Journal and Lantern: scoped presentation only; no trading or consent logic. */
+@media screen {
+  .ledger-shell:is([data-page="Trade"], [data-page="Journal"], [data-page="Lantern"]) main {
+    --page-pad: 20px;
+    --page-gap: 16px;
+    letter-spacing: 0;
+  }
+
+  /* Trade: chart, watchlist and ticket share the same surfaces on every device. */
+  .ledger-shell[data-page="Trade"] .terminal-trading-frame {
+    gap: var(--page-gap);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 330px);
+  }
+  .ledger-shell[data-page="Trade"] .terminal-market-workspace {
+    padding: 0;
+    gap: var(--page-gap);
+    background: transparent;
+    border-radius: 0;
+  }
+  .ledger-shell[data-page="Trade"] :is(.ledger-terminal-chart, .terminal-market-strip, .ledger-terminal-ticket, .ledger-terminal-dock) {
+    border: 1px solid var(--line);
+    border-radius: var(--refine-radius);
+    background: var(--surface);
+    box-shadow: none;
+    min-width: 0;
+  }
+  .ledger-shell[data-page="Trade"] :is(.terminal-market-strip, .ledger-terminal-ticket) {
+    padding: var(--page-pad);
+  }
+  .ledger-shell[data-page="Trade"] .terminal-chart-header { padding: 16px 16px 10px; }
+  .ledger-shell[data-page="Trade"] .terminal-chart-quote strong { font-size: 34px; letter-spacing: 0; }
+  .ledger-shell[data-page="Trade"] .terminal-market-select strong { font-size: 17px; letter-spacing: 0; }
+  .ledger-shell[data-page="Trade"] .terminal-market-card { background: var(--surface-raised); border-radius: 10px; }
+  .ledger-shell[data-page="Trade"] .terminal-market-card[data-selected="true"] { border-color: var(--line-strong); }
+  .ledger-shell[data-page="Trade"] .terminal-market-card-heading { grid-template-columns: minmax(0, 1fr); }
+  .ledger-shell[data-page="Trade"] .terminal-watchlist-controls { flex-wrap: wrap; }
+  .ledger-shell[data-page="Trade"] .terminal-intervals {
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--background);
+  }
+  .ledger-shell[data-page="Trade"] .terminal-intervals button { min-height: 32px; border-radius: 7px; min-width: 32px; }
+  .ledger-shell[data-page="Trade"] .ledger-terminal-ticket :is(input:not([type="checkbox"]), select) {
+    min-height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  .ledger-shell[data-page="Trade"] .ledger-terminal-ticket [aria-label="Paper order mode"] {
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--background);
+  }
+  .ledger-shell[data-page="Trade"] [aria-label="Paper order mode"] button {
+    min-height: 36px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+  .ledger-shell[data-page="Trade"] [aria-label="Paper order mode"] button[aria-pressed="true"] {
+    background: var(--surface-raised);
+    color: var(--foreground);
+  }
+  .ledger-shell[data-page="Trade"] .terminal-side-button { min-height: 42px; border-radius: 8px; }
+  .ledger-shell[data-page="Trade"] .terminal-ticket-primary { min-height: 46px; border-radius: 10px; }
+  .ledger-shell[data-page="Trade"] .ledger-terminal-ticket p { line-height: 1.6; overflow-wrap: anywhere; }
+  .ledger-shell[data-page="Trade"] .terminal-chart-footer { flex-wrap: wrap; }
+
+  /* Journal: compact disclosures, aligned filters and a legible record timeline. */
+  .ledger-shell[data-page="Journal"] .journal-refresh { gap: var(--page-gap); }
+  .ledger-shell[data-page="Journal"] .ledger-overview-heading { gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+  .ledger-shell[data-page="Journal"] .ledger-overview-heading h1 { font-size: 30px; letter-spacing: 0; }
+  .ledger-shell[data-page="Journal"] .ledger-overview-heading .ledger-secondary-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .ledger-shell[data-page="Journal"] .journal-refresh > .ledger-detail-panel {
+    margin: 0;
+    padding: var(--page-pad);
+    border-radius: var(--refine-radius);
+    border-color: var(--line);
+    background: var(--surface);
+  }
+  .ledger-shell[data-page="Journal"] .journal-refresh > details.ledger-detail-panel { padding-block: 10px; }
+  .ledger-shell[data-page="Journal"] .journal-refresh > details > summary { min-height: 36px; align-content: center; font-size: 13px; font-weight: 600; }
+  .ledger-shell[data-page="Journal"] .journal-tabs { gap: 18px; scrollbar-width: thin; }
+  .ledger-shell[data-page="Journal"] .journal-tabs button { min-height: 42px; flex-shrink: 0; }
+  .ledger-shell[data-page="Journal"] .journal-filters {
+    display: grid;
+    grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(112px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .ledger-shell[data-page="Journal"] .journal-filters label { min-width: 0; gap: 6px; font-size: 12px; }
+  .ledger-shell[data-page="Journal"] .ledger-records :is(input:not([type="checkbox"]), select, textarea) {
+    min-height: 42px;
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--line);
+  }
+  .ledger-shell[data-page="Journal"] .ledger-records label:has(textarea) { display: flex; width: 100%; }
+  .ledger-shell[data-page="Journal"] .ledger-records textarea { width: 100%; min-height: 96px; resize: vertical; }
+  .ledger-shell[data-page="Journal"] .ledger-record-entry { margin: 0; padding: 6px 0; }
+  .ledger-shell[data-page="Journal"] .journal-row { min-height: 64px; border-radius: 8px; padding-inline: 4px; }
+  .ledger-shell[data-page="Journal"] .journal-row:hover { background: var(--surface-raised); }
+  .ledger-shell[data-page="Journal"] .journal-row-title strong { font-size: 13px; font-weight: 600; line-height: 1.5; }
+  .ledger-shell[data-page="Journal"] .journal-row-title small { text-transform: capitalize; }
+  .ledger-shell[data-page="Journal"] .journal-icon { width: 32px; height: 32px; }
+  .ledger-shell[data-page="Journal"] .ledger-record-entry[open] { padding-bottom: 16px; }
+  .ledger-shell[data-page="Journal"] .ledger-record-entry[open] > :not(summary) { margin-inline: 4px; }
+  .ledger-shell[data-page="Journal"] .ledger-record-entry dd { min-width: 0; overflow-wrap: anywhere; }
+  .ledger-shell[data-page="Journal"] .ledger-record-controls { gap: 10px; }
+  .ledger-shell[data-page="Journal"] .ledger-record-controls > label { min-width: 0; }
+  .ledger-shell[data-page="Journal"] .ledger-record-calendar { margin-block: 16px; gap: 6px; }
+
+  /* Lantern: keep the familiar conversation first, with quieter coaching below. */
+  .ledger-shell[data-page="Lantern"] .cx-page { gap: var(--page-gap); }
+  .ledger-shell[data-page="Lantern"] .cx-page > .lantern-chat {
+    border: 1px solid var(--line);
+    border-radius: var(--refine-radius);
+    background: var(--surface);
+    padding: var(--page-pad);
+    gap: 16px;
+  }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-header { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-header h2 { font-size: 20px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-actions { gap: 6px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-actions button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-actions button:hover { background: var(--surface-raised); }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-messages { min-height: 220px; padding: 4px; gap: 18px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-welcome { padding: 16px 4px; gap: 10px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-welcome p { font-size: 13px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-suggestions button { min-height: 38px; background: var(--surface-raised); padding: 8px 12px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-suggestions button:hover { border-color: var(--line-strong); }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-composer { border-radius: 10px; background: var(--background); padding: 10px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-composer button { width: 40px; height: 40px; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-composer textarea { min-height: 56px; font-size: 14px; line-height: 1.6; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-options { gap: 10px 16px; line-height: 1.6; }
+  .ledger-shell[data-page="Lantern"] .lantern-chat-options input { width: 16px; height: 16px; flex-shrink: 0; accent-color: var(--foreground); }
+  .ledger-shell[data-page="Lantern"] .cx-page > .grid { gap: 24px; padding-block: 12px; }
+  .ledger-shell[data-page="Lantern"] .cx-page > .grid h1 { font-size: 28px; letter-spacing: 0; line-height: 1.25; }
+  .ledger-shell[data-page="Lantern"] .cx-page > .grid .cx-g { border-radius: var(--refine-radius); }
+  .ledger-shell[data-page="Lantern"] .cx-details { border-radius: var(--refine-radius); }
+  .ledger-shell[data-page="Lantern"] .cx-details > summary { flex-wrap: wrap; gap: 8px; min-height: 48px; }
+  .ledger-shell[data-page="Lantern"] svg[aria-label="Lantern orb"] { width: 240px; height: auto; }
+
+  @media (max-width: 1100px) and (min-width: 801px) {
+    .ledger-shell[data-page="Journal"] .journal-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ledger-shell[data-page="Journal"] .journal-search { grid-column: 1 / -1; }
+  }
+  @media (max-width: 800px) {
+    .ledger-shell:is([data-page="Trade"], [data-page="Journal"], [data-page="Lantern"]) main { --page-pad: 14px; --page-gap: 12px; }
+    .ledger-shell[data-page="Trade"] .terminal-trading-frame { grid-template-columns: minmax(0, 1fr); }
+    .ledger-shell[data-page="Trade"] .terminal-chart-quote strong { font-size: 30px; }
+    .ledger-shell[data-page="Trade"] .mobile-trade-tabs { border-radius: 12px; }
+    .ledger-shell[data-page="Trade"] .mobile-trade-tabs button { border-radius: 8px; }
+    .ledger-shell[data-page="Trade"] .terminal-intervals { flex: 1; justify-content: space-between; }
+    .ledger-shell[data-page="Trade"] .terminal-intervals button { min-height: 36px; }
+    .ledger-shell[data-page="Trade"] .ledger-terminal-ticket { padding: var(--page-pad) !important; }
+    .ledger-shell[data-page="Trade"] .ledger-terminal-ticket .terminal-ticket-primary { position: static; box-shadow: none; }
+    .ledger-shell[data-page="Journal"] .ledger-overview-heading h1 { font-size: 26px; }
+    .ledger-shell[data-page="Journal"] .journal-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ledger-shell[data-page="Journal"] .journal-search { grid-column: 1 / -1; }
+    .ledger-shell[data-page="Journal"] .journal-filters > label:last-child { grid-column: 1 / -1; }
+    .ledger-shell[data-page="Journal"] .journal-refresh > details.ledger-detail-panel { padding-block: 6px; }
+    .ledger-shell[data-page="Journal"] .ledger-record-controls > label:not(:has(input[type="checkbox"])) { flex: 1 1 140px; }
+    .ledger-shell[data-page="Journal"] .ledger-record-chart li { grid-template-columns: 90px minmax(0, 1fr) 24px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-messages { min-height: 200px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-welcome { padding-block: 8px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-suggestions { display: grid; width: 100%; grid-template-columns: 1fr; gap: 6px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-suggestions button { min-height: 40px; white-space: normal; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-composer textarea { font-size: 16px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-options { gap: 8px 14px; }
+    .ledger-shell[data-page="Lantern"] .lantern-chat-options details { flex-basis: 100%; }
+    .ledger-shell[data-page="Lantern"] .cx-page > .grid { gap: 16px; padding-block: 4px; }
+    .ledger-shell[data-page="Lantern"] .cx-page > .grid h1 { font-size: 24px; }
+    .ledger-shell[data-page="Lantern"] svg[aria-label="Lantern orb"] { width: 140px; }
+  }
+}

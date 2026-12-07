@@ -1,32 +1,30 @@
-# LEDGER — YOU VS. YOU.
+# Ledger responsive UI polish — v2
 
-**Master the trader, not just the trade.**
+This is a small update package for https://github.com/Devkuro4/Ledger.
+It includes the earlier Overview polish plus Trade, Journal and Lantern improvements.
 
-LEDGER is a trading discipline and behavioral intelligence workspace connecting Overview, Trade, Commit, Guard, Mirror, Replay, Lantern, Progress, Eclipse, Journal and Connections. It is designed to record trading decisions once and reuse the evidence across the product. Lantern is a consent-based coach, not a trading signal or order execution agent.
+## Apply
 
-## Start here
-- [Submission guide, demo walkthrough and remaining release checks](SUBMISSION.md)
-- [Historical development notes](docs/history/README-historical.md)
+1. Back up any local changes to `src/main.tsx` and `src/components/refine.css`.
+2. Copy the included `src/components/refine.css` into your Ledger repository, replacing the previous version.
+3. If your `src/main.tsx` already imports `./components/refine.css` last, leave it unchanged. Otherwise add that import after `./components/mobile-workspace.css`. The included `src/main.tsx` is provided for an unchanged current repository.
+4. Run your normal build, then commit and push the changes in your GitHub repository.
 
-## Quick start
-Use Node.js 22.12 or later. From the root:
-```bash
-npm ci
-npm run dev
-```
-Open the URL printed by the development server. Use local preview / guided practice for paper trading. Configure optional integrations from `.env.example`; do not commit private keys or environment files. On Windows, use `npm.cmd` if PowerShell blocks `npm`.
+No dependencies or environment changes are required. This ZIP is not the full app. No changes have been pushed to GitHub.
 
-```bash
-npm test
-npm run lint
-npm run build
-python -m unittest discover -s tools -p 'test_*.py'
-```
+## Changes
 
-## Current scope
-- Paper trading: plan-first simulated long/short positions, guarded entries, partial and full closes, paper stop/target triggers, journal and behavioral review. Coinbase spot candles, ticker and depth are reference data, not perpetual liquidity. Fees, funding, liquidation and real fill slippage are not modeled.
-- Solana: optional Solflare or Phantom public wallet connection. Phoenix perpetual order books are available as an independent market reference where reachable. Mainnet execution is planned for production, subject to integration and security testing; no on-chain orders or funding are enabled.
-- Coaching: shared Lantern, Mini Lantern and Eclipse chat; provider availability and user consent are required. Browser voice support varies. Deterministic review remains available without AI.
-- Persistence: local preview and signed-in Supabase journal with revision-based sync; live RLS and cross-device acceptance must be checked before release.
+- Trade: consistent chart, watchlist and order-ticket surfaces; compact interval and order-mode controls; aligned fields; clearer sizing; no sticky submit button covering order content on phones.
+- Journal: compact session/calendar disclosures, aligned filters, consistent record rows, full-width annotations and improved phone controls.
+- Lantern: framed conversation with consistent spacing, readable suggestions, composer and consent options, plus quieter supporting-coaching typography.
+- Existing colors, light/dark themes, navigation, paper trading rules, privacy and AI consent behavior remain unchanged. Print-only styles remain untouched by the new screen-only rules.
 
-Deployment configuration lives in `render.yaml`. See `SUBMISSION.md` for environment variables, final smoke checks and limitations. No profit guarantee, medical diagnosis, or automated trade execution.
+## Verification
+
+- Production Vite build passed. Existing bundle-size advisory remains.
+- 22 existing relevant tests passed: direct-paper, behavioral-ledger, chat-plan, lantern-conversation, mobile-workspace.
+- Compared all three pages at 1440×1000, 820×1180, 390×844 and 320×740, in dark and light modes; no page-width overflow or browser JavaScript errors were observed.
+- Exercised direct/commitment ticket switching and real input values; searched populated journal records, saved annotations and bookmarks, checked the readback, empty results and calendar; exercised Lantern suggestions, consent gating, the deterministic editable-plan response, new conversation, supporting trades and topics.
+- Inspected screenshots of all device/theme combinations and interaction states.
+
+Limitations: UI flows were tested in Ledger's populated local-preview workspace, not a signed-in Cloud account. Live AI-provider replies and signed-in synchronization were not verified; no AI provider credentials were configured or changed. Three legacy assertions in `trade-ui-fixes.test.mjs` fail identically on the untouched GitHub source (obsolete sidebar/KPI/modal markup expectations); this update does not change those files or assertions. Market service availability/history is separate from this style update.
