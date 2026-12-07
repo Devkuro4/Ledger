@@ -1,0 +1,64 @@
+/*
+ * refine.css — final visual layer, imported last in main.tsx.
+ * Goal: one consistent look on phone and computer. Same cards, same type
+ * scale (just smaller on phones), calmer highlights. Theme colors unchanged.
+ */
+:root {
+  --refine-radius: 14px;
+  --refine-pad: clamp(14px, 2.2vw, 24px);
+  --refine-gap: clamp(12px, 2vw, 20px);
+}
+
+/* Numbers: undo the blanket 2rem mono size on phones that blew up small figures */
+@media (max-width:480px) {
+  .cx-m { font-size: inherit !important; }
+  .calm-equity-value.cx-m { font-size: 34px !important; }
+}
+.calm-equity-value { font-size: clamp(34px, 4.2vw, 46px); letter-spacing: -0.02em; }
+.calm-equity-change { font-size: 13px !important; }
+
+/* Overview: the same card treatment on every screen size */
+.calm-overview { gap: var(--refine-gap) !important; }
+.calm-page-heading { margin-bottom: 4px; }
+.calm-page-heading h1 { font-size: clamp(26px, 3vw, 32px); letter-spacing: -0.03em; }
+.calm-performance { gap: var(--refine-gap) !important; }
+.calm-equity, .calm-discipline, .calm-markets, .calm-review {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--refine-radius);
+  padding: var(--refine-pad) !important;
+  margin: 0 !important;
+}
+.calm-discipline { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.calm-markets-label, .calm-equity .cx-k, .calm-discipline .cx-k {
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground);
+}
+.calm-markets > div { gap: 8px !important; }
+.calm-markets button {
+  width: auto !important; justify-content: flex-start; gap: 10px !important;
+  padding: 10px 12px !important; border-radius: 10px;
+  background: var(--surface-raised) !important;
+  transition: background-color .15s ease;
+}
+.calm-markets button:hover { background: color-mix(in oklab, var(--surface-raised) 80%, var(--foreground) 8%) !important; }
+
+/* Time range: a compact segmented control */
+.calm-range {
+  display: inline-flex !important; gap: 2px !important; padding: 3px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--background);
+  width: max-content; max-width: 100%;
+}
+.calm-range button { min-height: 32px !important; border-radius: 7px !important; font-size: 12px !important; }
+.calm-range button[aria-pressed="true"] { background: var(--surface-raised); box-shadow: 0 1px 0 var(--line-strong) inset; }
+
+/* Tutorial highlight: soft ring instead of a hard white frame */
+.ledger-tour-highlight {
+  outline: 1px solid color-mix(in oklab, var(--foreground) 55%, transparent) !important;
+  outline-offset: 3px !important;
+  border-radius: 10px;
+}
+
+/* Shared surfaces: same rounding and borders everywhere */
+.ledger-shell button { transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; border-radius: 6px; }
+.calm-markets button svg { margin-left: auto; }

@@ -8,3 +8,4 @@ const root = document.getElementById('root');
 if (root) createRoot(root).render(<App />);
 
 import "./components/mobile-workspace.css";
+import "./components/refine.css";
