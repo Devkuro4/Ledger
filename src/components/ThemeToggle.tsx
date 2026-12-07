@@ -41,7 +41,7 @@ export function ThemeToggle({ compact = false, plain = false }: { compact?: bool
       aria-label={`Switch to ${next} mode`}
       className={
         plain
-          ? 'inline-flex items-center justify-center w-11 h-11 rounded-full text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors cursor-pointer bg-transparent border-0 p-0'
+          ? 'inline-flex items-center justify-center w-7 h-7 rounded-full text-[var(--cx-muted)] hover:text-[var(--cx-text)] transition-colors cursor-pointer bg-transparent border-0 p-0'
           : 'inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium border border-[var(--border)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--border-strong)] transition-colors whitespace-nowrap shrink-0 cursor-pointer'
       }
     >

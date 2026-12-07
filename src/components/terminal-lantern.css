@@ -10,8 +10,3 @@
 @media(max-width:700px){.terminal-lantern{right:12px;bottom:calc(132px + env(safe-area-inset-bottom));}.terminal-lantern-panel{max-height:min(58dvh,520px);width: min(365px,calc(100vw - 24px));}.terminal-lantern-panel .lantern-chat-messages{max-height:23dvh;}}
 .terminal-lantern-panel .lantern-chat-header{display:flex;}.terminal-lantern-panel .lantern-chat-header>div:nth-child(2),.terminal-lantern-panel .lantern-chat-mark{display:none;}.terminal-lantern-panel .lantern-chat-header{justify-content:flex-end;}.terminal-lantern-panel .lantern-chat-actions{margin-left:0;}
 .lantern-voice-options{display:grid;gap:7px;font-size:10px;color:var(--muted-foreground,var(--muted));}.lantern-voice-options label{display:flex;align-items:flex-start;gap:6px;line-height:1.4;}.lantern-voice-options input{flex:none;}.lantern-voice-options button{display:flex;gap:5px;align-items:center;color:inherit;background:transparent;border:0;padding:3px 0;cursor:pointer;justify-self:start;}
-
-/* Keep the assistant in the document flow, never covering prices or order controls. */
-.terminal-lantern{position:relative;inset:auto;grid-column:1/-1;justify-self:end;max-width:100%;margin:12px 0;z-index:auto;}
-.terminal-lantern-launch,.terminal-lantern-heading button{min-height:44px;min-width:44px;}
-.terminal-lantern-panel{width:min(365px,100%);min-width:min(280px,80vw);}

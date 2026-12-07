@@ -211,7 +211,14 @@ export function LandingPage({
         </section>
 
         <section id="preview" aria-label="Ledger design preview">
-          <div className="mx-auto max-w-[1360px] px-6 py-12 border-y border-[var(--border)] flex flex-wrap items-center justify-between gap-4"><div><h2 className="text-2xl font-semibold">Explore the actual workspace</h2><p className="text-sm text-[var(--muted)]">Start with $1,000 virtual funds and your own trading record.</p></div><button type="button" onClick={onPreview} className="px-6 py-3 border border-[var(--border-strong)] text-sm">Open paper workspace</button></div>
+          <p className="text-center text-xs text-[var(--muted)] py-2">Concept preview · illustrative sample data, not your trading record.</p>
+          <iframe
+            title="Explore the seven Ledger screens using sample data"
+            src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}
+            loading="lazy"
+            className="block w-full border-0 bg-black"
+            style={{ height: 'min(100svh, 76vw)', minHeight: 'min(740px, 90svh)' }}
+          />
         </section>
 
         {/* Seven Intelligence Systems */}

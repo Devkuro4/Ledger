@@ -1373,7 +1373,7 @@ export function TerminalPage({
                             setAckWarnings(false);
                           }
                         }}
-                        className="terminal-spot-preset text-xs font-medium text-[var(--fg)] disabled:opacity-40 cursor-pointer"
+                        className="text-[11px] font-mono underline text-[var(--fg)] disabled:opacity-40 cursor-pointer"
                       >
                         Use spot mark
                       </button>

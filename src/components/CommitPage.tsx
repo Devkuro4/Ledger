@@ -4,6 +4,7 @@ import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
 import { useLivePrices } from '../live-prices';
 import { freshQuote } from '../valuation';
+import { commitmentLadder } from '../commit-ladder';
 import {
   bounds,
   commitmentIssues,
@@ -127,6 +128,7 @@ export function CommitPage({
       Number.isFinite(hi) &&
       lo > 0 &&
       lo <= hi &&
+      Number.isFinite(candidate.stop) && candidate.stop > 0 &&
       Number.isFinite(stopDist) &&
       stopDist > 0 &&
       Number.isFinite(multiplier) &&
@@ -145,10 +147,8 @@ export function CommitPage({
   }, [calcBalance, calcRiskPct, candidate, form.unitMultiplier]);
 
   const ladder = useMemo(() => {
-    const high = Math.max(candidate.target,candidate.stop,candidate.entry);
-    const low = Math.min(candidate.target,candidate.stop,candidate.entry);
-    const y = (price: number) => high === low ? 186 : 36 + 300 * (high - price) / (high - low);
-    const targetY = y(candidate.target), entryY = y(candidate.entry), stopY = y(candidate.stop);
+    const { targetY, entryY, stopY, valid } = commitmentLadder(candidate);
+
     const rewardUnit = candidate.side === 'long' ? candidate.target - candidate.entry : candidate.entry - candidate.target;
     const riskUnit = candidate.side === 'long' ? candidate.entry - candidate.stop : candidate.stop - candidate.entry;
     const ratio = metrics.ratio;
@@ -159,6 +159,7 @@ export function CommitPage({
           ? `${Math.round(ratio)} : 1`
           : `${ratio.toFixed(1)} : 1`;
     return {
+      valid,
       targetY,
       entryY,
       stopY,
@@ -168,7 +169,7 @@ export function CommitPage({
       riskUnit,
       ratioStr,
     };
-  }, [candidate.target, candidate.entry, candidate.stop, candidate.side, metrics.ratio]);
+  }, [candidate, metrics.ratio]);
 
   const submitPlan = async (asDraft: boolean) => {
     setError('');
@@ -242,7 +243,7 @@ export function CommitPage({
       paths.push(`M${x} ${yStart}l24 24`);
     }
     return paths.join('');
-  }, [ladder.entryY]);
+  }, [ladder.riskMidY]);
 
   return (
     <div className="cx-page">
@@ -284,7 +285,7 @@ export function CommitPage({
             className="w-full h-auto"
             viewBox="0 0 700 380"
             role="img"
-            aria-label={`Target ${fmt(candidate.target)}, entry ${fmt(candidate.entry)}, stop ${fmt(candidate.stop)}`}
+            aria-label={ladder.valid ? `Target ${fmt(candidate.target)}, entry ${fmt(candidate.entry)}, stop ${fmt(candidate.stop)}` : "Illustrative price ladder. Enter valid entry, stop and target to calculate risk and reward."}
           >
             <defs>
               <linearGradient id="cm-f" x1="0" y1="0" x2="0" y2="1">
@@ -306,24 +307,25 @@ export function CommitPage({
             <circle cx="160" cy={ladder.entryY} r="7" fill="currentColor" />
             <g fontFamily="JetBrains Mono, monospace" fontSize="13" fill="currentColor">
               <text x="16" y={ladder.targetY + 5}>
-                TARGET {fmt(candidate.target)}
+                TARGET {ladder.valid ? fmt(candidate.target) : '—'}
               </text>
               <text x="16" y={ladder.entryY + 5}>
-                ENTRY {fmt(candidate.entry)}
+                ENTRY {ladder.valid ? fmt(candidate.entry) : '—'}
               </text>
               <text x="16" y={ladder.stopY + 5} fill="#a1a1aa">
-                STOP {fmt(candidate.stop)}
+                STOP {ladder.valid ? fmt(candidate.stop) : '—'}
               </text>
               <text x="188" y={ladder.rewardMidY} fill="#d4d4d8">
-                Reward +{fmt(Math.max(0, ladder.rewardUnit))}
+                Reward {ladder.valid ? `+${fmt(Math.max(0, ladder.rewardUnit))}` : '—'}
               </text>
               <text x="188" y={ladder.riskMidY} fill="#a1a1aa">
-                Risk −{fmt(Math.max(0, ladder.riskUnit))}
+                Risk {ladder.valid ? `−${fmt(Math.max(0, ladder.riskUnit))}` : '—'}
               </text>
               <text x="515" y={ladder.rewardMidY} fontSize="36" fontWeight="700">
-                {ladder.ratioStr}
+                {ladder.valid ? ladder.ratioStr : '—'}
               </text>
             </g>
+            {!ladder.valid && <text x="410" y="369" textAnchor="middle" fill="currentColor" opacity=".65" fontSize="12">Illustrative · enter valid entry, stop and target</text>}
           </svg>
         </section>
 
@@ -342,7 +344,7 @@ export function CommitPage({
                   {editingInline ? 'Done editing' : 'Edit prices & size'}
                 </button>
               </div>
-              {editingInline && form.platform === 'simulation' && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><button type="button" disabled={!reference} className="cx-pill cx-pill-btn min-h-11" onClick={() => { if(reference) setForm(old => ({ ...old, entryMin: String(reference.price), entryMax: String(reference.price) })); }}>Use live spot reference{reference ? ` · ${fmt(reference.price)}` : ' · unavailable'}</button><span className="text-[var(--cx-muted)]">Sets entry only. Choose your own stop and target.</span></div>}
+              {editingInline && form.platform === 'simulation' && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><button type="button" disabled={!reference} className="cx-pill cx-pill-btn" onClick={() => { if(reference) setForm(old => ({ ...old, entryMin: String(reference.price), entryMax: String(reference.price) })); }}>Use live spot reference{reference ? ` · ${fmt(reference.price)}` : ' · unavailable'}</button><span className="text-[var(--cx-muted)]">Sets entry only. Choose your own stop and target.</span></div>}
               {!editingInline ? (
                 <div className="mt-2">
                   <div className="cx-r cx-m">
