@@ -931,7 +931,7 @@ export default function App() {
   }
 
   return (
-    <LanternChatProvider key={local ? "local-preview" : session?.user.id ?? "guest"}>
+    <LanternChatProvider key={local ? "local-preview" : session?.user.id ?? "guest"} onOpenCommit={()=>setPage('Commit')}>
     <AppShell
       page={page}
       pages={PAGES}

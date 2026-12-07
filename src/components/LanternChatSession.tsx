@@ -1,15 +1,17 @@
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
-export type LanternTurn = {question: string; answer: string};
+import type {ChatPlan} from '../chat-plan';
+export type LanternTurn = {question: string; answer: string; plan?: ChatPlan};
 function useSessionState() {
   const [question,Q]=useState(''),[turns,T]=useState<LanternTurn[]>([]),[consent,C]=useState(false),[persist,P]=useState(false),[busy,B]=useState(false),[status,S]=useState('');
+  const [draft,setDraft]=useState<ChatPlan|null>(null);
   const lock=useRef(false),alive=useRef(true);
   useEffect(()=>{alive.current=true;return ()=>{alive.current=false;};},[]);
-  return {question,Q,turns,T,consent,C,persist,P,busy,B,status,S,lock,alive};
+  return {draft,setDraft,question,Q,turns,T,consent,C,persist,P,busy,B,status,S,lock,alive};
 }
-const ChatSession=createContext<ReturnType<typeof useSessionState>|null>(null);
-export function LanternChatProvider({children}:{children:React.ReactNode}) {
+const ChatSession=createContext<(ReturnType<typeof useSessionState>&{onOpenCommit:()=>void})|null>(null);
+export function LanternChatProvider({children,onOpenCommit}:{children:React.ReactNode;onOpenCommit:()=>void}) {
   const session=useSessionState();
-  return <ChatSession.Provider value={session}>{children}</ChatSession.Provider>;
+  return <ChatSession.Provider value={{...session,onOpenCommit}}>{children}</ChatSession.Provider>;
 }
 export function useLanternChatSession(){
   const shared=useContext(ChatSession);

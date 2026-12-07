@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import {chatPlan} from '../chat-plan';
+import {useLanternChatSession} from './LanternChatSession';
 import { ArrowUpRight, RotateCcw, SlidersHorizontal } from 'lucide-react';
 import type { Execution, Plan } from '../engine';
 import type { Paper } from '../paper';
@@ -61,7 +63,10 @@ export function CommitPage({
   onCancel: (id: string) => Promise<void>;
   onTrade: (id: string) => void;
 }) {
+  const {draft,setDraft}=useLanternChatSession();
+  const [comment,setComment]=useState('');
   const [form, setForm] = useState(DEFAULT_FORM);
+  React.useEffect(()=>{if(draft){setForm(old=>({...old,...draft}));setDraft(null);}},[draft,setDraft]);
   const [supersedes, setSupersedes] = useState<string | undefined>(undefined);
   const [editingInline, setEditingInline] = useState(true);
   const live = useLivePrices();
@@ -254,6 +259,7 @@ export function CommitPage({
 
   return (
     <div className="cx-page">
+      <details className="cx-panel p-4"><summary className="cursor-pointer font-medium">Describe or update your plan</summary><div className="mt-3 flex flex-col gap-2"><textarea className="cx-input" rows={2} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Long SOL at 140, stop loss 135, target 155, size 2"/><button type="button" className="cx-pill cx-pill-btn self-start" onClick={()=>{const patch=chatPlan(comment);if(!patch){setError('Enter explicit price levels or size, leverage or risk limit.');return;}setForm(old=>({...old,...patch}));setComment('');setError('');}}>Apply to chart</button><p className="text-xs text-[var(--cx-muted)]">Only explicit numeric instructions are applied. Review the plan before saving.</p></div></details>
       {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
