@@ -18,3 +18,18 @@
 @keyframes ledger-tour-glow { 0%,100% { filter:drop-shadow(0 0 2px color-mix(in srgb,var(--fg,currentColor) 18%,transparent)); } 50% { filter:drop-shadow(0 0 8px color-mix(in srgb,var(--fg,currentColor) 38%,transparent)); } }
 @media (max-width:600px) { .onboarding-inline { margin:5px auto; padding:7px 9px; } .onboarding-content { align-items:flex-start; flex-direction:column; gap:6px; } .onboarding-actions { max-width:100%; justify-content:flex-start; } .onboarding-inline button { min-height:32px; } .onboarding-kicker { font-size:9px; } }
 @media (prefers-reduced-motion:reduce) { .ledger-tour-highlight { animation:none; } }
+
+.onboarding-copy h2 { display:flex; align-items:center; gap:8px; }
+.onboarding-copy h2 svg { flex-shrink:0; }
+.onboarding-wait[role="status"] { letter-spacing:.015em; }
+.ledger-tour-highlight { scroll-margin:24px; }
+.ledger-position-scroll { max-height: min(340px, 42vh); overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.ledger-position-controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; font-size:11px; }
+.ledger-position-controls select, .ledger-chart-focus select { max-width:100%; min-width:0; }
+.ledger-chart-focus { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:6px 12px; font-size:11px; }
+@media(max-width:600px){.ledger-position-scroll{max-height:36vh;} .ledger-position-controls{gap:6px;}}
+.ledger-drawing-toolbar { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:4px 8px; border-bottom:1px solid var(--border); background:var(--bg); overflow-x:auto; flex-shrink:0; }
+.ledger-drawing-toolbar > div { display:flex; flex-wrap:nowrap; gap:3px; flex-shrink:0; }
+.ledger-drawing-toolbar button { display:inline-flex; align-items:center; justify-content:center; min-width:32px; min-height:32px; border-radius:5px; }
+.ledger-drawing-toolbar button:focus-visible { outline:2px solid var(--fg); outline-offset:-2px; }
+@media(max-width:600px){.ledger-drawing-toolbar button{min-width:36px;min-height:36px}}

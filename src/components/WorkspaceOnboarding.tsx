@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X, LayoutGrid, Compass, ShieldCheck, CandlestickChart, CircleDot, ScanEye, History, BookOpen, BarChart3, Sparkles } from 'lucide-react';
 import './workspace-onboarding.css';
 
 type TourStep = { page: string; title: string; tip: string; selector: string; wait?: 'open' | 'close' };
@@ -14,21 +14,42 @@ const TOUR_STEPS: TourStep[] = [
   { page: 'Replay', title: 'See what happened', tip: 'Play or scrub the timeline to compare your fills and planned levels.', selector: '[aria-label="Replay timeline"]' },
   { page: 'Journal', title: 'Your trade is recorded', tip: 'Find your execution and reflect on the decisions you made.', selector: '.journal-tabs' },
   { page: 'Progress', title: 'Track your consistency', tip: 'Explore your discipline calendar as your history grows.', selector: 'main section.cx-g' },
-  { page: 'Lantern', title: 'Reflect with Lantern', tip: 'Talk through your decisions and emotions with your coach.', selector: 'main .cx-page header' },
+  { page: 'Lantern', title: 'Reflect with Lantern', tip: 'Talk through your decisions and emotions with your coach.', selector: 'main .cx-page header, main textarea' },
   { page: 'Eclipse', title: 'Reset when you need to', tip: 'Try the breathing guide. Taking a break is always an option.', selector: '[aria-label="Toggle breathing guide"]' },
 ];
 
+const STEP_ICONS = [LayoutGrid, Compass, ShieldCheck, CandlestickChart, CandlestickChart, CircleDot, ScanEye, History, BookOpen, BarChart3, Sparkles, CircleDot];
+
+const EMPTY_POSITIONS: readonly {id: string; status: 'open' | 'closed'}[] = [];
+
 type Props = { open: boolean; busy: boolean; page: string; onClose: () => void; onNavigate: (page: string) => void; onStartPractice: () => void; positions: readonly {id: string; status: 'open' | 'closed'}[]; onReview: (page: 'Mirror' | 'Replay', id: string) => void };
 
-export function WorkspaceOnboarding({ open, busy, page, onClose, onNavigate, onStartPractice, positions, onReview }: Props) {
+export function WorkspaceOnboarding({ open, busy, page, onClose, onNavigate, onStartPractice, positions = EMPTY_POSITIONS, onReview }: Props) {
   const titleId = useId();
   const [stepIndex, setStepIndex] = useState(0);
   const [positionId, setPositionId] = useState('');
   const [collapsed, setCollapsed] = useState(false);
+  const [interacted, setInteracted] = useState(false);
   const baseline = useRef(new Set<string>());
   const wasOpen = useRef(false);
   const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
+  const StepIcon = STEP_ICONS[stepIndex] ?? LayoutGrid;
   const isLast = stepIndex === TOUR_STEPS.length - 1;
+  useEffect(() => { setInteracted(false); }, [stepIndex, open]);
+  useEffect(() => {
+    if (!open || page !== step.page || collapsed || step.wait) return;
+    const observe = (event: Event) => {
+      if (!(event.target instanceof Element)) return;
+      const target = event.target.closest(step.selector);
+      if (!target) return;
+      if (event.type === 'click' && !event.target.closest('button, a, summary, [role="button"], [role="tab"], input, select, svg')) return;
+      setInteracted(true);
+    };
+    document.addEventListener('click', observe, true);
+    document.addEventListener('input', observe, true);
+    document.addEventListener('change', observe, true);
+    return () => { document.removeEventListener('click', observe, true); document.removeEventListener('input', observe, true); document.removeEventListener('change', observe, true); };
+  }, [open, page, step, collapsed]);
   useEffect(() => {
     if (open && !wasOpen.current) {
       baseline.current = new Set(positions.map(p => p.id));
@@ -88,10 +109,10 @@ export function WorkspaceOnboarding({ open, busy, page, onClose, onNavigate, onS
       <button type="button" disabled={busy} onClick={onClose} aria-label="Skip tour"><X size={16}/></button>
     </div>
     {!collapsed && <div className="onboarding-content">
-      <div className="onboarding-copy" aria-live="polite"><h2 id={titleId}>{step.title}</h2><p>{step.tip}</p>{step.wait && <span className="onboarding-wait">{step.wait === 'open' ? 'Waiting for a new paper position' : 'Waiting for your position to close'}</span>}</div>
+      <div className="onboarding-copy" aria-live="polite"><h2 id={titleId}><StepIcon size={17} strokeWidth={1.7} aria-hidden="true"/>{step.title}</h2><p>{step.tip}</p>{!step.wait && <span className="onboarding-wait" role="status">{interacted ? '✓ Control explored — ready to continue' : 'Try the highlighted control, or continue to explore.'}</span>}{step.wait && <span className="onboarding-wait">{step.wait === 'open' ? 'Waiting for a new paper position' : 'Waiting for your position to close'}</span>}</div>
       <div className="onboarding-actions">
         {stepIndex > 0 && <button type="button" disabled={busy} onClick={() => go(stepIndex - 1)}><ArrowLeft size={14}/> Back</button>}
-        {page !== step.page ? <button type="button" className="onboarding-primary" onClick={() => onNavigate(step.page)}>Return to {step.page}</button> : step.wait === 'open' ? <><button type="button" disabled={busy} onClick={() => {onClose(); onStartPractice();}}>Try a practice trade</button><button type="button" disabled={busy} onClick={() => go(6)}>Explore without trading</button></> : step.wait === 'close' ? <button type="button" disabled={busy} onClick={() => go(6)}>Continue without closing</button> : <button type="button" className="onboarding-primary" disabled={busy} onClick={() => isLast ? onClose() : go(stepIndex + 1)}>{isLast ? 'Finish' : 'Continue'} <ArrowRight size={14}/></button>}
+        {page !== step.page ? <button type="button" className="onboarding-primary" onClick={() => onNavigate(step.page)}>Return to {step.page}</button> : step.wait === 'open' ? <><button type="button" disabled={busy} onClick={() => {onClose(); onStartPractice();}}>Try a practice trade</button><button type="button" disabled={busy} onClick={() => go(6)}>Explore without trading</button></> : step.wait === 'close' ? <button type="button" disabled={busy} onClick={() => go(6)}>Continue without closing</button> : <button type="button" className="onboarding-primary" disabled={busy} onClick={() => isLast ? onClose() : go(stepIndex + 1)}>{isLast ? 'Finish' : interacted ? 'Next step' : 'Continue'} <ArrowRight size={14}/></button>}
       </div>
     </div>}
     {collapsed && <span id={titleId} className="sr-only">{step.title}</span>}
