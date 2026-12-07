@@ -42,8 +42,8 @@
   border-radius: 16px;
   background: radial-gradient(ellipse at top left, var(--bg-elevated), var(--bg) 70%);
   box-shadow: none;
-  --chart-bull: var(--fg);
-  --chart-bear: var(--muted);
+  --chart-bull: var(--trade-long);
+  --chart-bear: var(--trade-short);
   --chart-bg: transparent;
 }
 
@@ -532,3 +532,12 @@
     padding: 10px;
   }
 }
+
+/* Financial direction is semantic, independent of monochrome workspace branding. */
+.ledger-terminal [data-trade-side="long"] { --order-color: #15803d; --order-tone: var(--trade-long); }
+.ledger-terminal [data-trade-side="short"] { --order-color: #b91c1c; --order-tone: var(--trade-short); }
+.ledger-terminal .terminal-ticket-direction [data-trade-side],
+.ledger-terminal .terminal-side-button[data-trade-side] { color: var(--order-tone); border-color: var(--order-tone); }
+.ledger-terminal .terminal-ticket-direction [data-trade-side][data-active="true"],
+.ledger-terminal .terminal-side-button[data-trade-side][aria-pressed="true"],
+.ledger-terminal .terminal-ticket-primary[data-trade-side] { background: var(--order-color); color: #fff; border-color: var(--order-color); }

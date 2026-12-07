@@ -1367,8 +1367,8 @@ export function TerminalPage({
               {activePlan && (
                 <>
                   <div className="terminal-ticket-direction" aria-label={`Committed direction: ${activePlan.side}`}>
-                    <span data-active={activePlan.side === 'long'}>Long</span>
-                    <span data-active={activePlan.side === 'short'}>Short</span>
+                    <span data-trade-side="long" data-active={activePlan.side === 'long'}>Long</span>
+                    <span data-trade-side="short" data-active={activePlan.side === 'short'}>Short</span>
                   </div>
                   <dl className="terminal-order-summary">
                     <div><dt>Amount</dt><dd>{activePlan.size} <small>{activePlan.market.split('-')[0]}</small></dd></div>
@@ -1534,6 +1534,7 @@ export function TerminalPage({
                         'Simulated position opened.'
                       )
                     }
+                    data-trade-side={activePlan.side}
                     className="terminal-ticket-primary w-full py-2.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 hover:opacity-90 transition-opacity cursor-pointer"
                   >
                     {planGuard?.hard ? 'Adjust fill to match commitment' : planGuard?.allowed

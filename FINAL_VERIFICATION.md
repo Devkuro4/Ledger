@@ -9,3 +9,5 @@ This is a complete source archive assembled from the local Ledger merged/integra
 - Paper exits are simulated using sampled fresh prices while the workspace is active; Mainnet execution is not included.
 
 Run npm ci, npm test, npm run lint, npm run build and test a complete paper trade on desktop/mobile before deployment.
+
+Color restoration: original green/red financial palette restored in Trade and Commit; 216 tests passed. Production build unavailable: vite not found. No live visual verification. Custom chart palette preferences retained; select Default if a monochrome preset is saved.

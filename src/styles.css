@@ -10,6 +10,7 @@
   --line-strong: oklch(0.7 0 0);
   --primary: oklch(0.2 0 0);
   --primary-foreground: oklch(0.99 0 0);
+  --trade-long: #15803d; --trade-short: #b91c1c;
   --positive: oklch(0.47 0.065 180);
   --negative: oklch(0.49 0.17 15);
   --scrim: oklch(0.1 0 0 / 0.7);
@@ -27,6 +28,7 @@
   --line-strong: oklch(0.43 0 0);
   --primary: oklch(0.96 0 0);
   --primary-foreground: oklch(0.14 0 0);
+  --trade-long: #22c55e; --trade-short: #ef4444;
   --positive: oklch(0.75 0.075 180);
   --negative: oklch(0.68 0.18 15);
   --dot-grid: oklch(0.85 0 0 / 0.06);
@@ -37,8 +39,8 @@
   --bg-subtle: var(--surface-raised); --fg: var(--foreground); --fg-secondary: var(--secondary-foreground);
   --muted: var(--muted-foreground); --border: var(--line); --border-strong: var(--line-strong);
   --accent: var(--primary); --accent-fg: var(--primary-foreground);
-  --chart-bg: var(--surface); --chart-bull: var(--positive); --chart-bear: var(--negative);
-  --fin-up: var(--positive); --fin-down: var(--negative); --fin-warn: var(--negative);
+  --chart-bg: var(--surface); --chart-bull: var(--trade-long); --chart-bear: var(--trade-short);
+  --fin-up: var(--trade-long); --fin-down: var(--trade-short); --fin-warn: var(--negative);
   --chart-area: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 html, body { background: var(--background); color: var(--foreground); }
