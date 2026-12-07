@@ -81,4 +81,41 @@ test('candlesticks remain colored and visible, balance syncs, hover nav expands,
   assert.match(terminalTsx, /inChartBand/);
   assert.match(terminalTsx, /terminal-balance-strip/);
   assert.match(terminalTsx, /Close @ Mark/);
+  assert.match(terminalTsx, /cx-details terminal-more/);
 });
+
+test('basic entry emotional check-in pop-in modal includes visuals and More sections share unified hairline styling', () => {
+  const app = read('src/App.tsx');
+  assert.match(app, /EmotionalCheckInModal/);
+  assert.match(app, /type:\s*'check-in'/);
+  assert.match(app, /onOpenCheckIn=\{\(\)\s*=>\s*setCheckInOpen\(true\)\}/);
+
+  const shell = read('src/components/AppShell.tsx');
+  assert.match(shell, /workspace-checkin-trigger/);
+
+  const modal = read('src/components/EmotionalCheckInModal.tsx');
+  assert.match(modal, /emotional_checkin_calm_1796648602220\.jpg/);
+  assert.match(modal, /checkin-presets/);
+  assert.doesNotMatch(modal, /checkin-radar-svg/);
+  assert.match(modal, /referrerPolicy="no-referrer"/);
+  assert.match(modal, /data-ledger-modal="true"/);
+
+  const stylesCss = read('src/styles.css');
+  assert.match(stylesCss, /:is\(\.cx-details,\s*\.calm-recovery-details,\s*\.connections-more,\s*\.terminal-more/);
+});
+
+test('replay syncs initialExecution and frames 5 seconds before entry through close, and journal renders summary KPI strip', () => {
+  const mirrorReplay = read('src/components/MirrorReplayPages.tsx');
+  assert.match(mirrorReplay, /if\s*\(initialExecution\)\s*setActiveId\(initialExecution\)/);
+
+  const replayChart = read('src/components/ReplayChart.tsx');
+  assert.match(replayChart, /const preEntrySec = 5;/);
+  assert.match(replayChart, /timeRangeStart = entryTime - preEntrySec/);
+  assert.match(replayChart, /Trade \(−5s → close\)/);
+
+  const journal = read('src/components/BehavioralJournal.tsx');
+  assert.match(journal, /journal-summary-strip/);
+  assert.match(journal, /journal-feed/);
+});
+
+

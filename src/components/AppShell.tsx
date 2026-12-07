@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LayoutGrid, CandlestickChart, Compass, ShieldCheck, ScanEye, Play, Sparkles, TrendingUp, CircleDot, Plug, BookOpen, Lock, Menu, X, LogOut, ArrowUpRight } from 'lucide-react';
+import { LayoutGrid, CandlestickChart, Compass, ShieldCheck, ScanEye, Play, Sparkles, TrendingUp, CircleDot, Plug, BookOpen, Lock, Menu, X, LogOut, ArrowUpRight, HeartPulse } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { WorkspaceButton } from './WorkspaceButton';
 import './workspace-design.css';
@@ -15,10 +15,10 @@ const NAV_GROUPS = [
 ];
 const PAGE_ICONS: Record<string, typeof LayoutGrid> = { Home: LayoutGrid, Trade: CandlestickChart, Commit: Compass, Guard: ShieldCheck, Mirror: ScanEye, Replay: Play, Lantern: Sparkles, Progress: TrendingUp, Eclipse: CircleDot, Connections: Plug, Journal: BookOpen, 'Privacy & Trust': Lock };
 
-export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedIn, recoveryActive, notice, onSignOut, onOpenLanding, onStartPractice, walkthrough, children }: {
+export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedIn, recoveryActive, notice, onSignOut, onOpenLanding, onStartPractice, onOpenCheckIn, walkthrough, children }: {
   page: string; pages: string[]; onPage: (p: string) => void; name: string; modeLabel: string; demo?: boolean; isSignedIn: boolean;
   recoveryActive?: boolean; notice?: string; onSignOut: () => void; onOpenLanding?: () => void;
-  onStartPractice?: () => void; walkthrough?: React.ReactNode; children: React.ReactNode;
+  onStartPractice?: () => void; onOpenCheckIn?: () => void; walkthrough?: React.ReactNode; children: React.ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLElement>(null);
@@ -59,7 +59,7 @@ export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedI
   return <div className="cx-canvas ledger-shell" data-page={page}>
     <aside className="workspace-sidebar"><WorkspaceButton className="workspace-rail-brand" onClick={() => selectPage('Home')} aria-label="LEDGER overview" title="LEDGER"><BookOpen size={22} strokeWidth={1.4} /><span className="workspace-rail-label">LEDGER</span></WorkspaceButton><nav className="workspace-rail" aria-label="Workspace shortcuts">{primary}</nav><WorkspaceButton className="workspace-icon workspace-all-pages" title="All workspace pages" aria-label="Open all workspace pages" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={18} /><span className="workspace-rail-label">All pages</span></WorkspaceButton></aside>
     <dialog ref={drawer} aria-label="Workspace navigation" className="ledger-drawer" onClick={event => { if (event.target === event.currentTarget) drawer.current?.close(); }}><div className="ledger-drawer-body"><div className="ledger-brand">{brand}<WorkspaceButton className="workspace-icon" aria-label="Close navigation" onClick={() => drawer.current?.close()}><X size={18} /></WorkspaceButton></div>{navigation('Workspace navigation')}{profile}</div></dialog>
-    <header className="workspace-header">{brand}<div className="workspace-header-context">LEDGER <span>YOU VS. YOU.</span></div><nav className="workspace-primary" aria-label="Primary pages">{primary}</nav><div className="workspace-header-tools"><span className="workspace-mode" title={modeLabel}><i />Paper trading{demo ? ' · Demo data' : ''}</span><ThemeToggle compact plain /><WorkspaceButton className="workspace-icon workspace-menu" title="All workspace pages" aria-label="Open full workspace menu" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={18} /></WorkspaceButton></div></header>
+    <header className="workspace-header">{brand}<div className="workspace-header-context">LEDGER <span>YOU VS. YOU.</span></div><nav className="workspace-primary" aria-label="Primary pages">{primary}</nav><div className="workspace-header-tools"><span className="workspace-mode" title={modeLabel}><i />Paper trading{demo ? ' · Demo data' : ''}</span>{onOpenCheckIn && <WorkspaceButton className="workspace-checkin-trigger" title="Emotional check-in" aria-label="Open emotional check-in" onClick={onOpenCheckIn}><HeartPulse size={15} /><span>Check-in</span></WorkspaceButton>}<ThemeToggle compact plain /><WorkspaceButton className="workspace-icon workspace-menu" title="All workspace pages" aria-label="Open full workspace menu" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}><Menu size={18} /></WorkspaceButton></div></header>
     {notice && <div className="workspace-notice" role="status">{notice}</div>}
     {recoveryActive && page !== 'Eclipse' && <div className="workspace-pause-banner"><span>New entries paused · Closing positions stays available</span><WorkspaceButton onClick={() => selectPage('Eclipse')}>Open Eclipse</WorkspaceButton></div>}
     {walkthrough}

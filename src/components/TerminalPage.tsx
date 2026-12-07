@@ -1624,126 +1624,130 @@ export function TerminalPage({
             </div>
           )}
 
-          {usedPlans.length > 0 && (
-            <details className="pt-3 border-t border-[var(--border)] text-xs">
-              <summary className="cursor-pointer font-medium text-[var(--fg)]">
-                More · Recommit prior setup ({usedPlans.length})
-              </summary>
-              <div className="mt-2.5 space-y-2">
-                <select
-                  value={reuseId || usedPlans.at(-1)?.id || ''}
-                  onChange={(e) => setReuseId(e.target.value)}
-                  className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-[11px]"
-                >
-                  {usedPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.market} · {p.side} · {p.entry}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
-                    if (p) {
-                      void runAction(async () => {
-                        const newId = await onRecommit(p);
-                        setMarket(p.market);
-                        setSelectedPlanId(newId);
-                      }, 'New independent plan committed.');
-                    }
-                  }}
-                  className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
-                >
-                  Recommit setup
-                </button>
-              </div>
-            </details>
-          )}
-
-          {/* Collapsible Standalone Sizing Calculator */}
-          <details className="pt-3 border-t border-[var(--border)] text-xs">
-            <summary className="cursor-pointer font-medium text-[var(--fg)]">
-              More · Position sizing calculator
-            </summary>
-            <div className="mt-3 space-y-2.5">
-              <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
-              {activePlan && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCalc({
-                      entry: String(activePlan.entry),
-                      stop: String(activePlan.stop),
-                      target: String(activePlan.target),
-                      quantity: String(activePlan.size),
-                      leverage: String(activePlan.leverage),
-                      side: activePlan.side,
-                    })
-                  }
-                  className="w-full py-1 border border-[var(--border)] text-[11px] cursor-pointer"
-                >
-                  Copy committed setup
-                </button>
-              )}
-              <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1">
-                  <span className="text-[11px] text-[var(--muted)]">Side</span>
+          <div className="space-y-0">
+            {usedPlans.length > 0 && (
+              <details className="cx-details terminal-more text-xs">
+                <summary>
+                  <span>More · Recommit prior setup</span>
+                  <span className="cx-k">{usedPlans.length} saved</span>
+                </summary>
+                <div className="space-y-2.5">
                   <select
-                    value={calc.side}
-                    onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
-                    className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs"
+                    value={reuseId || usedPlans.at(-1)?.id || ''}
+                    onChange={(e) => setReuseId(e.target.value)}
+                    className="cx-select font-mono text-[11px]"
                   >
-                    <option value="long">Long</option>
-                    <option value="short">Short</option>
+                    {usedPlans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.market} · {p.side} · {p.entry}
+                      </option>
+                    ))}
                   </select>
-                </label>
-                {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
-                  <label key={k} className="space-y-1">
-                    <span className="text-[11px] text-[var(--muted)] capitalize">{k}</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="any"
-                      value={calc[k]}
-                      onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
-                      className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs"
-                    />
-                  </label>
-                ))}
-              </div>
-              <div className="flex gap-1">
-                {[25, 50, 75, 100].map((pct) => (
                   <button
-                    key={pct}
                     type="button"
-                    disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
+                    disabled={busy}
+                    onClick={() => {
+                      const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
+                      if (p) {
+                        void runAction(async () => {
+                          const newId = await onRecommit(p);
+                          setMarket(p.market);
+                          setSelectedPlanId(newId);
+                        }, 'New independent plan committed.');
+                      }
+                    }}
+                    className="w-full py-2 border border-[var(--border)] rounded-md text-xs font-medium hover:border-[var(--fg)] cursor-pointer"
+                  >
+                    Recommit setup
+                  </button>
+                </div>
+              </details>
+            )}
+
+            {/* Collapsible Standalone Sizing Calculator */}
+            <details className="cx-details terminal-more text-xs">
+              <summary>
+                <span>More · Position sizing calculator</span>
+                <span className="cx-k">Risk &amp; R/R</span>
+              </summary>
+              <div className="space-y-3">
+                <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
+                {activePlan && (
+                  <button
+                    type="button"
                     onClick={() =>
                       setCalc({
-                        ...calc,
-                        quantity: (
-                          (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
-                          Number(calc.entry)
-                        ).toFixed(4),
+                        entry: String(activePlan.entry),
+                        stop: String(activePlan.stop),
+                        target: String(activePlan.target),
+                        quantity: String(activePlan.size),
+                        leverage: String(activePlan.leverage),
+                        side: activePlan.side,
                       })
                     }
-                    className="flex-1 py-1 border border-[var(--border)] font-mono text-[11px] disabled:opacity-40 cursor-pointer"
+                    className="w-full py-1.5 border border-[var(--border)] rounded-md text-[11px] hover:border-[var(--fg)] cursor-pointer"
                   >
-                    {pct}%
+                    Copy committed setup
                   </button>
-                ))}
-              </div>
-              {calcEstimate && (
-                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border border-[var(--border)] p-2 bg-[var(--bg)]">
-                  <div>Margin: {money(calcEstimate.margin)}</div>
-                  <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
-                  <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
-                  <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
+                )}
+                <div className="grid grid-cols-2 gap-2.5">
+                  <label className="space-y-1">
+                    <span className="text-[11px] text-[var(--muted)]">Side</span>
+                    <select
+                      value={calc.side}
+                      onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
+                      className="cx-select text-xs"
+                    >
+                      <option value="long">Long</option>
+                      <option value="short">Short</option>
+                    </select>
+                  </label>
+                  {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
+                    <label key={k} className="space-y-1">
+                      <span className="text-[11px] text-[var(--muted)] capitalize">{k}</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={calc[k]}
+                        onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
+                        className="cx-input font-mono text-xs"
+                      />
+                    </label>
+                  ))}
                 </div>
-              )}
-            </div>
-          </details>
+                <div className="flex gap-1.5">
+                  {[25, 50, 75, 100].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
+                      onClick={() =>
+                        setCalc({
+                          ...calc,
+                          quantity: (
+                            (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
+                            Number(calc.entry)
+                          ).toFixed(4),
+                        })
+                      }
+                      className="flex-1 py-1.5 border border-[var(--border)] rounded-md font-mono text-[11px] hover:border-[var(--fg)] disabled:opacity-40 cursor-pointer"
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+                {calcEstimate && (
+                  <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border-y border-[var(--border)] py-2.5">
+                    <div>Margin: {money(calcEstimate.margin)}</div>
+                    <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
+                    <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
+                    <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
+                  </div>
+                )}
+              </div>
+            </details>
+          </div>
 
           {ticketMsg && (
             <div role="status" className="text-[11px] font-mono border border-[var(--border)] bg-[var(--bg)] p-2">

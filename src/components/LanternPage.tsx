@@ -331,14 +331,14 @@ export function LanternPage({
           <p className="text-xs text-[var(--cx-muted)]">{currentTopic.prompt}</p>
 
           {allReports.length > 0 && (
-            <div className="divide-y divide-[var(--cx-line)] border border-[var(--cx-line)] rounded-xl">
+            <div className="divide-y divide-[var(--cx-line)] border-y border-[var(--cx-line)]">
               {allReports
                 .slice(-4)
                 .reverse()
                 .map(({ execution: e, result: r }) => {
                   const fails = r?.checks.filter((c) => c.status === 'fail').map((c) => c.name) ?? [];
                   return (
-                    <div key={e.id} className="p-3 flex items-start justify-between gap-3 text-xs">
+                    <div key={e.id} className="py-3 px-1 flex items-start justify-between gap-3 text-xs">
                       <div className="flex items-start gap-2.5">
                         {r?.verdict === 'adherent' ? (
                           <CheckCircle2 className="w-4 h-4 text-[var(--fin-up)] shrink-0 mt-0.5" />
@@ -370,7 +370,7 @@ export function LanternPage({
           )}
 
           {historyEntries.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-[var(--cx-line)]">
+            <div className="space-y-2 pt-3 border-t border-[var(--cx-line)]">
               <div className="flex items-center justify-between">
                 <span className="cx-k">Previous reviews ({historyEntries.length})</span>
                 <button
@@ -381,12 +381,14 @@ export function LanternPage({
                   <Trash2 size={12} /> Clear memory
                 </button>
               </div>
-              {historyEntries.map((entry) => (
-                <div key={entry.key + entry.at} className="border border-[var(--cx-line)] rounded-xl p-3 text-xs space-y-1">
-                  <div className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
-                  <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
-                </div>
-              ))}
+              <div className="divide-y divide-[var(--cx-line)] border-y border-[var(--cx-line)]">
+                {historyEntries.map((entry) => (
+                  <div key={entry.key + entry.at} className="py-3 px-1 text-xs space-y-1">
+                    <div className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
+                    <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>

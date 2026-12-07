@@ -59,6 +59,7 @@ import {
   WALKTHROUGH_STEPS,
   type WalkthroughStepId,
 } from './components/PracticeWalkthrough';
+import { EmotionalCheckInModal } from './components/EmotionalCheckInModal';
 
 const PAGES = [
   'Home',
@@ -168,6 +169,19 @@ export default function App() {
   const [guardBlockedDemo, setGuardBlockedDemo] = useState(false);
   const [practicePlanId, setPracticePlanId] = useState('');
   const [practiceExecId, setPracticeExecId] = useState('');
+  const [checkInOpen, setCheckInOpen] = useState(() => {
+    try {
+      return sessionStorage.getItem('ledger-entry-checkin-done') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const dismissCheckIn = useCallback(() => {
+    setCheckInOpen(false);
+    try {
+      sessionStorage.setItem('ledger-entry-checkin-done', '1');
+    } catch {}
+  }, []);
   const cloud = useRef<AccountController | null>(null);
 
   // Supabase auth session listener
@@ -593,6 +607,10 @@ export default function App() {
       setSelected('');
       setReviewExecution('');
       setLocal(!supabase);
+      try {
+        sessionStorage.removeItem('ledger-entry-checkin-done');
+      } catch {}
+      setCheckInOpen(true);
       setLanding(true);
       setPage('Home');
     });
@@ -946,6 +964,7 @@ export default function App() {
       onSignOut={handleSignOut}
       onOpenLanding={() => setLanding(true)}
       onStartPractice={startPracticeGuide}
+      onOpenCheckIn={() => setCheckInOpen(true)}
       isSignedIn={Boolean(session && !local)}
       recoveryActive={w.recovery.active}
       walkthrough={
@@ -1217,6 +1236,24 @@ export default function App() {
         </div>
       )}
     </AppShell>
+    <EmotionalCheckInModal
+      open={checkInOpen && !walkthroughOpen}
+      displayName={w.profile.display_name}
+      todayCount={
+        getBehavior(w).checkIns.filter((c) => c.at.slice(0, 10) === new Date().toISOString().slice(0, 10)).length
+      }
+      onClose={dismissCheckIn}
+      onSubmit={async (value) => {
+        await ledgerAction({
+          type: 'check-in',
+          id: crypto.randomUUID(),
+          at: new Date().toISOString(),
+          value,
+        });
+        dismissCheckIn();
+        setNotice('Emotional check-in saved to Journal.');
+      }}
+    />
     </LanternChatProvider>
   );
 }

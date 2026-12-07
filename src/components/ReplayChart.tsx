@@ -61,6 +61,13 @@ const formatTimeAxis = (unixSec: number) =>
     minute: '2-digit',
   });
 
+const formatTimeHMS = (unixSec: number) =>
+  new Date(unixSec * 1000).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+
 const formatMoneySigned = (value: number) =>
   `${value >= 0 ? '+' : '−'}$${Math.abs(value).toLocaleString('en-US', {
     minimumFractionDigits: 2,
@@ -187,8 +194,8 @@ export function ReplayChart({
   const [hoverCandle, setHoverCandle] = useState<Candle | null>(null);
   const [hoverPoint, setHoverPoint] = useState<ChartPoint | null>(null);
 
-  // Follow timeline progressive bar reveal (defaults to ON so trades unfold bar-by-bar like Terminal)
-  const [follow, setFollow] = useState(true);
+  // Default full chart visible on open so -5s pre-entry -> entry -> close are all immediately readable
+  const [follow, setFollow] = useState(false);
   const [fitPlan, setFitPlan] = useState(true);
   const [scaleMode, setScaleMode] = useState<ScaleMode>('candles');
   const [chartMode, setChartMode] = useState<ChartMode>('candles');
@@ -197,6 +204,7 @@ export function ReplayChart({
   const [drawingsByExec, setDrawingsByExec] = useState<Record<string, Drawing[]>>({});
   const [drawStart, setDrawStart] = useState<ChartPoint | null>(null);
   const [hideDrawings, setHideDrawings] = useState(false);
+  const [viewModeOverride, setViewModeOverride] = useState<Record<string, 'trade' | 'candles'>>({});
 
   const [barPos, setBarPos] = useState(0);
   const playingRef = useRef(playing);
@@ -247,10 +255,6 @@ export function ReplayChart({
 
   const candleData = range && result.status === 'ready' ? result.candles : null;
 
-  useEffect(() => {
-    onCandlesReady?.(Boolean(range && candleData && candleData.length > 1));
-  }, [range, candleData, onCandlesReady]);
-
   const fills: Fill[] = useMemo(
     () =>
       events.flatMap((event, index) =>
@@ -260,6 +264,42 @@ export function ReplayChart({
       ),
     [events]
   );
+
+  const openedSec = useMemo(() => {
+    const entryFill = fills.find((f) => f.label.endsWith('entry')) ?? fills[0];
+    return entryFill?.time ?? Date.parse(execution.openedAt) / 1000;
+  }, [fills, execution.openedAt]);
+
+  const closedSec = useMemo(() => {
+    if (execution.closedAt) {
+      const parsed = Date.parse(execution.closedAt) / 1000;
+      if (Number.isFinite(parsed)) return parsed;
+    }
+    const lastExit = [...fills].reverse().find((f) => f.label.endsWith('exit'));
+    return lastExit && lastExit.time > openedSec ? lastExit.time : undefined;
+  }, [execution.closedAt, fills, openedSec]);
+
+  const tradeDurationSec = closedSec && closedSec > openedSec ? closedSec - openedSec : 0;
+  const candlesCoverTrade = Boolean(
+    candleData &&
+      candleData.length > 0 &&
+      range &&
+      openedSec < range.end &&
+      (!closedSec || closedSec <= range.end + range.seconds)
+  );
+  const autoViewMode: 'trade' | 'candles' =
+    candlesCoverTrade && tradeDurationSec >= 90 ? 'candles' : 'trade';
+  const viewMode: 'trade' | 'candles' =
+    candleData && viewModeOverride[execution.id]
+      ? viewModeOverride[execution.id]
+      : candleData
+        ? autoViewMode
+        : 'trade';
+  const showingCandles = Boolean(range && candleData && viewMode === 'candles');
+
+  useEffect(() => {
+    onCandlesReady?.(Boolean(showingCandles && candleData && candleData.length > 1));
+  }, [showingCandles, candleData, onCandlesReady]);
 
   const guides = useMemo(() => buildGuides(plan), [plan]);
 
@@ -425,7 +465,7 @@ export function ReplayChart({
     onSyncCursor?.(reached);
   };
 
-  const displayOhlc = hoverCandle ?? activeBar;
+  const displayOhlc = showingCandles ? hoverCandle ?? activeBar : null;
 
   return (
     <div className="w-full" aria-label="Trading terminal replay snippet">
@@ -447,13 +487,9 @@ export function ReplayChart({
               </span>
               <span className="cx-m text-[11px] text-[var(--cx-muted)]">
                 ·{' '}
-                {range && candleData
+                {showingCandles && range
                   ? `Spot ${range.interval}`
-                  : eligible
-                    ? range
-                      ? 'Spot unavailable'
-                      : 'Recorded fills'
-                    : execution.source}
+                  : 'Trade window (−5s → close)'}
               </span>
             </div>
             <div className="cx-m text-[11px] text-[var(--cx-muted)] truncate mt-0.5">
@@ -484,7 +520,7 @@ export function ReplayChart({
         <div className="flex flex-wrap items-center gap-4 sm:gap-6 shrink-0">
           <div className="text-right">
             <div className="cx-k text-[11px]">
-              {activeBar ? (priceAligned ? 'Mark Price' : 'Spot Ref') : 'Fill Price'}
+              {showingCandles && activeBar ? (priceAligned ? 'Mark Price' : 'Spot Ref') : 'Fill Price'}
             </div>
             <div className="cx-m text-sm font-semibold text-[var(--cx-text)]">
               ${fmtPrice(displayMarkPrice)}
@@ -535,21 +571,49 @@ export function ReplayChart({
       {/* 2. Terminal Chart Controls & Drawing Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-2 border-b border-[var(--cx-line)] text-[11px]">
         <div className="flex flex-wrap items-center gap-1.5">
+          {candleData && range && (
+            <>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'trade'}
+                onClick={() => {
+                  onStopPlay?.();
+                  setViewModeOverride((prev) => ({ ...prev, [execution.id]: 'trade' }));
+                }}
+                className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${viewMode === 'trade' ? 'on' : ''}`}
+              >
+                Trade (−5s → close)
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === 'candles'}
+                onClick={() => {
+                  onStopPlay?.();
+                  setViewModeOverride((prev) => ({ ...prev, [execution.id]: 'candles' }));
+                }}
+                className={`cx-pill cx-pill-btn !py-1 !px-2.5 ${viewMode === 'candles' ? 'on' : ''}`}
+              >
+                Spot {range.interval}
+              </button>
+              <span className="h-3.5 w-px bg-[var(--cx-line)] mx-0.5" aria-hidden="true" />
+            </>
+          )}
+
           {(['candles', 'line', 'area'] as const).map((mode) => {
-            const disabled = mode === 'candles' && !candleData;
-            const active = candleData
+            const disabled = mode === 'candles' && !showingCandles;
+            const active = showingCandles
               ? chartMode === mode
               : mode === 'candles'
                 ? false
                 : chartMode === 'candles'
-                  ? mode === 'line'
+                  ? mode === 'area'
                   : chartMode === mode;
             return (
               <button
                 key={mode}
                 type="button"
                 disabled={disabled}
-                title={disabled ? 'Candlesticks require historical OHLC candles' : `Show ${mode} view`}
+                title={disabled ? 'Switch to Spot candles to view candlesticks' : `Show ${mode} view`}
                 onClick={() => setChartMode(mode)}
                 aria-pressed={active}
                 className={`cx-pill cx-pill-btn capitalize !py-1 !px-2.5 disabled:opacity-35 disabled:cursor-not-allowed ${
@@ -561,7 +625,7 @@ export function ReplayChart({
             );
           })}
 
-          {candleData && (
+          {showingCandles && (
             <>
               <span className="h-3.5 w-px bg-[var(--cx-line)] mx-0.5" aria-hidden="true" />
               {(['none', 'sma', 'ema'] as const).map((ind) => (
@@ -634,7 +698,7 @@ export function ReplayChart({
               }}
             >
               <RotateCcw size={11} />
-              Retry candles
+              Load spot candles
             </button>
           )}
         </div>
@@ -748,12 +812,12 @@ export function ReplayChart({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {candleData && !priceAligned && scaleMode === 'candles' && (
+          {showingCandles && candleData && !priceAligned && scaleMode === 'candles' && (
             <span className="hidden md:inline text-[11px] text-[var(--cx-subtle)]">
               Seed fills (${fmtPrice(execution.entry)}) differ from spot ref · timestamps aligned
             </span>
           )}
-          {candleData && candleData.length > 1 && (
+          {showingCandles && candleData && candleData.length > 1 && (
             <div className="flex items-center gap-1">
               <button
                 type="button"
@@ -783,7 +847,7 @@ export function ReplayChart({
 
       {/* 4. Main Terminal Chart Viewport */}
       <div className="p-3 sm:p-4">
-        {range && candleData ? (
+        {showingCandles && range && candleData ? (
           scaleMode === 'fills' && !priceAligned ? (
             <RecordedPlot
               execution={execution}
@@ -791,9 +855,11 @@ export function ReplayChart({
               guides={guides}
               fills={fills}
               cursor={cursor}
+              playing={playing}
+              speedMs={speedMs}
               isEntered={isEntered}
               isExited={isExited}
-              chartMode={chartMode === 'candles' ? 'line' : chartMode}
+              chartMode={chartMode === 'candles' ? 'area' : chartMode}
               tool={tool}
               drawings={hideDrawings ? [] : drawings}
               drawStart={drawStart}
@@ -806,7 +872,8 @@ export function ReplayChart({
               execution={execution}
               candles={candleData}
               range={range}
-              openedAt={Date.parse(execution.openedAt) / 1000}
+              openedAt={openedSec}
+              closedAt={closedSec}
               plan={plan}
               guides={guides}
               fills={fills}
@@ -835,13 +902,6 @@ export function ReplayChart({
               }}
             />
           )
-        ) : range && result.status === 'loading' ? (
-          <div
-            role="status"
-            className="h-[300px] sm:h-[330px] rounded-lg border border-[var(--cx-line)] bg-[var(--chart-bg)] flex items-center justify-center text-xs text-[var(--cx-muted)] cx-m"
-          >
-            Loading terminal candles…
-          </div>
         ) : (
           <RecordedPlot
             execution={execution}
@@ -849,9 +909,11 @@ export function ReplayChart({
             guides={guides}
             fills={fills}
             cursor={cursor}
+            playing={playing}
+            speedMs={speedMs}
             isEntered={isEntered}
             isExited={isExited}
-            chartMode={chartMode === 'candles' ? 'line' : chartMode}
+            chartMode={chartMode === 'candles' ? 'area' : chartMode}
             tool={tool}
             drawings={hideDrawings ? [] : drawings}
             drawStart={drawStart}
@@ -977,6 +1039,7 @@ function HistoricalPlot({
   candles,
   range,
   openedAt,
+  closedAt,
   plan,
   guides,
   fills,
@@ -1002,6 +1065,7 @@ function HistoricalPlot({
   candles: Candle[];
   range: ReplayRange;
   openedAt: number;
+  closedAt?: number;
   plan?: Plan;
   guides: GuideItem[];
   fills: Fill[];
@@ -1028,7 +1092,7 @@ function HistoricalPlot({
   const clipId = useId();
   const areaGradId = useId();
 
-  const chartEnd = Math.max(openedAt, range.end);
+  const chartEnd = Math.max(closedAt ?? openedAt, openedAt, range.end);
   const inWindow = fills.filter((fill) => fill.time >= range.start && fill.time <= chartEnd);
 
   const revealedCandles = follow ? candles.slice(0, barPos + 1) : candles;
@@ -1656,6 +1720,8 @@ function RecordedPlot({
   guides,
   fills,
   cursor,
+  playing,
+  speedMs,
   isEntered,
   isExited,
   chartMode,
@@ -1671,6 +1737,8 @@ function RecordedPlot({
   guides: GuideItem[];
   fills: Fill[];
   cursor: number;
+  playing: boolean;
+  speedMs: number;
   isEntered: boolean;
   isExited: boolean;
   chartMode: 'line' | 'area';
@@ -1682,8 +1750,28 @@ function RecordedPlot({
   onSelect: (index: number) => void;
 }) {
   const [hoverPt, setHoverPt] = useState<ChartPoint | null>(null);
+  const [playRatio, setPlayRatio] = useState<number>(1);
   const gradId = useId();
   const clipId = useId();
+
+  useEffect(() => {
+    if (!playing) {
+      setPlayRatio(1);
+      return;
+    }
+    const startMs = performance.now();
+    const totalAnimMs = Math.max(1200, speedMs * Math.max(2, fills.length));
+    let raf = 0;
+    const step = (nowMs: number) => {
+      const next = Math.min(1, (nowMs - startMs) / totalAnimMs);
+      setPlayRatio(next);
+      if (next < 1) raf = window.requestAnimationFrame(step);
+    };
+    setPlayRatio(0);
+    raf = window.requestAnimationFrame(step);
+    return () => window.cancelAnimationFrame(raf);
+  }, [playing, speedMs, fills.length, execution.id]);
+
   const scale = priceScale([
     ...fills.map((f) => f.price),
     ...guides.map((g) => g.price),
@@ -1708,12 +1796,17 @@ function RecordedPlot({
   const y = (price: number) =>
     top + (plotH * (scale.hi - price)) / Math.max(1e-9, scale.hi - scale.lo);
 
-  const firstTime = fills[0].time;
-  const lastTime = fills[fills.length - 1].time;
-  const duration = Math.max(1, lastTime - firstTime);
+  const entryFill = fills.find((f) => f.label.endsWith('entry')) ?? fills[0];
+  const exitFill = [...fills].reverse().find((f) => f.label.endsWith('exit'));
+  const entryTime = entryFill.time;
+  const lastTime = exitFill ? Math.max(entryTime, exitFill.time) : fills[fills.length - 1].time;
+  const tradeDuration = Math.max(1, lastTime - entryTime);
 
-  const timeRangeStart = fills.length === 1 ? firstTime - 60 : firstTime - duration * 0.1;
-  const timeRangeEnd = fills.length === 1 ? firstTime + 60 : lastTime + duration * 0.1;
+  // Frame 5 seconds before entry through entry, reductions, and close
+  const preEntrySec = 5;
+  const timeRangeStart = entryTime - preEntrySec;
+  const tailPad = exitFill ? Math.max(2, Math.min(8, tradeDuration * 0.08)) : 8;
+  const timeRangeEnd = Math.max(entryTime + 5, lastTime + tailPad);
 
   const x = (time: number) =>
     left + (plotW * (time - timeRangeStart)) / Math.max(1, timeRangeEnd - timeRangeStart);
@@ -1723,6 +1816,15 @@ function RecordedPlot({
     px: x(fill.time),
     py: y(fill.price),
   }));
+
+  const preEntryX = x(timeRangeStart);
+  const entryX = x(entryTime);
+  const entryY = y(entryFill.price);
+  const exitX = exitFill ? x(exitFill.time) : null;
+  const playheadTime = playing
+    ? timeRangeStart + (timeRangeEnd - timeRangeStart) * playRatio
+    : null;
+  const playheadX = playheadTime !== null ? x(playheadTime) : null;
 
   const activeFill = fills.find((f) => f.index === cursor) ?? (isExited ? fills[fills.length - 1] : fills[0]);
   const linePoints = points.map((p) => `${p.px.toFixed(1)},${p.py.toFixed(1)}`).join(' ');
@@ -1765,7 +1867,7 @@ function RecordedPlot({
       viewBox="0 0 920 304"
       className={`w-full h-auto block select-none ${tool !== 'cursor' ? 'cursor-crosshair' : ''}`}
       role="img"
-      aria-label={`${execution.market} recorded execution prices against plan`}
+      aria-label={`${execution.market} trade replay from 5 seconds before entry through close`}
       onPointerLeave={() => {
         setHoverPt(null);
         onHoverPoint(null);
@@ -1783,7 +1885,7 @@ function RecordedPlot({
     >
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--cx-text)" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="var(--cx-text)" stopOpacity="0.18" />
           <stop offset="100%" stopColor="var(--cx-text)" stopOpacity="0" />
         </linearGradient>
         <clipPath id={clipId}>
@@ -1793,7 +1895,7 @@ function RecordedPlot({
 
       <rect x={left - 4} y={top - 6} width={plotW + 106} height={bottom - top + 12} rx="8" fill="var(--chart-bg)" />
 
-      {/* Plan Target & Stop Bands */}
+      {/* Plan Target, Stop, Pre-entry (-5s), & Holding Window Bands */}
       <g clipPath={`url(#${clipId})`}>
         {plan && entryGuide && targetGuide && (
           <rect
@@ -1823,6 +1925,26 @@ function RecordedPlot({
             height={Math.max(2, Math.abs(y(plan.entryMin) - y(plan.entryMax)))}
             fill="var(--cx-text)"
             fillOpacity="0.07"
+          />
+        )}
+
+        {/* -5s Pre-entry lead-in band & Active Position duration band */}
+        <rect
+          x={preEntryX}
+          width={Math.max(1, entryX - preEntryX)}
+          y={top}
+          height={plotH}
+          fill="var(--cx-text)"
+          fillOpacity="0.025"
+        />
+        {exitX !== null && exitX > entryX && (
+          <rect
+            x={entryX}
+            width={exitX - entryX}
+            y={top}
+            height={plotH}
+            fill={typeof execution.pnl === 'number' && execution.pnl < 0 ? 'var(--fin-down)' : 'var(--fin-up)'}
+            fillOpacity="0.04"
           />
         )}
       </g>
@@ -1875,8 +1997,29 @@ function RecordedPlot({
         </g>
       ))}
 
-      {/* Trajectory Line / Area */}
+      {/* Trajectory Line / Area + 5s Pre-Entry Lead-in */}
       <g clipPath={`url(#${clipId})`}>
+        {/* Pre-entry (-5s -> Entry) reference line */}
+        <line
+          x1={preEntryX}
+          x2={entryX}
+          y1={entryY}
+          y2={entryY}
+          stroke="var(--cx-subtle)"
+          strokeOpacity="0.6"
+          strokeWidth="1.4"
+          strokeDasharray="4 4"
+        />
+        <text
+          x={preEntryX + 6}
+          y={Math.max(top + 13, entryY - 8)}
+          fill="var(--cx-muted)"
+          fontSize="9.5"
+          className="cx-m"
+        >
+          −5s pre-entry · {formatTimeHMS(timeRangeStart)}
+        </text>
+
         {chartMode === 'area' && areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
         {points.length > 1 ? (
           <>
@@ -1884,18 +2027,18 @@ function RecordedPlot({
               points={linePoints}
               fill="none"
               stroke="var(--cx-text)"
-              strokeOpacity="0.88"
-              strokeWidth="2"
+              strokeOpacity="0.92"
+              strokeWidth="2.1"
               strokeLinejoin="round"
               strokeLinecap="round"
             />
             {isEntered && isExited && typeof execution.pnl === 'number' && (
               <text
                 x={(points[0].px + points[points.length - 1].px) / 2}
-                y={(points[0].py + points[points.length - 1].py) / 2 - 8}
+                y={(points[0].py + points[points.length - 1].py) / 2 - 10}
                 textAnchor="middle"
                 fill={execution.pnl >= 0 ? 'var(--fin-up)' : 'var(--fin-down)'}
-                fontSize="10.5"
+                fontSize="11"
                 fontWeight="700"
                 className="cx-m"
               >
@@ -1905,14 +2048,26 @@ function RecordedPlot({
           </>
         ) : (
           <line
-            x1={left}
+            x1={entryX}
             x2={right}
-            y1={points[0].py}
-            y2={points[0].py}
+            y1={entryY}
+            y2={entryY}
             stroke="var(--cx-text)"
             strokeOpacity="0.45"
             strokeWidth="1.5"
             strokeDasharray="4 4"
+          />
+        )}
+
+        {playheadX !== null && (
+          <line
+            x1={playheadX}
+            x2={playheadX}
+            y1={top}
+            y2={bottom}
+            stroke="var(--cx-text)"
+            strokeOpacity="0.7"
+            strokeWidth="1.5"
           />
         )}
 
@@ -2075,7 +2230,7 @@ function RecordedPlot({
               fontSize="10"
               className="cx-m"
             >
-              {formatTimeAxis(fill.time)}
+              {formatTimeHMS(fill.time)}
             </text>
             <title>
               {fill.label} · {formatTimeShort(fill.time)} · ${fmtPrice(fill.price)}
@@ -2084,6 +2239,19 @@ function RecordedPlot({
         );
       })}
 
+      {/* Bottom Time Axis (−5s Pre-entry marker + axis baseline) */}
+      {entryX - preEntryX >= 95 && (
+        <text
+          x={preEntryX}
+          y={bottom + 18}
+          textAnchor="start"
+          fill="var(--cx-dim)"
+          fontSize="10"
+          className="cx-m"
+        >
+          −5s ({formatTimeHMS(timeRangeStart)})
+        </text>
+      )}
       <line x1={left} x2={right} y1={bottom} y2={bottom} stroke="var(--cx-line)" strokeWidth="1" />
     </svg>
   );

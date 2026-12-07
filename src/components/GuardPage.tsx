@@ -209,7 +209,7 @@ export function GuardPage({
           </div>
 
           {/* More: Cooldown, Rest Days */}
-          <details className="cx-details !p-4">
+          <details className="cx-details">
             <summary>
               <span>More · Cooldowns &amp; rest days</span>
               <span className="cx-k">
@@ -271,20 +271,24 @@ export function GuardPage({
         </form>
       </section>
 
-      <details className="cx-details text-xs">
-        <summary>How Guard calculates risk</summary>
-        <p className="text-[var(--cx-muted)]">
-          Estimated loss at stop = distance from entry to stop × size × instrument multiplier.
-          Missing stop or account equity is shown as unknown risk for external trades.
-        </p>
-      </details>
+      <div className="space-y-0">
+        <details className="cx-details text-xs">
+          <summary>
+            <span>How Guard calculates risk</span>
+            <span className="cx-k">Formula &amp; stop distance</span>
+          </summary>
+          <p className="text-[var(--cx-muted)]">
+            Estimated loss at stop = distance from entry to stop × size × instrument multiplier.
+            Missing stop or account equity is shown as unknown risk for external trades.
+          </p>
+        </details>
 
-      {/* More: Decision Audit Log */}
-      <details className="cx-details">
-        <summary>
-          <span>More · Guard decision log ({state.decisions.length})</span>
-          <span className="cx-k">{state.history.length} rule versions</span>
-        </summary>
+        {/* More: Decision Audit Log */}
+        <details className="cx-details">
+          <summary>
+            <span>More · Guard decision log ({state.decisions.length})</span>
+            <span className="cx-k">{state.history.length} rule versions</span>
+          </summary>
         {!recentDecisions.length ? (
           <p className="text-xs text-[var(--cx-muted)]">No trades evaluated by Guard yet.</p>
         ) : (
@@ -314,7 +318,8 @@ export function GuardPage({
             ))}
           </div>
         )}
-      </details>
+        </details>
+      </div>
     </div>
   );
 }

@@ -360,14 +360,18 @@
   }
 }
 
-/* Clean Details/Accordion for secondary tools below the 640px fold */
+/* Clean Details/Accordion for secondary tools */
 .cx-details {
-  background: var(--cx-card-bg);
-  border: 1px solid var(--cx-card-border);
-  border-radius: 18px;
-  padding: 16px 20px;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--cx-line);
+  border-bottom: 1px solid var(--cx-line);
+  border-radius: 0;
+  padding: 0;
+}
+
+.cx-details + .cx-details {
+  border-top: 0;
 }
 
 .cx-details > summary {
@@ -376,8 +380,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 6px;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--cx-text);
 }
 
@@ -386,9 +393,9 @@
 }
 
 .cx-details[open] > summary {
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   margin-bottom: 14px;
-  border-bottom: 1px solid var(--cx-line);
+  border-bottom: 1px dashed var(--cx-line);
 }
 
 /* Inputs inside dark and light panels */

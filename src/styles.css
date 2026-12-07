@@ -57,9 +57,80 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
   background: radial-gradient(var(--dot-grid) .7px, transparent .7px) 0 0 / 20px 20px, var(--background);
   display: block; min-height: 100dvh; color: var(--foreground);
 }
-.ledger-shell .cx-g, .ledger-shell .cx-float-card, .ledger-shell .cx-details {
+.ledger-shell .cx-g, .ledger-shell .cx-float-card {
   border-radius: 8px; border-color: var(--line); background: var(--surface);
   box-shadow: none; backdrop-filter: none; transform: none;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) {
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details) + :is(.cx-details, .calm-recovery-details) {
+  border-top: 0;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) > summary::-webkit-details-marker {
+  display: none;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) > summary:hover {
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-inline-start: 6px;
+  margin-inline-end: 4px;
+  border: solid var(--muted-foreground);
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report)[open] > summary {
+  padding-bottom: 12px;
+  margin-bottom: 0;
+  border-bottom: 1px dashed var(--line);
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report)[open] > summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more, .journal-optional, .ledger-record-report) > summary > .cx-k,
+.ledger-shell .cx-details-meta {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more) > :not(summary) {
+  padding-inline: 6px;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more)[open] {
+  padding-bottom: 18px;
+}
+.ledger-shell :is(.cx-details, .calm-recovery-details, .connections-more, .terminal-more)[open] > summary + * {
+  margin-top: 14px;
 }
 .ledger-shell .cx-float-card:hover { border-color: var(--line-strong); transform: none; }
 .ledger-shell .cx-t { color: var(--foreground); background: none; }
@@ -123,6 +194,29 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
 .workspace-header-tools { display: flex; gap: 10px; align-items: center; }
 .workspace-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 6px; color: var(--secondary-foreground); background: transparent; }
 .workspace-icon:hover { background: var(--surface-raised); color: var(--foreground); }
+.workspace-checkin-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--secondary-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.workspace-checkin-trigger:hover {
+  background: var(--surface-raised);
+  color: var(--foreground);
+  border-color: var(--line-strong);
+}
+@media (max-width: 600px) {
+  .workspace-checkin-trigger span { display: none; }
+  .workspace-checkin-trigger { width: 38px; padding: 0; justify-content: center; }
+}
 .workspace-mode { display: flex; align-items: center; gap: 6px; color: var(--muted-foreground); font-size: 11px; white-space: nowrap; }
 .workspace-mode i { width: 5px; height: 5px; border-radius: 50%; background: var(--positive); }
 .workspace-sidebar { display: none; }
@@ -232,8 +326,7 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
   .ledger-shell .cx-page h1 { font-size: 27px; }
   .eclipse-content { gap: 18px; }
   .ledger-shell .eclipse-step-controls .eclipse-step-button { min-height: 48px; }
-  .ledger-shell .cx-details { padding: 16px; }
-  .ledger-shell .cx-details > summary { gap: 12px; flex-wrap: wrap; }
+  .ledger-shell .cx-details > summary { gap: 10px; flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .ledger-shell *, .ledger-shell *::before, .ledger-shell *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
@@ -356,10 +449,8 @@ h1, h2, h3, h4, .ledger-shell *, .ledger-drawer * { letter-spacing: 0 !important
 .calm-eclipse .eclipse-actions { justify-content: center; gap: 22px; }
 .calm-eclipse .eclipse-actions .cx-pill { background: transparent; border-color: var(--line); }
 .calm-private-note { text-align: center; color: var(--muted-foreground); font-size:11px; }
-.calm-recovery-details { border-top: 1px solid var(--line); padding: 20px 0; color: var(--muted-foreground); }
-.calm-recovery-details > summary { cursor: pointer; font-size: 12px; }
-.calm-recovery-details[open] > summary { padding-bottom: 24px; }
-.calm-recovery-details > section { padding: 24px 0; }
+.calm-recovery-details { color: var(--muted-foreground); }
+.calm-recovery-details > section { padding: 18px 0; }
 .calm-recovery-details .cx-g { background: transparent; border: 0; }
 @media (min-width:1180px) {
   .cx-canvas.ledger-shell { padding-left: 88px; }
