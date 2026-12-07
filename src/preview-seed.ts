@@ -340,15 +340,15 @@ export function createPreviewSeed(now = Date.now()): { workspace: Workspace; pap
   ];
 
   const baseGuard = freshGuard();
-  const strictRules = {
+  const coachRules = {
     ...baseGuard.rules,
-    mode: 'strict' as const,
+    mode: 'coach' as const,
     maxLeverage: 5,
     maxRiskPct: 5,
     maxDailyLossPct: 5,
     maxTrades: 5,
   };
-  const guardState = updateGuard(baseGuard, strictRules, 0, now, 18);
+  const guardState = updateGuard(baseGuard, coachRules, 0, now);
 
   const paperPositions: Position[] = [
     ...closedSimPositions.slice(0, 3),
@@ -387,7 +387,7 @@ export function createPreviewSeed(now = Date.now()): { workspace: Workspace; pap
       solActivePlan,
     ],
     executions,
-    rules: strictRules,
+    rules: coachRules,
     guardState,
     recovery: {
       active: false,

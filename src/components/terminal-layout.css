@@ -532,3 +532,6 @@
     padding: 10px;
   }
 }
+
+[aria-label="Paper order mode"]>button[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:600;}
+@media (max-width:800px){.terminal-chart-viewport>.terminal-chart-empty,.terminal-chart-viewport svg{height:260px!important;min-height:0!important;}}

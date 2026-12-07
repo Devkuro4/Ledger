@@ -42,9 +42,7 @@ export function GuardShield3D({
 
     // Core central emblem (Accountability Mode)
     const coreMat =
-      state.rules.mode === 'strict'
-        ? materials.chrome.clone()
-        : state.rules.mode === 'coach'
+      state.rules.mode === 'coach'
           ? materials.brushedMetal.clone()
           : materials.matteBlack.clone();
     const core = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 6), coreMat);

@@ -25,7 +25,7 @@ import { createPreviewSeed } from './preview-seed';
 import type { Plan } from './engine';
 import { freshPaper, type Paper } from './paper';
 import { readSession, writeSession, sessionKey } from './paper-persistence';
-import { freshGuard, updateGuard } from './guard-model';
+import { freshGuard, updateGuard, migrateGuard } from './guard-model';
 import { freshCommitment } from './commit-model';
 import {
   decodeCoaching,
@@ -93,13 +93,11 @@ function readLocalWorkspace(): Workspace {
     if (!saved.guardState) {
       const defaults = freshGuard();
       const rules = { ...defaults.rules, ...saved.rules };
-      const state = updateGuard(defaults, rules, 0, Date.now());
-      saved.guardState = {
-        ...state,
-        lockedUntil: Math.max(0, saved.lockedUntil || 0),
-      };
-      saved.rules = rules;
+      if ((rules.mode as string) === 'strict') rules.mode = 'coach';
+      saved.guardState = updateGuard(defaults, rules, 0, Date.now());
     }
+    saved.guardState = migrateGuard(saved.guardState);
+    saved.rules = saved.guardState.rules;
     return saved;
   } catch {
     return DEFAULT_SEED.workspace;
@@ -487,7 +485,7 @@ export default function App() {
     }
     if (stepId === 'guard') {
       if (!guardBlockedDemo) {
-        if (practiceGuard().allowed) throw Error("Practice Guard failed to block the oversized entry.");
+        if (practiceGuard().allowed) throw Error("Practice Guard failed to flag the oversized entry.");
         setGuardBlockedDemo(true);
         setPage('Guard');
         return;
@@ -1047,7 +1045,7 @@ export default function App() {
           equity={paper.equity}
           busy={busy}
           onOpenTrade={() => handlePage('Trade')}
-          onSave={async (r, version, hours) => {
+          onSave={async (r, version) => {
             setBusy(true);
             try {
               await commit((j) => ({
@@ -1056,8 +1054,7 @@ export default function App() {
                   j.guardState ?? freshGuard(),
                   r,
                   version,
-                  Date.now(),
-                  hours
+                  Date.now()
                 ),
               }));
               setNotice('Guard constitution saved.');

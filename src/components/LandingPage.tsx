@@ -34,10 +34,9 @@ const SYSTEMS = [
     title: 'Layered Risk Protection',
     icon: ShieldCheck,
     summary:
-      'Enforce personal constitution limits across leverage, per-trade risk, daily drawdown, cooldowns, and scheduled rest days in Observer, Coach, or Strict mode.',
+      'Enforce personal constitution limits across leverage, per-trade risk, daily drawdown, cooldowns, and scheduled rest days in Observer or Coach mode.',
     points: [
       'Selectable risk limits with rule and lock details',
-      'Optional time-locked strict commitments preventing impulsive rule loosening',
       'Risk-reducing partial exits and position closes are never blocked',
     ],
   },

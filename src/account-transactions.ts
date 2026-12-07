@@ -33,7 +33,7 @@ export function tradeMutation(j:Journal,a:TradeAction):Journal{
   if(state.decisions.some(d=>d.id===a.id))return j;
   const check=fillAssessment(paper,rules,p,a.price,a.at,false),warnings=[...check.violations,...check.unknown];
   const ack=a.ack&&((!j.guardState&&a.guardVersion===undefined)||(a.guardVersion===state.version&&JSON.stringify(a.reviewedWarnings)===JSON.stringify(warnings)));
-  const blocked=check.hard||rules.mode==='strict'&&warnings.length>0||rules.mode==='coach'&&warnings.length>0&&!ack;
+  const blocked=check.hard||rules.mode==='coach'&&warnings.length>0&&!ack;
   if((j.guardState||a.guardVersion!==undefined)&&a.guardVersion!==state.version)throw Error('Guard rules changed. Review the latest rules before opening.');
   if(j.guardState||a.guardVersion!==undefined)guardState={...state,decisions:[...state.decisions,{id:a.id,at:a.at,version:state.version,planId:p.id,outcome:blocked?'blocked' as const:warnings.length&&ack&&rules.mode==='coach'?'acknowledged' as const:'allowed' as const,warnings}].slice(-500)};
   if(blocked){if(!j.guardState&&a.guardVersion===undefined)throw Error(warnings.join('; '));return {...j,guardState};}
@@ -44,7 +44,7 @@ export function tradeMutation(j:Journal,a:TradeAction):Journal{
   if(a.guardVersion!==state.version)throw Error('Guard rules changed. Review the latest rules before opening.');
   const p=directPlan(a),check=directAssessment(paper,state.rules,p,a.at),warnings=[...check.violations,...check.unknown];
   const ack=a.ack&&JSON.stringify(a.reviewedWarnings)===JSON.stringify(warnings);
-  const blocked=check.hard||state.rules.mode==='strict'&&warnings.length>0||state.rules.mode==='coach'&&warnings.length>0&&!ack;
+  const blocked=check.hard||state.rules.mode==='coach'&&warnings.length>0&&!ack;
   guardState={...state,decisions:[...state.decisions,{id:a.id,at:a.at,version:state.version,planId:p.id,outcome:blocked?'blocked' as const:warnings.length&&ack&&state.rules.mode==='coach'?'acknowledged' as const:'allowed' as const,warnings}].slice(-500)};
   if(blocked)return {...j,guardState};
   paper=openDirect(paper,state.rules,p,a.id,a.at,ack);

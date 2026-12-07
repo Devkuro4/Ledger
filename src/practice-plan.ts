@@ -25,6 +25,6 @@ export function practicePlan(id: string, now: number): Plan {
 
 export function practiceGuard() {
   const plan = { ...practicePlan('practice-guard', Date.now()), size: 5, riskLimit: 15 };
-  return guard({ mode: 'strict', maxRiskPct: 1, maxDailyLossPct: 5, maxLeverage: 5, maxTrades: 3, requirePlan: true },
+  return guard({ mode: 'coach', maxRiskPct: 1, maxDailyLossPct: 5, maxLeverage: 5, maxTrades: 3, requirePlan: true },
     { action: 'increase', native: true, plan, equity: 1000, dailyLoss: 0, tradeCount: 0 });
 }

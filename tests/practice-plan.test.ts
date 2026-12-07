@@ -7,7 +7,7 @@ import { reports, initial, summary } from '../src/workspace.ts';
 
 const now = Date.parse('2026-12-06T01:00:00Z');
 
-test('guided setup has $3 risk, $9 reward, and Strict rejects the oversized example', () => {
+test('guided setup has $3 risk, $9 reward, and Coach flags the oversized example', () => {
   const plan = practicePlan('practice', now);
   assert.doesNotThrow(() => appendPlan(emptyJournal(), plan));
   assert.deepEqual(plannedMetrics(plan), { risk: 3, reward: 9, ratio: 3 });

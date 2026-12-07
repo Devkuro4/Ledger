@@ -1333,7 +1333,7 @@ export function TerminalPage({
             )}
           </div>
 
-          <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
+          <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned. No real orders are sent.</p>
           <PaperBalanceControl book={book} onAction={onAction}/>
           <div className="grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Paper order mode"><button type="button" className="cx-pill" aria-pressed={ticketMode==='direct'} onClick={()=>setTicketMode('direct')}>Direct trade</button><button type="button" className="cx-pill" aria-pressed={ticketMode==='commitment'} onClick={()=>setTicketMode('commitment')}>Use commitment</button></div>
           {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} lastObservedPrice={lastObservedPrice} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
@@ -1534,9 +1534,7 @@ export function TerminalPage({
                   >
                     {planGuard?.hard ? 'Adjust fill to match commitment' : planGuard?.allowed
                       ? 'Open paper position'
-                      : rules.mode === 'strict'
-                        ? 'Record blocked attempt'
-                        : 'Acknowledge & open position'}
+                      : 'Acknowledge & open position'}
                   </button>
                   {ticketMetrics && (
                     <dl className="terminal-ticket-estimates">
@@ -1744,7 +1742,7 @@ export function TerminalPage({
             {dockTab === 'positions' && (
               <>
                 <p className="text-[11px] text-[var(--muted)] mb-2">
-                  Reduce-only exits: Closing or reducing an open position is always allowed, even during a Strict Guard block or Eclipse pause.
+                  Reduce-only exits: Closing or reducing an open position is always allowed, even during a Guard warning or Eclipse pause.
                 </p>
                 {!openPositions.length ? (
                   <p className="text-xs text-[var(--muted)]">No open positions yet.</p>
