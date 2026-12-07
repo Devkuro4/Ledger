@@ -1,7 +1,6 @@
 import {WalletConnect} from './WalletConnect';
 import React, { useRef, useState } from 'react';
 import type { Workspace } from '../workspace';
-import { csvCell } from '../behavioral-ledger';
 import { importExternal } from '../intelligence';
 import { parseClosedCsv } from '../import-csv';
 import type { Paper } from '../paper';
@@ -77,7 +76,7 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
     <section className="connections-detail" aria-label="Selected source details">
       <div className="connections-heading"><div><span className="cx-k">Selected source</span><h2>{nodes.find(n => n.id === selectedNode)?.label}</h2></div></div>
       {(selectedNode === 'metatrader' || selectedNode === 'solana') && <div className="connections-stats"><div><small>Imported records</small><strong className="cx-m">{current.length}</strong></div><div><small>Account references</small><strong className="cx-m">{aliases.length}</strong></div><div><small>Latest recorded close</small><strong>{latestClose ? new Date(latestClose).toLocaleDateString() : '—'}</strong></div></div>}
-      {selectedNode === 'metatrader' && <><p className="connections-copy">Import closed trades into Journal. Records are user-reported, not broker-verified. Optional demo sync reads a local snapshot while this page is open.</p><details className="connections-more"><summary><span>Automatic demo history import</span><span className="cx-details-meta">Local snapshot</span></summary><ExternalWatch onImport={onImport}/></details></>}
+      {selectedNode === 'metatrader' && <><p className="connections-copy">Import closed trades into Journal. Records are user-reported, not broker-verified. Optional demo sync reads a local snapshot while this page is open.</p><details className="connections-more"><summary>Automatic demo history import</summary><ExternalWatch onImport={onImport}/></details></>}
       {selectedNode === 'solana' && <><p className="connections-copy">Connect a wallet or enter a public address. Wallet connection is optional and does not fund paper trading. Mainnet execution is planned for production.</p><WalletConnect address={walletAddress} onAddress={onWalletAddress}/></>}
       {selectedNode === 'phoenix' && <p className="connections-copy">Select Phoenix perps in Trade → Order Book to view public perpetual bids, asks and spread. The chart and simulated execution remain Coinbase spot references. Native Phoenix orders and execution history sync are not enabled. <a href="https://www.phoenix.trade/" target="_blank" rel="noreferrer">Phoenix ↗</a></p>}
 
@@ -89,7 +88,7 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
       <p className="connections-copy">Upload a normalized CSV or JSON export. Duplicate executions are skipped and conflicting records are rejected.</p>
       <div className="connections-fields"><label className="connections-field">Source<select className="cx-select" value={csvSource} disabled={busy} onChange={e=>{setCsvSource(e.target.value as 'metatrader'|'solana');clearDraft();}}><option value="metatrader">MetaTrader</option><option value="solana">Solana</option></select></label><label className="connections-field">Account reference (for CSV)<input className="cx-input cx-m" value={csvAccount} disabled={busy} onChange={e=>{setCsvAccount(e.target.value);clearDraft();}} placeholder="external-1"/></label><label className="connections-field">Upload CSV / JSON<input className="cx-input" type="file" accept=".csv,.json,text/csv,application/json" disabled={busy} onChange={e=>{void handleFile(e.target.files?.[0]);e.target.value='';}}/></label></div>
       {fileName && <p className="connections-copy">Selected: {fileName}</p>}
-      <details className="connections-more" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}><summary><span>Review or paste JSON</span><span className="cx-details-meta">{jsonText ? 'Draft ready' : 'Optional preview'}</span></summary><textarea className="cx-textarea cx-m" rows={6} value={jsonText} disabled={busy} onChange={e=>{fileRequest.current++;setFileName('');setJsonText(e.target.value);setMsg('');}} placeholder="Paste a normalized closed execution JSON array"/><p className="connections-copy">Required fields: id, accountId, source, market, side, openedAt, closedAt, entry, exit, size, pnl.</p></details>
+      <details className="connections-more" open={advanced} onToggle={e=>setAdvanced(e.currentTarget.open)}><summary>Review or paste JSON</summary><textarea className="cx-textarea cx-m" rows={6} value={jsonText} disabled={busy} onChange={e=>{fileRequest.current++;setFileName('');setJsonText(e.target.value);setMsg('');}} placeholder="Paste a normalized closed execution JSON array"/><p className="connections-copy">Required fields: id, accountId, source, market, side, openedAt, closedAt, entry, exit, size, pnl.</p></details>
       <div className="connections-actions"><WorkspaceButton className="cx-btn" disabled={busy || !jsonText.trim()} onClick={()=>void submitImport()}>{busy ? 'Importing…' : 'Validate & import'}</WorkspaceButton><WorkspaceButton className="cx-pill" disabled={busy || !jsonText} onClick={clearDraft}>Clear</WorkspaceButton><WorkspaceButton className="calm-link" onClick={onOpenJournal}>View Journal <ArrowUpRight size={13}/></WorkspaceButton></div>
       {msg && <p role="status" className="connections-copy">{msg}</p>}{lastImport && <p className="connections-copy">Last successful import this visit: {new Date(lastImport).toLocaleString()}</p>}
     </section>
@@ -113,6 +112,11 @@ export function PrivacyTrustPage({
   onClearPreview: () => void;
   onDeleteProfile: () => Promise<void>;
 }) {
+  const csvCell = (val: unknown) => {
+    const s = val == null ? '' : String(val);
+    return `"${s.replaceAll('"', '""')}"`;
+  };
+
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (

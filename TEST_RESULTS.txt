@@ -1,0 +1,293 @@
+
+> ledger@0.12.0 test
+> node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs
+
+TAP version 13
+# Subtest: reject mainnet configuration and unsafe RPC
+ok 1 - reject mainnet configuration and unsafe RPC
+  ---
+  duration_ms: 1.57164
+  type: 'test'
+  ...
+# Subtest: aggregate validation strips private fields and requires consent
+ok 2 - aggregate validation strips private fields and requires consent
+  ---
+  duration_ms: 0.165761
+  type: 'test'
+  ...
+# Subtest: HTTP API authentication, CORS, cluster and coaching controls
+ok 3 - HTTP API authentication, CORS, cluster and coaching controls
+  ---
+  duration_ms: 77.780333
+  type: 'test'
+  ...
+# (node:1487) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: devnet preflight verifies accounts
+ok 4 - devnet preflight verifies accounts
+  ---
+  duration_ms: 37.767912
+  type: 'test'
+  ...
+# Subtest: wrong cluster fails closed
+ok 5 - wrong cluster fails closed
+  ---
+  duration_ms: 1.136762
+  type: 'test'
+  ...
+# Subtest: nonexecutable deployment fails readiness
+ok 6 - nonexecutable deployment fails readiness
+  ---
+  duration_ms: 1.066486
+  type: 'test'
+  ...
+# Subtest: runtime mainnet rejected before fetch
+ok 7 - runtime mainnet rejected before fetch
+  ---
+  duration_ms: 0.186363
+  type: 'test'
+  ...
+# Subtest: uses full canonical devnet genesis hash
+ok 8 - uses full canonical devnet genesis hash
+  ---
+  duration_ms: 0.103758
+  type: 'test'
+  ...
+# (node:1488) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: plan validation and gross risk
+ok 9 - plan validation and gross risk
+  ---
+  duration_ms: 1.806156
+  type: 'test'
+  ...
+# Subtest: disciplined loss is positive
+ok 10 - disciplined loss is positive
+  ---
+  duration_ms: 0.344351
+  type: 'test'
+  ...
+# Subtest: profitable deviation is not disciplined
+ok 11 - profitable deviation is not disciplined
+  ---
+  duration_ms: 0.167965
+  type: 'test'
+  ...
+# Subtest: missing evidence cannot earn full verdict
+ok 12 - missing evidence cannot earn full verdict
+  ---
+  duration_ms: 0.360546
+  type: 'test'
+  ...
+# Subtest: matching rejects future or other account plans
+ok 13 - matching rejects future or other account plans
+  ---
+  duration_ms: 0.299884
+  type: 'test'
+  ...
+# Subtest: three modes and safe exits
+ok 14 - three modes and safe exits
+  ---
+  duration_ms: 0.300925
+  type: 'test'
+  ...
+# Subtest: strict refuses missing data
+ok 15 - strict refuses missing data
+  ---
+  duration_ms: 0.249328
+  type: 'test'
+  ...
+# (node:1519) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty intelligence does not fabricate scores
+ok 16 - empty intelligence does not fabricate scores
+  ---
+  duration_ms: 0.92452
+  type: 'test'
+  ...
+# Subtest: paper scenario gap and external exclusion
+ok 17 - paper scenario gap and external exclusion
+  ---
+  duration_ms: 0.334196
+  type: 'test'
+  ...
+# Subtest: streak and evidence profile
+ok 18 - streak and evidence profile
+  ---
+  duration_ms: 0.976449
+  type: 'test'
+  ...
+# Subtest: imports are deduplicated and evidence stripped
+ok 19 - imports are deduplicated and evidence stripped
+  ---
+  duration_ms: 0.517443
+  type: 'test'
+  ...
+# Subtest: malformed imports fail atomically
+ok 20 - malformed imports fail atomically
+  ---
+  duration_ms: 0.880724
+  type: 'test'
+  ...
+# Subtest: commitment period rejects loosened limits but permits tighter limits
+ok 21 - commitment period rejects loosened limits but permits tighter limits
+  ---
+  duration_ms: 0.207925
+  type: 'test'
+  ...
+# Subtest: CSV neutralizes formula prefixes and escapes quotes
+ok 22 - CSV neutralizes formula prefixes and escapes quotes
+  ---
+  duration_ms: 0.246804
+  type: 'test'
+  ...
+# Subtest: weekly review distinguishes missing data from zero
+ok 23 - weekly review distinguishes missing data from zero
+  ---
+  duration_ms: 0.268467
+  type: 'test'
+  ...
+# Subtest: allowlist prevents arbitrary product and interval
+ok 24 - allowlist prevents arbitrary product and interval
+  ---
+  duration_ms: 0.645438
+  type: 'test'
+  ...
+# Subtest: candles sorted, validated and deduplicated with no invented gaps
+ok 25 - candles sorted, validated and deduplicated with no invented gaps
+  ---
+  duration_ms: 0.807112
+  type: 'test'
+  ...
+# Subtest: market snapshot uses fixed public provider and fails honestly on absent ticker
+ok 26 - market snapshot uses fixed public provider and fails honestly on absent ticker
+  ---
+  duration_ms: 18.351066
+  type: 'test'
+  ...
+# (node:1541) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: paper open and stop close
+ok 27 - paper open and stop close
+  ---
+  duration_ms: 1.558441
+  type: 'test'
+  ...
+# Subtest: partial reductions aggregate
+ok 28 - partial reductions aggregate
+  ---
+  duration_ms: 0.237179
+  type: 'test'
+  ...
+# Subtest: strict blocks leverage even acknowledged
+ok 29 - strict blocks leverage even acknowledged
+  ---
+  duration_ms: 0.487649
+  type: 'test'
+  ...
+# Subtest: recovery blocks new positions but permits close
+ok 30 - recovery blocks new positions but permits close
+  ---
+  duration_ms: 0.23748
+  type: 'test'
+  ...
+# Subtest: duplicate plan and over-reduction rejected
+ok 31 - duplicate plan and over-reduction rejected
+  ---
+  duration_ms: 0.247334
+  type: 'test'
+  ...
+# Subtest: insufficient margin and moved price blocked
+ok 32 - insufficient margin and moved price blocked
+  ---
+  duration_ms: 1.034968
+  type: 'test'
+  ...
+# Subtest: address validation
+ok 33 - address validation
+  ---
+  duration_ms: 0.383902
+  type: 'test'
+  ...
+# Subtest: RPC mock verifies read request
+ok 34 - RPC mock verifies read request
+  ---
+  duration_ms: 26.532028
+  type: 'test'
+  ...
+# Subtest: SDK probe requires authenticated origin and verified devnet, and caches result
+ok 35 - SDK probe requires authenticated origin and verified devnet, and caches result
+  ---
+  duration_ms: 70.359324
+  type: 'test'
+  ...
+# Subtest: SDK probe caches successful responses and fails closed on SDK error
+ok 36 - SDK probe caches successful responses and fails closed on SDK error
+  ---
+  duration_ms: 16.437778
+  type: 'test'
+  ...
+# (node:1563) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: empty dashboard has no score
+ok 37 - empty dashboard has no score
+  ---
+  duration_ms: 0.671197
+  type: 'test'
+  ...
+# Subtest: plan immutable append and duplicate prevention
+ok 38 - plan immutable append and duplicate prevention
+  ---
+  duration_ms: 0.314096
+  type: 'test'
+  ...
+# Subtest: disciplined loss and profitable deviation
+ok 39 - disciplined loss and profitable deviation
+  ---
+  duration_ms: 0.549092
+  type: 'test'
+  ...
+# Subtest: duplicate sample import is idempotent
+ok 40 - duplicate sample import is idempotent
+  ---
+  duration_ms: 0.116126
+  type: 'test'
+  ...
+# Subtest: invalid settings rejected
+ok 41 - invalid settings rejected
+  ---
+  duration_ms: 0.229337
+  type: 'test'
+  ...
+# Subtest: strict and coach evaluate preview rules
+ok 42 - strict and coach evaluate preview rules
+  ---
+  duration_ms: 0.282177
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 518.886377
+
+## v0.15 verification
+44/44 local domain and mocked API tests passed; SDK probe syntax checked. Real SDK and React production build not verified in this environment.
+
+v0.17 validation (local Node 22.16.0): npm test: 50 passed, 0 failed. Session retry and journal comparison/conflict helpers added (5 tests). Strict TypeScript checks on both new pure helper modules passed; all frontend TS/TSX transpile syntax checks passed; server/api.mjs syntax check passed. Offline npm dependency installation failed (Supabase package metadata not cached), so the full React typecheck/build and browser tests were not run. Migration, actual row-level concurrency, cross-account direct API tests, token refresh and live provider tests remain required. No new live trading functionality.
+
+v0.17.1: npm test: 54 passed, 0 failed. Four new persistence tests cover same-account round trip and account separation, partial closes/equity, cloud paper restore, legacy backup protection, malformed data. Strict TypeScript check of paper-persistence.ts and dependencies passed; changed TSX files passed transpile syntax checks. Full React build and live browser/Supabase integration not run locally.
+
+v0.17.2: 60/60 Node automated tests passed, including six new bootstrap/refresh policy tests. Strict TypeScript check of cloud-policy.ts passed. Changed TSX syntax checks passed. These are pure policy and existing domain tests, not a live React/Supabase concurrency test. Full production build and live two-device synchronization remain unverified locally.
+
+
+V0.17.3: Realtime account sync patch
+Executed Node 22.16.0 strip-types test suite: 64 passed, 0 failed. Four added pure synchronization policy tests (lost write acknowledgement, revision conflict, insert/update, transient error classification). TypeScript transpileModule syntax diagnostics: main.tsx, terminal.tsx, preview-journal.tsx and cloud-policy.ts passed. Live Supabase migration, WebSocket delivery, two-browser synchronization, browser rendering and full production TypeScript/Vite build not tested in this environment.
+
+v0.17.4: 73/73 Node tests passed in the local workspace (64 existing plus 9 new account transaction tests). New tests cover concurrent distinct opens, same-plan collision, lost write acknowledgement after reduction, concurrent full closes, concurrent initial inserts, recommit eligibility, legacy decoding, latest-state Guard checks, and deletion during contention. Strict TypeScript checks passed for account-transactions.ts and account-codec.ts and their dependencies; transpile syntax checks passed for all six changed TS/TSX files. Mocked store tests only: full production build, live Supabase/Postgres/Reatime and two-browser behavior are not independently verified here.
+
+v0.18: 77 automated Node tests passed (including four valuation tests). All src TS/TSX files transpile without syntax diagnostics. Full dependency-based typecheck/build and browser/WebSocket tests not run in this environment.

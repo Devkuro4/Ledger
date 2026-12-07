@@ -54,4 +54,4 @@ export function summary(w: Workspace, rows = reports(w)) {
 }
 
 export function check(w:Workspace,p:Plan,acknowledged=false){return guard(w.rules,{native:true,action:'increase',plan:p,equity:1000,dailyLoss:0,tradeCount:w.executions.length,acknowledged});}
-export function validRules(r:Rules){return ['observer','coach'].includes(r.mode)&&[r.maxLeverage,r.maxRiskPct,r.maxDailyLossPct,r.maxTrades].every(x=>Number.isFinite(x)&&x>0)&&r.maxRiskPct<=100&&r.maxDailyLossPct<=100&&Number.isInteger(r.maxTrades);}
+export function validRules(r:Rules){return ['observer','coach','strict'].includes(r.mode)&&[r.maxLeverage,r.maxRiskPct,r.maxDailyLossPct,r.maxTrades].every(x=>Number.isFinite(x)&&x>0)&&r.maxRiskPct<=100&&r.maxDailyLossPct<=100&&Number.isInteger(r.maxTrades);}

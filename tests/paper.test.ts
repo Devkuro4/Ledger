@@ -2,7 +2,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {f
 const p:Plan={id:'p',accountId:'preview',market:'SOL-PERP',side:'long',entry:150,stop:147,target:159,size:2,leverage:3,rationale:'Test',committedAt:'2026-12-01T10:00:00Z'};const now='2026-12-01T10:01:00Z';const rules=initial().rules;const open=()=>openPaper(freshPaper(),rules,p,150,'1',now);
 test('paper open and stop close',()=>{const b=tick(open(),'SOL-PERP',147,now);assert.equal(b.equity,994);assert.equal(closedExecutions(b)[0].pnl,-6);assert.equal(closedExecutions(b)[0].exitEvidence,'stop')});
 test('partial reductions aggregate',()=>{const b=closePaper(closePaper(open(),'1',152,1,now),'1',154,1,now);assert.equal(b.equity,1006);assert.equal(closedExecutions(b)[0].exit,153);assert.equal(closedExecutions(b)[0].exitEvidence,'unknown')});
-test('coach blocks leverage without acknowledgement',()=>assert.throws(()=>openPaper(freshPaper(),{...rules,mode:'coach'}, {...p,leverage:10},150,'1',now,false)));
+test('strict blocks leverage even acknowledged',()=>assert.throws(()=>openPaper(freshPaper(),{...rules,mode:'strict'}, {...p,leverage:10},150,'1',now,true)));
 test('recovery blocks new positions but permits close',()=>{assert.throws(()=>openPaper(freshPaper(),rules,p,150,'1',now,false,true));assert.equal(closePaper(open(),'1',150,2,now).positions[0].status,'closed')});
 test('duplicate plan and over-reduction rejected',()=>{assert.throws(()=>openPaper(open(),rules,p,150,'2',now));assert.throws(()=>closePaper(open(),'1',150,3,now))});
 test('insufficient margin and moved price blocked',()=>{assert.throws(()=>openPaper(freshPaper(),{...rules,mode:'observer'},{...p,size:1000},150,'1',now));assert.throws(()=>openPaper(freshPaper(),rules,p,170,'1',now))});

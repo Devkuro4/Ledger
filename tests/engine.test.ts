@@ -1,7 +1,7 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {validatePlan,planMetrics,guard,evaluate,matchPlans} from '../src/engine.ts';import type {Plan,Execution,Rules} from '../src/engine.ts';
 const p:Plan={id:'p1',accountId:'a',market:'SOL-PERP',side:'long',entry:150,stop:147,target:159,size:2,leverage:3,rationale:'Retest',committedAt:'2026-12-01T10:00:00Z'};
 const e:Execution={id:'e1',accountId:'a',market:'SOL-PERP',side:'long',openedAt:'2026-12-01T11:00:00Z',entry:150,size:2,leverage:3,exit:147,pnl:-6,exitEvidence:'stop',source:'simulation'};
-const r:Rules={mode:'coach',maxLeverage:5,maxRiskPct:2,maxDailyLossPct:5,maxTrades:3,requirePlan:true};
+const r:Rules={mode:'strict',maxLeverage:5,maxRiskPct:2,maxDailyLossPct:5,maxTrades:3,requirePlan:true};
 test('plan validation and gross risk',()=>{assert.deepEqual(validatePlan(p),[]);assert.equal(planMetrics(p).rewardRisk,3);assert.equal(planMetrics(p).grossRisk,6);assert.ok(validatePlan({...p,stop:160}).length)});
 test('disciplined loss is positive',()=>assert.equal(evaluate(p,e).verdict,'adherent'));
 test('profitable deviation is not disciplined',()=>assert.equal(evaluate(p,{...e,leverage:8,pnl:50}).verdict,'deviation'));

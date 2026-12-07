@@ -57,10 +57,6 @@ export function MirrorPage({
   const [activeId, setActiveId] = useState(initialExecution ?? '');
 
   useEffect(() => {
-    if (initialExecution) setActiveId(initialExecution);
-  }, [initialExecution]);
-
-  useEffect(() => {
     setTol(currentTol);
   }, [currentTol]);
 
@@ -420,12 +416,12 @@ export function MirrorPage({
           </div>
 
           {showCompare && prevScores && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               {intel.dimensions.map((d) => (
-                <div key={d.name} className="p-3">
+                <div key={d.name} className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">{d.name}</div>
-                  <div className="cx-m text-base font-medium mt-1">{d.score ?? '—'}%</div>
-                  <div className="text-[11px] text-[var(--cx-muted)] mt-0.5">
+                  <div className="cx-m text-base mt-1">{d.score ?? '—'}%</div>
+                  <div className="text-[11px] text-[var(--cx-muted)]">
                     Earlier: {prevScores[d.name as keyof typeof prevScores] ?? '—'}%
                   </div>
                 </div>
@@ -433,22 +429,22 @@ export function MirrorPage({
             </div>
           )}
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs cx-m">
-            <div className="p-3 flex items-center justify-between gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs cx-m">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
               <span className="text-[var(--cx-muted)] font-sans">Unmatched</span>
-              <span className="font-semibold">{pat.unmatched}</span>
+              <span>{pat.unmatched}</span>
             </div>
-            <div className="p-3 flex items-center justify-between gap-2">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
               <span className="text-[var(--cx-muted)] font-sans">Ambiguous</span>
-              <span className="font-semibold">{pat.ambiguous}</span>
+              <span>{pat.ambiguous}</span>
             </div>
-            <div className="p-3 flex items-center justify-between gap-2">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
               <span className="text-[var(--cx-muted)] font-sans">Leverage Over Plan</span>
-              <span className="font-semibold">{pat.leverage}</span>
+              <span>{pat.leverage}</span>
             </div>
-            <div className="p-3 flex items-center justify-between gap-2">
+            <div className="border border-[var(--cx-line)] rounded-xl p-2.5 flex justify-between">
               <span className="text-[var(--cx-muted)] font-sans">Re-entry &lt;15m</span>
-              <span className="font-semibold">
+              <span>
                 {pat.rapid} / {pat.lossOpportunities}
               </span>
             </div>
@@ -497,14 +493,10 @@ export function ReplayPage({
   const allReports = reports(w);
   const [sourceFilter, setSourceFilter] = useState('all');
   const [activeId, setActiveId] = useState(initialExecution ?? '');
-  const [cursor, setCursor] = useState(0);
+  const [cursor, setCursor] = useState(3);
   const [playing, setPlaying] = useState(false);
   const [speedMs, setSpeedMs] = useState(850);
   const [candleDriven, setCandleDriven] = useState(false);
-
-  useEffect(() => {
-    if (initialExecution) setActiveId(initialExecution);
-  }, [initialExecution]);
 
   const filtered = useMemo(
     () => allReports.filter((r) => sourceFilter === 'all' || r.execution.source === sourceFilter).slice().reverse(),
@@ -567,22 +559,9 @@ export function ReplayPage({
           </h1>
           {execution && (
             <p className="text-xs text-[var(--cx-subtle)] max-w-2xl">
-              {(() => {
-                const startMs = Date.parse(execution.openedAt);
-                const endMs = execution.closedAt ? Date.parse(execution.closedAt) : NaN;
-                const durSec = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
-                  ? Math.round((endMs - startMs) / 1000)
-                  : null;
-                const durLabel = durSec === null
-                  ? 'Open'
-                  : durSec < 60
-                    ? `${durSec}s duration`
-                    : `${Math.floor(durSec / 60)}m ${durSec % 60}s duration`;
-                if (matchedPlan) {
-                  return `Window −5s → close (${durLabel}) · Entry ${entryDeltaPct != null ? `${entryDeltaPct >= 0 ? '+' : ''}${entryDeltaPct.toFixed(2)}% vs plan` : 'checked'} · Leverage ${execution.leverage ?? '—'}× (plan ${matchedPlan.leverage}×)`;
-                }
-                return `Window −5s → close (${durLabel}) · ${execution.exit != null ? `Exit $${fmt(execution.exit)}` : 'Open position'}`;
-              })()}
+              {matchedPlan
+                ? `Entry ${entryDeltaPct != null ? `${entryDeltaPct >= 0 ? '+' : ''}${entryDeltaPct.toFixed(2)}% vs plan` : 'checked'} · Leverage ${execution.leverage ?? '—'}× (plan ${matchedPlan.leverage}×) · ${execution.exit != null ? `Exit $${fmt(execution.exit)}` : 'Open'}`
+                : 'Unmatched execution — inspect recorded fills or link to a prior plan below.'}
             </p>
           )}
           {execution && (() => { const signal=entrySignal(w.executions,execution); const text=signal ? signalText(signal) : []; return text.length ? <p className="text-xs text-[var(--cx-muted)]">{text.join(' · ')}</p> : null; })()}
@@ -790,30 +769,30 @@ export function ReplayPage({
           </summary>
           <div className="space-y-4">
             {d && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-y border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] text-xs cx-m">
-                <div className="p-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-xs cx-m">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Planned Entry</div>
                   <div className="mt-1">{fmt(d.plannedEntry)}</div>
                 </div>
-                <div className="p-3">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Actual Entry</div>
                   <div className="mt-1">{fmt(d.actualEntry)}</div>
                 </div>
-                <div className="p-3">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Planned Stop / Target</div>
                   <div className="mt-1">
                     {matchedPlan ? `${fmt(matchedPlan.stop)} / ${fmt(matchedPlan.target)}` : '—'}
                   </div>
                 </div>
-                <div className="p-3">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Recorded Exit</div>
                   <div className="mt-1">{fmt(execution.exit)}</div>
                 </div>
-                <div className="p-3">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Planned Size</div>
                   <div className="mt-1">{fmt(d.plannedSize, 2)}</div>
                 </div>
-                <div className="p-3">
+                <div className="border border-[var(--cx-line)] rounded-xl p-3">
                   <div className="cx-k">Actual Size</div>
                   <div className="mt-1">{fmt(d.actualSize, 2)}</div>
                 </div>
@@ -903,15 +882,15 @@ function ExecutionJournalPanel({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-[var(--cx-line)] divide-y lg:divide-y-0 lg:divide-x divide-[var(--cx-line)]">
-          <div className="lg:col-span-5 divide-y divide-[var(--cx-line)] max-h-72 overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-5 divide-y divide-[var(--cx-line)] border border-[var(--cx-line)] rounded-xl max-h-72 overflow-y-auto">
             {rows.map(({ execution: rowE, match: rowM }) => (
               <button
                 key={rowE.id}
                 type="button"
                 onClick={() => onSelectId(rowE.id)}
                 className={`w-full text-left px-3 py-2.5 text-xs cursor-pointer transition-colors ${
-                  e?.id === rowE.id ? 'bg-[var(--cx-soft)] font-semibold' : 'hover:bg-[var(--cx-soft)]'
+                  e?.id === rowE.id ? 'bg-white/10 font-semibold' : 'hover:bg-white/5'
                 }`}
               >
                 <div className="flex justify-between">
@@ -928,7 +907,7 @@ function ExecutionJournalPanel({
           </div>
 
           {e && (
-            <div className="lg:col-span-7 p-4 space-y-3 text-xs">
+            <div className="lg:col-span-7 border border-[var(--cx-line)] rounded-xl p-4 space-y-3 text-xs">
               <div className="flex items-center justify-between border-b border-[var(--cx-line)] pb-2">
                 <strong className="text-sm">
                   {e.market} · {activeRecord?.result?.verdict.replaceAll('_', ' ') || m?.status}
@@ -937,9 +916,9 @@ function ExecutionJournalPanel({
               </div>
 
               {activeRecord?.result && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 border-y border-[var(--cx-line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--cx-line)] cx-m text-[11px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 cx-m text-[11px]">
                   {activeRecord.result.checks.map((c) => (
-                    <div key={c.name} className="p-2.5">
+                    <div key={c.name} className="border border-[var(--cx-line)] rounded-lg p-2">
                       <div className="text-[var(--cx-muted)] font-sans">{c.name}</div>
                       <div className="mt-0.5 uppercase font-semibold">{c.status}</div>
                     </div>

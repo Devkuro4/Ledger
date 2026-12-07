@@ -1,0 +1,5 @@
+npm test: 92 passed, 0 failed (85 existing + 7 new).
+Core strict TypeScript check: passed.
+Changed TSX syntax checks: passed.
+Full production build: unavailable, missing Vite client types/dependencies in this environment.
+Live Supabase and browser testing: not performed.

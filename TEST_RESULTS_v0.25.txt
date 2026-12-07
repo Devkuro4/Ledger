@@ -1,0 +1,8 @@
+Node: v22.16.0
+npm test: 108 passed, 0 failed (92 prior + 16 new).
+Python MT5 exporter fixture tests: 3 passed, 0 failed.
+Core strict TypeScript: passed.
+31 frontend TS/TSX syntax checks: passed.
+server/api.mjs syntax: passed.
+Production build: attempted; blocked by missing vite/client type definition (frontend dependencies not installed).
+Live Supabase, MT5, Groq, RPC and browser end-to-end checks: not performed.

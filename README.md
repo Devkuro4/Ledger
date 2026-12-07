@@ -1,16 +1,32 @@
-# Ledger — submission polish (paper trading)
-Apply to the current Ledger GitHub checkout, not an old archive. Commit/back up any local edits first. Extract this complete patch and run `python repair.py /path/to/Ledger` (or `python repair.py .` from the repo root). The installer updates existing source files; it does not deploy or submit anything. Includes the earlier onboarding, favicon, compact positions and drawing-tool updates.
+# LEDGER — YOU VS. YOU.
 
-## Latest changes
-- Workspace-level TP/SL monitoring from the existing shared live reference feed; each eligible position is checked, including direct and committed positions. The existing transaction engine records the exit and updates paper equity/journal. Only fresh observed quotes at or after entry qualify. Fills use the observed quote, not a guaranteed exact trigger price.
-- Entry/exit arrow markers instead of permanent fill text on terminal and both replay chart variants. Native SVG tooltip retains the reason and price. Touch tooltip availability depends on the browser.
-- Eclipse starts with a full-width breathing exercise, explicit Start/End controls and 4-second inhale/6-second exhale. Recovery remains voluntary.
+**Master the trader, not just the trade.**
 
-## Verification and limitations
-216 tests passed on a local integration fixture with the previous patches; seven changed TypeScript/TSX files passed syntax transpilation. This is not a full build or browser test of current GitHub main. Vite dependencies were unavailable, and the container cannot reach GitHub directly. GitHub has not been modified. Client-side quote monitoring works only while a hydrated Ledger workspace is running; the existing feed samples the latest quote approximately once per second, so short-lived price crossings can be missed. Mainnet execution is not included.
+LEDGER is a trading discipline and behavioral intelligence workspace connecting Overview, Trade, Commit, Guard, Mirror, Replay, Lantern, Progress, Eclipse, Journal and Connections. It is designed to record trading decisions once and reuse the evidence across the product. Lantern is a consent-based coach, not a trading signal or order execution agent.
 
-## Release gate
-1. Run `npm ci`, `npm test`, `npm run lint`, `npm run build` in the actual repo.
-2. Launch and check sign-in, onboarding, chart tools, favicon, Eclipse breathing and multiple positions on desktop/mobile.
-3. Open a direct and a committed paper position; verify a fresh observed quote reaching SL/TP closes it and Journal/Replay/Progress reflect the exit. Repeat from another page and with two devices. Verify paper mode is clearly labeled and no real funds are used.
-4. Commit, push, confirm deployment, then submit the live URL and repo with a short demo. Do not claim production Solana execution.
+## Start here
+- [Submission guide, demo walkthrough and remaining release checks](SUBMISSION.md)
+- [Historical development notes](docs/history/README-historical.md)
+
+## Quick start
+Use Node.js 22.12 or later. From the root:
+```bash
+npm ci
+npm run dev
+```
+Open the URL printed by the development server. Use local preview / guided practice for paper trading. Configure optional integrations from `.env.example`; do not commit private keys or environment files. On Windows, use `npm.cmd` if PowerShell blocks `npm`.
+
+```bash
+npm test
+npm run lint
+npm run build
+python -m unittest discover -s tools -p 'test_*.py'
+```
+
+## Current scope
+- Paper trading: plan-first simulated long/short positions, guarded entries, partial and full closes, paper stop/target triggers, journal and behavioral review. Coinbase spot candles, ticker and depth are reference data, not perpetual liquidity. Fees, funding, liquidation and real fill slippage are not modeled.
+- Solana: optional Solflare or Phantom public wallet connection. Phoenix perpetual order books are available as an independent market reference where reachable. Mainnet execution is planned for production, subject to integration and security testing; no on-chain orders or funding are enabled.
+- Coaching: shared Lantern, Mini Lantern and Eclipse chat; provider availability and user consent are required. Browser voice support varies. Deterministic review remains available without AI.
+- Persistence: local preview and signed-in Supabase journal with revision-based sync; live RLS and cross-device acceptance must be checked before release.
+
+Deployment configuration lives in `render.yaml`. See `SUBMISSION.md` for environment variables, final smoke checks and limitations. No profit guarantee, medical diagnosis, or automated trade execution.

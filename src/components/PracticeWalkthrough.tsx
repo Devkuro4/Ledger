@@ -34,11 +34,11 @@ export const WALKTHROUGH_STEPS: Array<{
     id: 'guard',
     num: '02',
     page: 'Guard',
-    title: 'See why Guard flags an oversized entry',
-    summary: '5.00 SOL risks $15.00 · Your limit is $10.00 per trade',
+    title: 'See why Guard blocks an oversized entry',
+    summary: '5.00 SOL risks $15.00 · Strict limit is $10.00 per trade',
     detail:
-      'In Coach mode, trying to enter 5.00 SOL ($15.00 estimated loss at $147.00 stop) raises a warning you must acknowledge before entering. Edit size back to 1.00 SOL to stay within your $10.00 limit.',
-    actionLabel: 'Open Guard & test 5 SOL warning',
+      'In Strict mode, trying to enter 5.00 SOL ($15.00 estimated loss at $147.00 stop) is blocked before execution. Edit size back to 1.00 SOL to stay within your $10.00 limit.',
+    actionLabel: 'Open Guard & test 5 SOL block',
   },
   {
     id: 'trade',
@@ -111,7 +111,7 @@ export function PracticeWalkthrough({
   const step = WALKTHROUGH_STEPS[Math.min(stepIndex, WALKTHROUGH_STEPS.length - 1)];
 
   const blocked = step.id === 'guard' && guardBlockedDemo;
-  const title = isDone ? 'Practice complete' : blocked ? 'Entry flagged' : step.title;
+  const title = isDone ? 'Practice complete' : blocked ? 'Entry blocked' : step.title;
   const description = isDone
     ? 'The $3.00 paper loss followed the plan.'
     : blocked ? 'Estimated risk is $15.00. The practice limit is $10.00.' : step.summary;

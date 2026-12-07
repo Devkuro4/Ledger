@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowUpRight, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { GuardRules, GuardState } from '../guard-model';
 
 const MODES = [
@@ -12,6 +12,11 @@ const MODES = [
     value: 'coach',
     label: 'Coach',
     detail: 'Warns and asks you to acknowledge before entering.',
+  },
+  {
+    value: 'strict',
+    label: 'Strict',
+    detail: 'Blocks new or increased entries inside LEDGER that break your rules.',
   },
 ] as const;
 
@@ -27,16 +32,18 @@ export function GuardPage({
   state: GuardState;
   equity?: number;
   busy: boolean;
-  onSave: (rules: GuardRules, version: number) => Promise<void>;
+  onSave: (rules: GuardRules, version: number, lockHours: number) => Promise<void>;
   onOpenTrade?: () => void;
 }) {
   const [draft, setDraft] = useState<GuardRules>(state.rules);
+  const [lockHours, setLockHours] = useState(0);
   const [error, setError] = useState('');
 
   React.useEffect(() => {
     setDraft(state.rules);
   }, [state.version, state.rules]);
 
+  const locked = state.lockedUntil > Date.now();
   const recentDecisions = state.decisions.slice(-20).reverse();
   const latestDecision = recentDecisions[0];
   const latestBlocked = latestDecision?.outcome === 'blocked';
@@ -48,7 +55,8 @@ export function GuardPage({
     e.preventDefault();
     setError('');
     try {
-      await onSave(draft, state.version);
+      await onSave(draft, state.version, lockHours);
+      setLockHours(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
@@ -94,6 +102,11 @@ export function GuardPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          {locked && (
+            <span className="cx-pill !py-1.5 !px-3 text-xs text-[var(--fin-warn)] inline-flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5" /> Locked until {new Date(state.lockedUntil).toLocaleDateString()}
+            </span>
+          )}
           {onOpenTrade && (
             <button
               type="button"
@@ -118,7 +131,7 @@ export function GuardPage({
           {/* 01 Accountability Mode */}
           <div>
             <div className="cx-k mb-2">Accountability level</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="group" aria-label="Accountability mode">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5" role="group" aria-label="Accountability mode">
               {MODES.map(({ value, label, detail }) => {
                 const active = draft.mode === value;
                 return (
@@ -208,10 +221,10 @@ export function GuardPage({
             </label>
           </div>
 
-          {/* More: Cooldown, Rest Days */}
-          <details className="cx-details">
+          {/* More: Cooldown, Rest Days, Commitment Lock */}
+          <details className="cx-details !p-4">
             <summary>
-              <span>More · Cooldowns &amp; rest days</span>
+              <span>More · Cooldowns, rest days &amp; Strict commitment lock</span>
               <span className="cx-k">
                 {draft.cooldownMinutes}m cooldown · {draft.restDays.length} rest days
               </span>
@@ -228,6 +241,19 @@ export function GuardPage({
                     required
                     value={draft.cooldownMinutes}
                     onChange={(e) => setDraft({ ...draft, cooldownMinutes: Number(e.target.value) })}
+                    className="cx-input cx-m"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--cx-muted)]">Strict Lock Duration (hours, optional)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="168"
+                    step="1"
+                    required
+                    value={lockHours}
+                    onChange={(e) => setLockHours(Number(e.target.value))}
                     className="cx-input cx-m"
                   />
                 </label>
@@ -271,24 +297,20 @@ export function GuardPage({
         </form>
       </section>
 
-      <div className="space-y-0">
-        <details className="cx-details text-xs">
-          <summary>
-            <span>How Guard calculates risk</span>
-            <span className="cx-k">Formula &amp; stop distance</span>
-          </summary>
-          <p className="text-[var(--cx-muted)]">
-            Estimated loss at stop = distance from entry to stop × size × instrument multiplier.
-            Missing stop or account equity is shown as unknown risk for external trades.
-          </p>
-        </details>
+      <details className="cx-details text-xs">
+        <summary>How Guard calculates risk</summary>
+        <p className="text-[var(--cx-muted)]">
+          Estimated loss at stop = distance from entry to stop × size × instrument multiplier.
+          Missing stop or account equity is shown as unknown risk for external trades.
+        </p>
+      </details>
 
-        {/* More: Decision Audit Log */}
-        <details className="cx-details">
-          <summary>
-            <span>More · Guard decision log ({state.decisions.length})</span>
-            <span className="cx-k">{state.history.length} rule versions</span>
-          </summary>
+      {/* More: Decision Audit Log */}
+      <details className="cx-details">
+        <summary>
+          <span>More · Guard decision log ({state.decisions.length})</span>
+          <span className="cx-k">{state.history.length} rule versions</span>
+        </summary>
         {!recentDecisions.length ? (
           <p className="text-xs text-[var(--cx-muted)]">No trades evaluated by Guard yet.</p>
         ) : (
@@ -318,8 +340,7 @@ export function GuardPage({
             ))}
           </div>
         )}
-        </details>
-      </div>
+      </details>
     </div>
   );
 }

@@ -20,14 +20,14 @@ test('direct long opens without a commitment, closes and never silently associat
 test('direct short reduces and closes correctly',()=>{
  const short={...order,side:'short' as const,stop:153,target:141,size:2};const opened=tradeMutation(base(),short);const reduced=tradeMutation(opened,{type:'reduce',id:order.id,price:148,quantity:1,at:later});const closed=tradeMutation(reduced,{type:'reduce',id:order.id,price:145,quantity:'all',at:later});assert.equal(closed.paper.equity,1007);assert.equal(closed.executions[0].pnl,7);assert.equal(closed.executions[0].matchOverride,null);
 });
-test('legacy requirePlan never blocks a valid direct order; risk limits remain enforced',()=>{
- const locked={...base(),guardState:{...g,rules:{...g.rules,mode:'coach' as const,requirePlan:true}}};const allowed=tradeMutation(locked,order);assert.equal(allowed.paper.positions.length,1);assert.equal(allowed.plans.length,0);
+test('legacy requirePlan never blocks a valid direct order, including strict; risk limits remain enforced',()=>{
+ const locked={...base(),guardState:{...g,rules:{...g.rules,mode:'strict' as const,requirePlan:true}}};const allowed=tradeMutation(locked,order);assert.equal(allowed.paper.positions.length,1);assert.equal(allowed.plans.length,0);
  const denied=tradeMutation(locked,{...order,size:100});assert.equal(denied.paper.positions.length,0);assert.equal(denied.guardState?.decisions.at(-1)?.outcome,'blocked');
  const coach={...base(),guardState:{...g,rules:{...g.rules,requirePlan:true}}};const noStop={...order,stop:0,target:0};assert.equal(tradeMutation(coach,{...noStop,ack:true,reviewedWarnings:['Risk (no stop set)']}).paper.positions.length,1);assert.equal(tradeMutation(coach,{...noStop,ack:true,reviewedWarnings:['Different warning']}).paper.positions.length,0);
 });
 test('no protection is allowed only under applicable Guard policy; missing levels never trigger an automatic close',()=>{
  const o={...order,stop:0,target:0};const p=directPlan(o);assert.deepEqual(directAssessment(base().paper,g.rules,p,at).unknown,['Risk (no stop set)']);const j=tradeMutation(base(),{...o,ack:true,reviewedWarnings:['Risk (no stop set)']});assert.equal(j.paper.positions.length,1);assert.equal(tick(j.paper,o.market,200,later).positions[0].status,'open');assert.deepEqual(decodeJournal(JSON.parse(JSON.stringify(j))),j);
- assert.equal(tradeMutation(base(),o).paper.positions.length,0);
+ const strict={...base(),guardState:{...g,rules:{...g.rules,mode:'strict' as const}}};assert.equal(tradeMutation(strict,o).paper.positions.length,0);
 });
 test('Eclipse and margin block new orders; direct order retries are idempotent',()=>{
  assert.throws(()=>tradeMutation({...base(),recovery:{active:true,notes:'',completed:[]}},order),/Eclipse/);

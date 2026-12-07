@@ -21,7 +21,7 @@ test('release UI offers only paper execution and optional wallet connection',()=
 for(const side of ['long','short'] as const)test(`full paper ${side}: commit, Guard, reduction, Eclipse, close, review and persistence`,()=>{
  const now=Date.now(), t=(n:number)=>new Date(now+n).toISOString();
  const p:Plan={id:'release-'+side,accountId:'preview',platform:'simulation',market:'SOL-PERP',side,entry:100,stop:side==='long'?99:101,target:side==='long'?105:95,size:2,leverage:2,riskLimit:2,rationale:'Release acceptance',committedAt:t(-60000)};
- const g=freshGuard();const rules={...g.rules,mode:'coach' as const,maxRiskPct:2,maxDailyLossPct:10,maxTrades:10,maxLeverage:5,restDays:[],cooldownMinutes:0};
+ const g=freshGuard();const rules={...g.rules,mode:'strict' as const,maxRiskPct:2,maxDailyLossPct:10,maxTrades:10,maxLeverage:5,restDays:[],cooldownMinutes:0};
  let j=appendPlan({...emptyJournal(),guardState:{...g,rules}},p);
  const open={type:'open' as const,planId:p.id,id:'fill-'+side,price:100,at:t(-30000),rules,ack:false,recovery:false,guardVersion:g.version};
  const before=j;j=recordTransitions(before,tradeMutation(j,open),'entry',t(-30000));

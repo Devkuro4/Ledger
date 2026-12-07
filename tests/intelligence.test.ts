@@ -7,7 +7,8 @@ test('streak and evidence profile',()=>{let w=addPlan(initial(),p);for(let i=0;i
 const row={id:'1',accountId:'external',market:'EURUSD',source:'metatrader',side:'long',openedAt:date,closedAt:date,entry:1,exit:2,size:3,pnl:3,exitEvidence:'target'};
 test('imports are deduplicated and evidence stripped',()=>{const w=importExternal(initial(),[row]);assert.equal(w.executions[0].exitEvidence,'unknown');assert.equal(importExternal(w,[row]).executions.length,1);assert.throws(()=>importExternal(w,[{...row,pnl:9}]));});
 test('malformed imports fail atomically',()=>{const w=initial();assert.throws(()=>importExternal(w,[row,{...row,id:'2',entry:0}]));assert.equal(w.executions.length,0)});
-import {csvCell} from '../src/safety.ts';
+import {changeRules,csvCell} from '../src/safety.ts';
+test('commitment period rejects loosened limits but permits tighter limits',()=>{const old={...initial().rules,mode:'strict' as const};assert.throws(()=>changeRules(old,{...old,maxLeverage:6},1000,999));assert.equal(changeRules(old,{...old,maxLeverage:4},1000,999).maxLeverage,4);assert.equal(changeRules(old,{...old,maxLeverage:6},1000,1000).maxLeverage,6)});
 test('CSV neutralizes formula prefixes and escapes quotes',()=>{assert.equal(csvCell('=1+1'),'"\'=1+1"');assert.equal(csvCell('a"b'),'"a""b"');assert.equal(csvCell(-2),'"-2"')});
 import {weeklyReview} from '../src/intelligence.ts';
 test('weekly review distinguishes missing data from zero',()=>{const w=importSample(addPlan(initial(),p),p,'adherent','1',date);const r=weeklyReview(w,Date.parse('2026-12-03T00:00:00Z'));assert.equal(r.recent.score,100);assert.equal(r.previous.score,null)});

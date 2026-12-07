@@ -1,3 +1,5 @@
+import { Crosshair, Minus, TrendingUp, MoveVertical, Ruler, Magnet } from 'lucide-react';
+import './workspace-onboarding.css';
 import { terminalCoachContext, type TerminalCoachContext } from '../terminal-coach';
 import {entrySignal,signalText} from '../behavior-signals';
 import React, { useEffect, useRef, useState } from 'react';
@@ -186,6 +188,8 @@ export function TerminalPage({
   const [reuseId, setReuseId] = useState('');
   const [dockTab, setDockTab] = useState<'positions' | 'history' | 'assets'>('positions');
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [chartPositionFocus, setChartPositionFocus] = useState('latest');
+  const [positionMarketFilter, setPositionMarketFilter] = useState('all');
   const [reductions, setReductions] = useState<Record<string, { price?: string; quantity?: string }>>({});
 
   // Standalone calculator
@@ -346,23 +350,23 @@ export function TerminalPage({
   const allCandles = snapshot?.market === market && snapshot.interval === interval ? snapshot.candles : [];
   const rows = allCandles.slice(-zoom);
   const openPositions = book.positions.filter((p) => p.status === 'open');
-  const openMarketPositions = openPositions.filter((p) => p.plan.market === market);
+  const allMarketPositions = openPositions.filter((p) => p.plan.market === market);
+  const effectiveChartFocus = ['all','none','latest'].includes(chartPositionFocus) || allMarketPositions.some(p => p.id === chartPositionFocus) ? chartPositionFocus : 'latest';
+  const openMarketPositions = effectiveChartFocus === 'all' ? allMarketPositions : effectiveChartFocus === 'none' ? [] : effectiveChartFocus === 'latest' ? allMarketPositions.slice(-1) : allMarketPositions.filter(p => p.id === effectiveChartFocus);
+  const positionMarkets = Array.from(new Set(openPositions.map(p => p.plan.market)));
+  const visiblePositions = openPositions.filter(p => positionMarketFilter === 'all' || p.plan.market === positionMarketFilter);
   const activePlanOnMarket = ticketMode==='commitment' && activePlan && activePlan.market === market ? activePlan : null;
-
-  const candleLow = rows.length ? Math.min(...rows.map((c) => c.low)) : 0;
-  const candleHigh = rows.length ? Math.max(...rows.map((c) => c.high)) : 1;
-  const candleSpan = Math.max(candleHigh - candleLow, candleHigh * 0.015, 1e-6);
-  const inChartBand = (price: number) =>
-    price >= candleLow - candleSpan * 3 && price <= candleHigh + candleSpan * 3;
 
   const extraScalePrices = fitPlan
     ? [
         ...(activePlanOnMarket ? [activePlanOnMarket.entry, activePlanOnMarket.stop, activePlanOnMarket.target] : []),
-        ...openMarketPositions.flatMap((p) => [p.entry, p.plan.stop, p.plan.target].filter((price) => price > 0)),
+        ...openMarketPositions.flatMap((p) => [p.entry, p.plan.stop, p.plan.target].filter(price=>price>0)),
         ...(q?.price && Number.isFinite(q.price) ? [q.price] : []),
-      ].filter((n) => Number.isFinite(n) && n > 0 && inChartBand(n))
+      ].filter((n) => Number.isFinite(n) && n > 0)
     : [];
 
+  const candleLow = rows.length ? Math.min(...rows.map((c) => c.low)) : 0;
+  const candleHigh = rows.length ? Math.max(...rows.map((c) => c.high)) : 1;
   const low = rows.length ? Math.min(candleLow, ...extraScalePrices) : 0;
   const high = rows.length ? Math.max(candleHigh, ...extraScalePrices) : 1;
   const pad = Math.max((high - low) * 0.09, high * 0.0005);
@@ -512,31 +516,13 @@ export function TerminalPage({
           x: (barIdx + 0.5) * stepX,
           y: chartY(ev.price),
           pnl: pos.status === 'closed' ? pos.pnl : undefined,
+          reason: ev.kind === 'close' && pos.closedAt === ev.at ? pos.exitReason : undefined,
         };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null && x.price >= minP && x.price <= maxP);
   })();
 
   const v = valuation(book, live.quotes, live.now);
-  const positionMark = (pos: Paper['positions'][number]) => {
-    const fq = freshQuote(live.quotes[pos.plan.market], live.now);
-    if (fq) return { price: fq.price, fresh: true };
-    const stale = live.quotes[pos.plan.market];
-    if (stale && Number.isFinite(stale.price) && stale.price > 0) {
-      return { price: stale.price, fresh: false };
-    }
-    if (pos.plan.market === market && lastObservedPrice && Number.isFinite(lastObservedPrice) && lastObservedPrice > 0) {
-      return { price: lastObservedPrice, fresh: false };
-    }
-    return { price: pos.entry, fresh: false };
-  };
-  const liveOrFallbackPnl = openPositions.reduce((sum, pos) => {
-    const mk = positionMark(pos);
-    return sum + (mk.price - pos.entry) * pos.remaining * (pos.plan.side === 'long' ? 1 : -1);
-  }, 0);
-  const effectiveEquity = v.equity ?? book.equity + liveOrFallbackPnl;
-  const effectiveAvailable = v.available ?? Math.max(0, effectiveEquity - v.used);
-  const offRangeOpenPositions = openMarketPositions.filter((p) => p.entry < minP || p.entry > maxP);
   const nowIso = () => new Date().toISOString();
   const planGuard =
     activePlan && market === activePlan.market
@@ -588,34 +574,10 @@ export function TerminalPage({
 
   return (
     <div className="ledger-terminal" data-mobile-section={mobileSection}>
-      <section className="terminal-balance-strip" aria-label="Account summary">
-        <div className="terminal-balance-item">
-          <span>Realized Balance</span>
-          <strong>{money(v.balance)}</strong>
-          <small>{openPositions.length} open position{openPositions.length === 1 ? '' : 's'}</small>
-        </div>
-        <div className="terminal-balance-item">
-          <span>Est. Equity</span>
-          <strong>{money(effectiveEquity)}</strong>
-          <small>{v.equity !== null ? 'Live mark' : 'Estimated mark'}</small>
-        </div>
-        <div className="terminal-balance-item">
-          <span>Unrealized P&amp;L</span>
-          <strong data-direction={liveOrFallbackPnl > 0 ? 'up' : liveOrFallbackPnl < 0 ? 'down' : undefined}>
-            {`${liveOrFallbackPnl > 0 ? '+' : liveOrFallbackPnl < 0 ? '−' : ''}${money(Math.abs(liveOrFallbackPnl))}`}
-          </strong>
-          <small>{v.pnl !== null ? 'All quotes live' : 'Using latest available marks'}</small>
-        </div>
-        <div className="terminal-balance-item">
-          <span>Available Margin</span>
-          <strong>{money(effectiveAvailable)}</strong>
-          <small>Reserved {money(v.used)}</small>
-        </div>
-      </section>
       <div className="terminal-trading-frame">
         <div className="terminal-market-workspace">
         <section
-          className="ledger-terminal-chart"
+          className="ledger-glass ledger-terminal-chart"
           ref={chartSection}
           tabIndex={-1}
           aria-label="Market chart"
@@ -663,7 +625,13 @@ export function TerminalPage({
           </header>
 
           {/* Chart Toolbar */}
-          <div className="terminal-chart-toolbar">
+          <div className="ledger-chart-focus">
+              <label>Position overlays <select className="cx-select" aria-label="Chart position overlays" value={effectiveChartFocus} onChange={e => setChartPositionFocus(e.target.value)}>
+                <option value="latest">Latest position</option><option value="none">Hide positions</option><option value="all">All positions</option>
+                {allMarketPositions.map((p,i) => <option key={p.id} value={p.id}>{p.plan.side.toUpperCase()} · {money(p.entry)} · #{i+1}</option>)}
+              </select></label>
+            </div>
+            <div className="terminal-chart-toolbar">
             <div className="terminal-intervals" role="group" aria-label="Chart interval">
               {INTERVALS.map((iv) => (
                 <button
@@ -685,6 +653,71 @@ export function TerminalPage({
               <SlidersHorizontal size={14} aria-hidden="true" /> <span>Tools</span>
             </button>
           </div>
+            {/* Drawing Tools Strip */}
+            <div className="ledger-drawing-toolbar" role="toolbar" aria-label="Chart drawing tools">
+              <div className="flex flex-wrap items-center gap-1">
+                {([
+                  ['cursor', 'Cursor', Crosshair],
+                  ['horizontal', 'Horizontal line', Minus],
+                  ['trend', 'Trend line', TrendingUp],
+                  ['fib', 'Fibonacci', MoveVertical],
+                  ['measure', 'Measure', Ruler],
+                ] as const).map(([k, label, ToolIcon]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setTool(k)} aria-label={label} title={label} aria-pressed={tool === k}
+                    className={`px-2 py-1 border cursor-pointer ${
+                      tool === k
+                        ? 'border-[var(--fg)] bg-[var(--bg-elevated)] text-[var(--fg)] font-medium'
+                        : 'border-transparent text-[var(--muted)] hover:text-[var(--fg)]'
+                    }`}
+                  >
+                    <ToolIcon size={16} aria-hidden="true" />
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setSnapOhlc((s) => !s)} aria-label="Snap to candle prices" title="Snap to candle prices" aria-pressed={snapOhlc}
+                  className={`px-2 py-1 border cursor-pointer ${
+                    snapOhlc ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-transparent text-[var(--muted)]'
+                  }`}
+                >
+                  <Magnet size={16} aria-hidden="true" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setHideDrawings((h) => !h)}
+                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
+                  aria-label={hideDrawings ? "Show drawings" : "Hide drawings"} title={hideDrawings ? 'Show drawings' : 'Hide drawings'}
+                >
+                  {hideDrawings ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  disabled={!marks.length}
+                  onClick={() =>
+                    setDrawings((old) => ({ ...old, [chartKey]: marks.slice(0, -1) }))
+                  }
+                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] disabled:opacity-30 cursor-pointer"
+                  aria-label="Undo drawing" title="Undo drawing"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!marks.length}
+                  onClick={() => setDrawings((old) => ({ ...old, [chartKey]: [] }))}
+                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] disabled:opacity-30 cursor-pointer"
+                  aria-label="Clear drawings" title="Clear drawings"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
           <div id="terminal-chart-tools" hidden={!showTools}>
             <div className="terminal-advanced-chart">
               <div className="flex flex-wrap items-center gap-1">
@@ -755,71 +788,6 @@ export function TerminalPage({
                   className="px-2 py-1 text-[11px] font-mono border border-[var(--border)] text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
                 >
                   Refresh
-                </button>
-              </div>
-            </div>
-
-            {/* Drawing Tools Strip */}
-            <div className="border-b border-[var(--border)] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--bg)] text-[11px]">
-              <div className="flex flex-wrap items-center gap-1">
-                {([
-                  ['cursor', 'Cursor'],
-                  ['horizontal', 'H-Line'],
-                  ['trend', 'Trend'],
-                  ['fib', 'Fib'],
-                  ['measure', 'Measure %'],
-                ] as const).map(([k, label]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setTool(k)}
-                    className={`px-2 py-1 border cursor-pointer ${
-                      tool === k
-                        ? 'border-[var(--fg)] bg-[var(--bg-elevated)] text-[var(--fg)] font-medium'
-                        : 'border-transparent text-[var(--muted)] hover:text-[var(--fg)]'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setSnapOhlc((s) => !s)}
-                  className={`px-2 py-1 border cursor-pointer ${
-                    snapOhlc ? 'border-[var(--fg)] text-[var(--fg)]' : 'border-transparent text-[var(--muted)]'
-                  }`}
-                >
-                  Snap OHLC
-                </button>
-              </div>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setHideDrawings((h) => !h)}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
-                  title={hideDrawings ? 'Show drawings' : 'Hide drawings'}
-                >
-                  {hideDrawings ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                </button>
-                <button
-                  type="button"
-                  disabled={!marks.length}
-                  onClick={() =>
-                    setDrawings((old) => ({ ...old, [chartKey]: marks.slice(0, -1) }))
-                  }
-                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] disabled:opacity-30 cursor-pointer"
-                  title="Undo drawing"
-                >
-                  <Undo2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!marks.length}
-                  onClick={() => setDrawings((old) => ({ ...old, [chartKey]: [] }))}
-                  className="p-1 text-[var(--muted)] hover:text-[var(--fg)] disabled:opacity-30 cursor-pointer"
-                  title="Clear drawings"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -1022,23 +990,23 @@ export function TerminalPage({
                     rows.map((c, i) => {
                       const cx = (i + 0.5) * stepX;
                       const col = c.close >= c.open ? colors.bull ?? 'var(--chart-bull)' : colors.bear ?? 'var(--chart-bear)';
-                      const barW = Math.max(2.5, Math.min(13, stepX * 0.68));
+                      const barW = Math.max(2, Math.min(13, stepX * 0.66));
                       return (
-                        <g key={c.time} opacity={hoverIdx === i ? 1 : 0.96}>
+                        <g key={c.time} opacity={hoverIdx === i ? 1 : 0.9}>
                           <line
                             x1={cx}
                             x2={cx}
                             y1={chartY(c.high)}
                             y2={chartY(c.low)}
                             stroke={colors.wick ?? col}
-                            strokeWidth={hoverIdx === i ? 1.6 : 1.25}
+                            strokeWidth={hoverIdx === i ? 1.5 : 1.15}
                           />
                           <rect
                             x={cx - barW / 2}
                             width={barW}
                             y={Math.min(chartY(c.open), chartY(c.close))}
-                            height={Math.max(2, Math.abs(chartY(c.open) - chartY(c.close)))}
-                            rx="1"
+                            height={Math.max(1.5, Math.abs(chartY(c.open) - chartY(c.close)))}
+                            rx="1.2"
                             fill={col}
                           />
                         </g>
@@ -1176,23 +1144,12 @@ export function TerminalPage({
                     const pts = arrowUp
                       ? `${f.x},${f.y - 6} ${f.x - 5},${f.y + 4} ${f.x + 5},${f.y + 4}`
                       : `${f.x},${f.y + 6} ${f.x - 5},${f.y - 4} ${f.x + 5},${f.y - 4}`;
-                    const labelY = arrowUp ? Math.min(chartPlotBottom - 6, f.y + 16) : Math.max(chartPlotTop + 11, f.y - 11);
 
                     return (
-                      <g key={f.key}>
+                      <g key={f.key} className="ledger-fill-marker" tabIndex={0}>
                         <circle cx={f.x} cy={f.y} r="10" fill={color} fillOpacity="0.18" />
                         <polygon points={pts} fill={color} stroke="var(--bg)" strokeWidth="1" />
-                        <text
-                          x={Math.max(36, Math.min(chartPlotW - 36, f.x))}
-                          y={labelY}
-                          textAnchor="middle"
-                          fill={color}
-                          fontSize="9.5"
-                          fontWeight="700"
-                          fontFamily="JetBrains Mono"
-                        >
-                          {isEntry ? (isLong ? 'BUY' : 'SELL') : 'EXIT'} {numFmt(f.price)}
-                        </text>
+                        <title>{`${isEntry ? (isLong ? 'Long entry' : 'Short entry') : f.reason === 'stop' ? 'Stop loss' : f.reason === 'target' ? 'Take profit' : 'Close / reduction'} · ${numFmt(f.price)} · ${f.size} · ${f.at}${typeof f.pnl === 'number' ? ` · Total position P&L ${money(f.pnl)}` : ''}`}</title>
                       </g>
                     );
                   })}
@@ -1303,13 +1260,7 @@ export function TerminalPage({
 
             {rows.length > 0 && (
               <div className="terminal-chart-footer">
-                <span>
-                  {offRangeOpenPositions.length > 0
-                    ? `Open ${offRangeOpenPositions.map((p) => `${p.plan.side.toUpperCase()} @ ${money(p.entry)}`).join(', ')} outside spot band`
-                    : overlayLevels.length > 0
-                      ? 'Dashed lines show open / planned levels'
-                      : 'Spot candles · UTC'}
-                </span>
+                <span>{overlayLevels.length > 0 ? 'Dashed lines show plan levels' : 'Spot candles · UTC'}</span>
                 <span>{rows.length} candles</span>
               </div>
             )}
@@ -1367,10 +1318,10 @@ export function TerminalPage({
         </section>
       </div>
 
-      <section className="ledger-terminal-ticket space-y-4" ref={ticketSection} tabIndex={-1} aria-label="Trade ticket">
+      <section className="ledger-terminal-ticket p-4 space-y-4" ref={ticketSection} tabIndex={-1} aria-label="Trade ticket">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="terminal-ticket-title">Trade ticket · {market}</h2>
+              <h2 className="terminal-ticket-title">Trade ticket</h2>
               <p className="text-[11px] text-[var(--muted)]">
                 Paper trading · Virtual funds only
               </p>
@@ -1386,7 +1337,7 @@ export function TerminalPage({
             )}
           </div>
 
-          <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned. No real orders are sent.</p>
+          <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
           <PaperBalanceControl book={book} onAction={onAction}/>
           <div className="grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Paper order mode"><button type="button" className="cx-pill" aria-pressed={ticketMode==='direct'} onClick={()=>setTicketMode('direct')}>Direct trade</button><button type="button" className="cx-pill" aria-pressed={ticketMode==='commitment'} onClick={()=>setTicketMode('commitment')}>Use commitment</button></div>
           {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} lastObservedPrice={lastObservedPrice} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
@@ -1587,7 +1538,9 @@ export function TerminalPage({
                   >
                     {planGuard?.hard ? 'Adjust fill to match commitment' : planGuard?.allowed
                       ? 'Open paper position'
-                      : 'Acknowledge & open position'}
+                      : rules.mode === 'strict'
+                        ? 'Record blocked attempt'
+                        : 'Acknowledge & open position'}
                   </button>
                   {ticketMetrics && (
                     <dl className="terminal-ticket-estimates">
@@ -1601,153 +1554,140 @@ export function TerminalPage({
               )}
             </div>
           ) : (
-            <div className="py-4 border-y border-[var(--border)] text-center space-y-3">
+            <div className="border border-dashed border-[var(--border)] p-4 text-center space-y-3">
               <p className="text-xs text-[var(--muted)]">
-                No committed plan active yet. Use Direct trade above to execute right away, or create a plan first.
+                Commit a plan before opening a position.
               </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTicketMode('direct')}
-                  className="terminal-ticket-primary py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
-                >
-                  Use Direct trade
-                </button>
-                <button
-                  type="button"
-                  onClick={onNewPlan}
-                  className="py-2 rounded-lg border border-[var(--border-strong)] text-xs font-medium hover:border-[var(--fg)] cursor-pointer"
-                >
-                  Create plan
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={onNewPlan}
+                className="terminal-ticket-primary w-full py-2 bg-[var(--accent)] text-[var(--accent-fg)] text-xs font-medium cursor-pointer"
+              >
+                Create trading plan
+              </button>
             </div>
           )}
 
-          <div className="space-y-0">
-            {usedPlans.length > 0 && (
-              <details className="cx-details terminal-more text-xs">
-                <summary>
-                  <span>More · Recommit prior setup</span>
-                  <span className="cx-k">{usedPlans.length} saved</span>
-                </summary>
-                <div className="space-y-2.5">
-                  <select
-                    value={reuseId || usedPlans.at(-1)?.id || ''}
-                    onChange={(e) => setReuseId(e.target.value)}
-                    className="cx-select font-mono text-[11px]"
-                  >
-                    {usedPlans.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.market} · {p.side} · {p.entry}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
-                      if (p) {
-                        void runAction(async () => {
-                          const newId = await onRecommit(p);
-                          setMarket(p.market);
-                          setSelectedPlanId(newId);
-                        }, 'New independent plan committed.');
-                      }
-                    }}
-                    className="w-full py-2 border border-[var(--border)] rounded-md text-xs font-medium hover:border-[var(--fg)] cursor-pointer"
-                  >
-                    Recommit setup
-                  </button>
-                </div>
-              </details>
-            )}
-
-            {/* Collapsible Standalone Sizing Calculator */}
-            <details className="cx-details terminal-more text-xs">
-              <summary>
-                <span>More · Position sizing calculator</span>
-                <span className="cx-k">Risk &amp; R/R</span>
+          {usedPlans.length > 0 && (
+            <details className="pt-3 border-t border-[var(--border)] text-xs">
+              <summary className="cursor-pointer font-medium text-[var(--fg)]">
+                More · Recommit prior setup ({usedPlans.length})
               </summary>
-              <div className="space-y-3">
-                <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
-                {activePlan && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCalc({
-                        entry: String(activePlan.entry),
-                        stop: String(activePlan.stop),
-                        target: String(activePlan.target),
-                        quantity: String(activePlan.size),
-                        leverage: String(activePlan.leverage),
-                        side: activePlan.side,
-                      })
+              <div className="mt-2.5 space-y-2">
+                <select
+                  value={reuseId || usedPlans.at(-1)?.id || ''}
+                  onChange={(e) => setReuseId(e.target.value)}
+                  className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1.5 font-mono text-[11px]"
+                >
+                  {usedPlans.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.market} · {p.side} · {p.entry}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const p = usedPlans.find((x) => x.id === reuseId) || usedPlans.at(-1);
+                    if (p) {
+                      void runAction(async () => {
+                        const newId = await onRecommit(p);
+                        setMarket(p.market);
+                        setSelectedPlanId(newId);
+                      }, 'New independent plan committed.');
                     }
-                    className="w-full py-1.5 border border-[var(--border)] rounded-md text-[11px] hover:border-[var(--fg)] cursor-pointer"
-                  >
-                    Copy committed setup
-                  </button>
-                )}
-                <div className="grid grid-cols-2 gap-2.5">
-                  <label className="space-y-1">
-                    <span className="text-[11px] text-[var(--muted)]">Side</span>
-                    <select
-                      value={calc.side}
-                      onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
-                      className="cx-select text-xs"
-                    >
-                      <option value="long">Long</option>
-                      <option value="short">Short</option>
-                    </select>
-                  </label>
-                  {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
-                    <label key={k} className="space-y-1">
-                      <span className="text-[11px] text-[var(--muted)] capitalize">{k}</span>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        value={calc[k]}
-                        onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
-                        className="cx-input font-mono text-xs"
-                      />
-                    </label>
-                  ))}
-                </div>
-                <div className="flex gap-1.5">
-                  {[25, 50, 75, 100].map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
-                      onClick={() =>
-                        setCalc({
-                          ...calc,
-                          quantity: (
-                            (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
-                            Number(calc.entry)
-                          ).toFixed(4),
-                        })
-                      }
-                      className="flex-1 py-1.5 border border-[var(--border)] rounded-md font-mono text-[11px] hover:border-[var(--fg)] disabled:opacity-40 cursor-pointer"
-                    >
-                      {pct}%
-                    </button>
-                  ))}
-                </div>
-                {calcEstimate && (
-                  <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border-y border-[var(--border)] py-2.5">
-                    <div>Margin: {money(calcEstimate.margin)}</div>
-                    <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
-                    <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
-                    <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
-                  </div>
-                )}
+                  }}
+                  className="w-full py-1.5 border border-[var(--border)] text-[11px] hover:border-[var(--fg)] cursor-pointer"
+                >
+                  Recommit setup
+                </button>
               </div>
             </details>
-          </div>
+          )}
+
+          {/* Collapsible Standalone Sizing Calculator */}
+          <details className="pt-3 border-t border-[var(--border)] text-xs">
+            <summary className="cursor-pointer font-medium text-[var(--fg)]">
+              More · Position sizing calculator
+            </summary>
+            <div className="mt-3 space-y-2.5">
+              <p className="text-[11px] text-[var(--muted)]">Estimate only. Cannot mutate committed blueprints.</p>
+              {activePlan && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCalc({
+                      entry: String(activePlan.entry),
+                      stop: String(activePlan.stop),
+                      target: String(activePlan.target),
+                      quantity: String(activePlan.size),
+                      leverage: String(activePlan.leverage),
+                      side: activePlan.side,
+                    })
+                  }
+                  className="w-full py-1 border border-[var(--border)] text-[11px] cursor-pointer"
+                >
+                  Copy committed setup
+                </button>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1">
+                  <span className="text-[11px] text-[var(--muted)]">Side</span>
+                  <select
+                    value={calc.side}
+                    onChange={(e) => setCalc({ ...calc, side: e.target.value as 'long' | 'short' })}
+                    className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-xs"
+                  >
+                    <option value="long">Long</option>
+                    <option value="short">Short</option>
+                  </select>
+                </label>
+                {(['entry', 'stop', 'target', 'quantity', 'leverage'] as const).map((k) => (
+                  <label key={k} className="space-y-1">
+                    <span className="text-[11px] text-[var(--muted)] capitalize">{k}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={calc[k]}
+                      onChange={(e) => setCalc({ ...calc, [k]: e.target.value })}
+                      className="w-full border border-[var(--border)] bg-[var(--bg)] px-2 py-1 font-mono text-xs"
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="flex gap-1">
+                {[25, 50, 75, 100].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={v.available === null || v.available <= 0 || !(Number(calc.entry) > 0)}
+                    onClick={() =>
+                      setCalc({
+                        ...calc,
+                        quantity: (
+                          (((Math.max(0, v.available ?? 0) * pct) / 100) * Number(calc.leverage)) /
+                          Number(calc.entry)
+                        ).toFixed(4),
+                      })
+                    }
+                    className="flex-1 py-1 border border-[var(--border)] font-mono text-[11px] disabled:opacity-40 cursor-pointer"
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+              {calcEstimate && (
+                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] border border-[var(--border)] p-2 bg-[var(--bg)]">
+                  <div>Margin: {money(calcEstimate.margin)}</div>
+                  <div>R/R: {calcEstimate.ratio.toFixed(2)}R</div>
+                  <div className="text-[var(--fin-down)]">Risk: {money(calcEstimate.risk)}</div>
+                  <div className="text-[var(--fin-up)]">Reward: {money(calcEstimate.reward)}</div>
+                </div>
+              )}
+            </div>
+          </details>
 
           {ticketMsg && (
             <div role="status" className="text-[11px] font-mono border border-[var(--border)] bg-[var(--bg)] p-2">
@@ -1807,172 +1747,138 @@ export function TerminalPage({
           <div className="p-4">
             {dockTab === 'positions' && (
               <>
-                <p className="text-[11px] text-[var(--muted)] mb-3">
-                  Closing or reducing an open position immediately updates your realized balance and releases reserved margin.
+                <p className="text-[11px] text-[var(--muted)] mb-2">
+                  Reduce-only exits: Closing or reducing an open position is always allowed, even during a Strict Guard block or Eclipse pause.
                 </p>
-                {!openPositions.length ? (
-                  <p className="text-xs text-[var(--muted)] py-3">No open positions yet.</p>
+                <div className="ledger-position-controls">
+                  <label>Market <select className="cx-select" aria-label="Filter open positions" value={positionMarketFilter} onChange={e => setPositionMarketFilter(e.target.value)}><option value="all">All markets</option>{positionMarkets.map(m => <option key={m} value={m}>{m}</option>)}</select></label>
+                  <span>{visiblePositions.length} of {openPositions.length} open</span>
+                </div>
+                {!visiblePositions.length ? (
+                  <p className="text-xs text-[var(--muted)]">No open positions yet.</p>
                 ) : (
-                  <div className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-                    {openPositions.map((p) => {
+                  <div className="ledger-position-scroll space-y-2">
+                    {visiblePositions.map((p) => {
                       const pv = positionValue(p, live.quotes, live.now);
-                      const mk = positionMark(p);
-                      const markPrice = pv?.mark ?? mk.price;
-                      const uPnl = pv?.pnl ?? (markPrice - p.entry) * p.remaining * (p.plan.side === 'long' ? 1 : -1);
                       const inp = reductions[p.id] || {};
-                      const exitVal = inp.price ?? String(markPrice);
+                      const exitVal = inp.price ?? String(p.entry);
                       const qtyVal = inp.quantity ?? String(p.remaining);
                       const updateRed = (vals: { price?: string; quantity?: string }) =>
                         setReductions((old) => ({ ...old, [p.id]: { ...old[p.id], ...vals } }));
 
                       return (
-                        <div key={p.id} className="py-3 space-y-2.5">
-                          <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 items-center text-xs">
+                        <details key={p.id} className="border border-[var(--border)] bg-[var(--bg)]">
+                          <summary className="px-3 py-2.5 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center text-xs cursor-pointer">
                             <div>
                               <span className="font-semibold">{p.plan.market}</span>{' '}
-                              <span
-                                className={`font-mono text-[11px] uppercase font-semibold ${
-                                  p.plan.side === 'long' ? 'text-[var(--fin-up)]' : 'text-[var(--fin-down)]'
-                                }`}
-                              >
-                                {p.plan.side} · {p.plan.leverage}×
+                              <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                                {p.plan.side} · {p.plan.leverage}x
                               </span>
                             </div>
                             <div className="font-mono">Qty {p.remaining}</div>
                             <div className="font-mono">Entry {money(p.entry)}</div>
-                            <div className="font-mono">
-                              Mark {money(markPrice)}
-                              {!pv && <span className="text-[10px] text-[var(--muted)] ml-1">(est)</span>}
-                            </div>
+                            <div className="font-mono">Mark {money(pv?.mark ?? null)}</div>
                             <div
                               className={`font-mono font-semibold ${
-                                uPnl > 0
+                                (pv?.pnl ?? 0) > 0
                                   ? 'text-[var(--fin-up)]'
-                                  : uPnl < 0
+                                  : (pv?.pnl ?? 0) < 0
                                     ? 'text-[var(--fin-down)]'
                                     : ''
                               }`}
                             >
-                              {uPnl > 0 ? '+' : uPnl < 0 ? '−' : ''}
-                              {money(Math.abs(uPnl))}
+                              uPnL {money(pv?.pnl ?? null)}
                             </div>
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                type="button"
-                                disabled={busy || !(markPrice > 0)}
-                                onClick={() =>
-                                  void runAction(
-                                    () =>
-                                      onAction({
-                                        type: 'reduce',
-                                        id: p.id,
-                                        price: markPrice,
-                                        quantity: 'all',
-                                        at: nowIso(),
-                                      }),
-                                    `Position closed @ ${money(markPrice)}. Realized balance updated.`
-                                  )
-                                }
-                                className="px-3 py-1.5 rounded-md bg-[var(--accent)] text-[var(--accent-fg)] text-[11px] font-semibold disabled:opacity-40 cursor-pointer"
-                              >
-                                Close @ Mark
-                              </button>
+                            <div className="text-right font-mono text-[11px] underline">Manage</div>
+                          </summary>
+                          <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-elevated)] flex flex-wrap items-end gap-3 text-xs">
+                            <label className="space-y-1">
+                              <span className="text-[11px] text-[var(--muted)]">Simulated Exit Price</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={exitVal}
+                                onChange={(e) => updateRed({ price: e.target.value })}
+                                className="block w-36 border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-1.5 font-mono"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={!freshQuote(live.quotes[p.plan.market], live.now)}
+                              onClick={() => {
+                                const fq = freshQuote(live.quotes[p.plan.market], live.now);
+                                if (fq) updateRed({ price: String(fq.price) });
+                              }}
+                              className="px-3 py-2 border border-[var(--border)] text-[12px] cursor-pointer"
+                            >
+                              Use spot mark
+                            </button>
+                            <label className="space-y-1">
+                              <span className="text-[11px] text-[var(--muted)]">Reduce Qty</span>
+                              <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                value={qtyVal}
+                                onChange={(e) => updateRed({ quantity: e.target.value })}
+                                className="block w-28 border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-1.5 font-mono"
+                              />
+                            </label>
+                            <div className="flex gap-1">
+                              {[25, 50, 75, 100].map((pct) => (
+                                <button
+                                  key={pct}
+                                  type="button"
+                                  onClick={() => updateRed({ quantity: String((p.remaining * pct) / 100) })}
+                                  className="px-2 py-1.5 border border-[var(--border)] font-mono text-[11px] cursor-pointer"
+                                >
+                                  {pct}%
+                                </button>
+                              ))}
                             </div>
+                            <button
+                              type="button"
+                              disabled={busy || !(Number(exitVal) > 0) || !(Number(qtyVal) > 0) || Number(qtyVal) > p.remaining}
+                              onClick={() =>
+                                void runAction(
+                                  () =>
+                                    onAction({
+                                      type: 'reduce',
+                                      id: p.id,
+                                      price: Number(exitVal),
+                                      quantity: Number(qtyVal),
+                                      at: nowIso(),
+                                    }),
+                                  'Position reduced.'
+                                )
+                              }
+                              className="px-3 py-1.5 bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
+                            >
+                              Reduce
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy || !(Number(exitVal) > 0)}
+                              onClick={() =>
+                                void runAction(
+                                  () =>
+                                    onAction({
+                                      type: 'reduce',
+                                      id: p.id,
+                                      price: Number(exitVal),
+                                      quantity: 'all',
+                                      at: nowIso(),
+                                    }),
+                                  'Position closed.'
+                                )
+                              }
+                              className="px-3 py-1.5 border border-[var(--border-strong)] font-medium hover:border-[var(--fg)] cursor-pointer"
+                            >
+                              Close 100%
+                            </button>
                           </div>
-
-                          <details className="text-xs">
-                            <summary className="cursor-pointer text-[11px] text-[var(--muted)] hover:text-[var(--fg)] w-fit">
-                              Partial reduce or custom exit price
-                            </summary>
-                            <div className="pt-2.5 flex flex-wrap items-end gap-3 text-xs">
-                              <label className="space-y-1">
-                                <span className="text-[11px] text-[var(--muted)]">Simulated Exit Price</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={exitVal}
-                                  onChange={(e) => updateRed({ price: e.target.value })}
-                                  className="cx-input block w-36 font-mono"
-                                />
-                              </label>
-                              <button
-                                type="button"
-                                disabled={!freshQuote(live.quotes[p.plan.market], live.now)}
-                                onClick={() => {
-                                  const fq = freshQuote(live.quotes[p.plan.market], live.now);
-                                  if (fq) updateRed({ price: String(fq.price) });
-                                }}
-                                className="px-3 py-2 rounded-md border border-[var(--border)] text-[11px] cursor-pointer"
-                              >
-                                Use spot mark
-                              </button>
-                              <label className="space-y-1">
-                                <span className="text-[11px] text-[var(--muted)]">Reduce Qty</span>
-                                <input
-                                  type="number"
-                                  min="0"
-                                  step="any"
-                                  value={qtyVal}
-                                  onChange={(e) => updateRed({ quantity: e.target.value })}
-                                  className="cx-input block w-28 font-mono"
-                                />
-                              </label>
-                              <div className="flex gap-1">
-                                {[25, 50, 75, 100].map((pct) => (
-                                  <button
-                                    key={pct}
-                                    type="button"
-                                    onClick={() => updateRed({ quantity: String((p.remaining * pct) / 100) })}
-                                    className="px-2 py-1.5 rounded border border-[var(--border)] font-mono text-[11px] cursor-pointer"
-                                  >
-                                    {pct}%
-                                  </button>
-                                ))}
-                              </div>
-                              <button
-                                type="button"
-                                disabled={busy || !(Number(exitVal) > 0) || !(Number(qtyVal) > 0) || Number(qtyVal) > p.remaining}
-                                onClick={() =>
-                                  void runAction(
-                                    () =>
-                                      onAction({
-                                        type: 'reduce',
-                                        id: p.id,
-                                        price: Number(exitVal),
-                                        quantity: Number(qtyVal),
-                                        at: nowIso(),
-                                      }),
-                                    'Position reduced. Balance updated.'
-                                  )
-                                }
-                                className="px-3 py-2 rounded-md bg-[var(--accent)] text-[var(--accent-fg)] font-medium disabled:opacity-40 cursor-pointer"
-                              >
-                                Reduce
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busy || !(Number(exitVal) > 0)}
-                                onClick={() =>
-                                  void runAction(
-                                    () =>
-                                      onAction({
-                                        type: 'reduce',
-                                        id: p.id,
-                                        price: Number(exitVal),
-                                        quantity: 'all',
-                                        at: nowIso(),
-                                      }),
-                                    'Position closed. Realized balance updated.'
-                                  )
-                                }
-                                className="px-3 py-2 rounded-md border border-[var(--border-strong)] font-medium hover:border-[var(--fg)] cursor-pointer"
-                              >
-                                Close 100%
-                              </button>
-                            </div>
-                          </details>
-                        </div>
+                        </details>
                       );
                     })}
                   </div>
@@ -2029,11 +1935,11 @@ export function TerminalPage({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
                 {[
                   ['Realized Balance', money(v.balance)],
-                  ['Est. Equity', money(effectiveEquity)],
+                  ['Estimated Equity', money(v.equity)],
                   ['Reserved Margin', money(v.used)],
-                  ['Available Margin', money(effectiveAvailable)],
+                  ['Available Margin', money(v.available)],
                 ].map(([label, val]) => (
-                  <div key={label} className="border-t border-[var(--border)] pt-3">
+                  <div key={label} className="border border-[var(--border)] bg-[var(--bg)] p-3">
                     <div className="font-sans text-[11px] text-[var(--muted)]">{label}</div>
                     <div className="text-sm font-semibold mt-1">{val}</div>
                   </div>

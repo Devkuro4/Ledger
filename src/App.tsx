@@ -1,3 +1,5 @@
+import { useLivePrices } from './live-prices';
+import { pendingPaperExits, applyPaperExits } from './auto-exits';
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -25,7 +27,7 @@ import { createPreviewSeed } from './preview-seed';
 import type { Plan } from './engine';
 import { freshPaper, type Paper } from './paper';
 import { readSession, writeSession, sessionKey } from './paper-persistence';
-import { freshGuard, updateGuard, migrateGuard } from './guard-model';
+import { freshGuard, updateGuard } from './guard-model';
 import { freshCommitment } from './commit-model';
 import {
   decodeCoaching,
@@ -41,6 +43,7 @@ import { canonical } from './journal-sync';
 
 import { LandingPage } from './components/LandingPage';
 import { AppShell } from './components/AppShell';
+import { WorkspaceOnboarding } from './components/WorkspaceOnboarding';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OverviewPage } from './components/OverviewPage';
 import { TerminalPage } from './components/TerminalPage';
@@ -59,8 +62,6 @@ import {
   WALKTHROUGH_STEPS,
   type WalkthroughStepId,
 } from './components/PracticeWalkthrough';
-import { EmotionalCheckInModal } from './components/EmotionalCheckInModal';
-import { WorkspaceOnboarding } from './components/WorkspaceOnboarding';
 
 const PAGES = [
   'Home',
@@ -95,11 +96,13 @@ function readLocalWorkspace(): Workspace {
     if (!saved.guardState) {
       const defaults = freshGuard();
       const rules = { ...defaults.rules, ...saved.rules };
-      if ((rules.mode as string) === 'strict') rules.mode = 'coach';
-      saved.guardState = updateGuard(defaults, rules, 0, Date.now());
+      const state = updateGuard(defaults, rules, 0, Date.now());
+      saved.guardState = {
+        ...state,
+        lockedUntil: Math.max(0, saved.lockedUntil || 0),
+      };
+      saved.rules = rules;
     }
-    saved.guardState = migrateGuard(saved.guardState);
-    saved.rules = saved.guardState.rules;
     return saved;
   } catch {
     return DEFAULT_SEED.workspace;
@@ -166,36 +169,17 @@ export default function App() {
   const [walletAddress, setWalletAddress] = useState('');
   const [journalEpoch, setJournalEpoch] = useState(0);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => {
+    try { return localStorage.getItem('ledger-onboarding-done') !== '1'; } catch { return true; }
+  });
+  const dismissOnboarding = useCallback(() => {
+    setOnboardingOpen(false);
+    try { localStorage.setItem('ledger-onboarding-done', '1'); } catch {}
+  }, []);
   const [walkthroughStep, setWalkthroughStep] = useState(0);
   const [guardBlockedDemo, setGuardBlockedDemo] = useState(false);
   const [practicePlanId, setPracticePlanId] = useState('');
   const [practiceExecId, setPracticeExecId] = useState('');
-  const [checkInOpen, setCheckInOpen] = useState(() => {
-    try {
-      return sessionStorage.getItem('ledger-entry-checkin-done') !== '1';
-    } catch {
-      return true;
-    }
-  });
-  const dismissCheckIn = useCallback(() => {
-    setCheckInOpen(false);
-    try {
-      sessionStorage.setItem('ledger-entry-checkin-done', '1');
-    } catch {}
-  }, []);
-  const [onboardingOpen, setOnboardingOpen] = useState(() => {
-    try {
-      return localStorage.getItem('ledger-onboarding-done') !== '1';
-    } catch {
-      return true;
-    }
-  });
-  const dismissOnboarding = useCallback(() => {
-    setOnboardingOpen(false);
-    try {
-      localStorage.setItem('ledger-onboarding-done', '1');
-    } catch {}
-  }, []);
   const cloud = useRef<AccountController | null>(null);
 
   // Supabase auth session listener
@@ -423,6 +407,25 @@ export default function App() {
     return next;
   };
 
+  // Keep the shared quote feed alive on every workspace page, including Eclipse.
+  const exitFeed = useLivePrices();
+  const exitPending = useRef(false);
+  const exitRetryAt = useRef(0);
+  useEffect(() => {
+    if (!ready || landing || !w.profile || busy || exitPending.current || Date.now() < exitRetryAt.current) return;
+    if (!local && (!session || profileLoading || loadedUser !== session.user.id || !cloud.current)) return;
+    const ticks = pendingPaperExits(paper, exitFeed.quotes, Date.now());
+    if (!ticks.length) return;
+    exitPending.current = true;
+    void commit(j => applyPaperExits(j, ticks)).then(next => {
+      const closed = next.paper.positions.filter(p => ticks.some(t => t.positionId === p.id) && p.status === 'closed');
+      if (closed.length) setNotice(closed.length === 1 ? `Paper position closed automatically · ${closed[0].exitReason === 'stop' ? 'Stop loss' : closed[0].exitReason === 'target' ? 'Take profit' : 'Closed'}` : `${closed.length} paper positions closed`);
+    }).catch(e => {
+      exitRetryAt.current = Date.now() + 3000;
+      setNotice(`Automatic paper exit pending: ${e instanceof Error ? e.message : String(e)}`);
+    }).finally(() => { exitPending.current = false; });
+  }, [exitFeed, paper, ready, landing, w.profile, busy, local, session, profileLoading, loadedUser]);
+
   const savePlan = async (p: Plan) => {
     await commit((j) => appendPlan(j, p));
     setNotice(p.draft ? 'Draft saved.' : 'Plan committed. Original history retained.');
@@ -484,7 +487,6 @@ export default function App() {
   };
 
   const handlePage = useCallback((destination: string) => {
-    setSelected('');
     setPage(destination);
     setNotice('');
   }, [setPage]);
@@ -514,7 +516,7 @@ export default function App() {
     }
     if (stepId === 'guard') {
       if (!guardBlockedDemo) {
-        if (practiceGuard().allowed) throw Error("Practice Guard failed to flag the oversized entry.");
+        if (practiceGuard().allowed) throw Error("Practice Guard failed to block the oversized entry.");
         setGuardBlockedDemo(true);
         setPage('Guard');
         return;
@@ -621,10 +623,6 @@ export default function App() {
       setSelected('');
       setReviewExecution('');
       setLocal(!supabase);
-      try {
-        sessionStorage.removeItem('ledger-entry-checkin-done');
-      } catch {}
-      setCheckInOpen(true);
       setLanding(true);
       setPage('Home');
     });
@@ -686,7 +684,6 @@ export default function App() {
             setW(DEFAULT_SEED.workspace);
             setPaper(DEFAULT_SEED.paper);
           }
-          dismissOnboarding();
           setLocal(true);
           setLanding(false);
           startPracticeGuide();
@@ -980,7 +977,6 @@ export default function App() {
       onOpenLanding={() => setLanding(true)}
       onStartPractice={startPracticeGuide}
       onOpenOnboarding={() => setOnboardingOpen(true)}
-      onOpenCheckIn={() => setCheckInOpen(true)}
       isSignedIn={Boolean(session && !local)}
       recoveryActive={w.recovery.active}
       walkthrough={
@@ -997,6 +993,17 @@ export default function App() {
             }}
             onClose={() => setWalkthroughOpen(false)}
           />
+        ) : onboardingOpen ? (
+          <WorkspaceOnboarding
+      open={onboardingOpen && !walkthroughOpen}
+      busy={busy}
+      onClose={dismissOnboarding}
+      onNavigate={handlePage}
+      onStartPractice={startPracticeGuide}
+      page={page}
+      positions={paper.positions}
+      onReview={openExecution}
+    />
         ) : undefined
       }
     >
@@ -1050,7 +1057,7 @@ export default function App() {
           preferredPlan={selected}
           initialMarket={preferredMarket}
           onLantern={() => handlePage('Lantern')}
-          renderLantern={(context) => <TerminalLantern w={w} paper={paper} signedIn={Boolean(session && !local)} onSave={saveLanternCoaching} context={context} onOpenLantern={() => handlePage('Lantern')} />}
+          renderLantern={(context) => <TerminalLantern w={w} signedIn={Boolean(session && !local)} onSave={saveLanternCoaching} context={context} onOpenLantern={() => handlePage('Lantern')} />}
           onReplay={(id) => openExecution('Replay', id)}
         />
       )}
@@ -1070,8 +1077,7 @@ export default function App() {
             const plan = w.plans.find((item) => item.id === id);
             if (plan) setPreferredMarket(plan.market);
             setSelected(id);
-            setPage('Trade');
-            setNotice('');
+            handlePage('Trade');
           }}
         />
       )}
@@ -1082,7 +1088,7 @@ export default function App() {
           equity={paper.equity}
           busy={busy}
           onOpenTrade={() => handlePage('Trade')}
-          onSave={async (r, version) => {
+          onSave={async (r, version, hours) => {
             setBusy(true);
             try {
               await commit((j) => ({
@@ -1091,7 +1097,8 @@ export default function App() {
                   j.guardState ?? freshGuard(),
                   r,
                   version,
-                  Date.now()
+                  Date.now(),
+                  hours
                 ),
               }));
               setNotice('Guard constitution saved.');
@@ -1171,7 +1178,6 @@ export default function App() {
       {page === 'Lantern' && (
         <LanternPage
           w={w}
-          paper={paper}
           signedIn={Boolean(session && !local)}
           onSaveCoaching={saveLanternCoaching}
         />
@@ -1253,31 +1259,7 @@ export default function App() {
         </div>
       )}
     </AppShell>
-    <WorkspaceOnboarding
-      open={onboardingOpen && !walkthroughOpen}
-      busy={busy}
-      onClose={dismissOnboarding}
-      onNavigate={handlePage}
-      onStartPractice={startPracticeGuide}
-    />
-    <EmotionalCheckInModal
-      open={checkInOpen && !walkthroughOpen && !onboardingOpen}
-      displayName={w.profile.display_name}
-      todayCount={
-        getBehavior(w).checkIns.filter((c) => c.at.slice(0, 10) === new Date().toISOString().slice(0, 10)).length
-      }
-      onClose={dismissCheckIn}
-      onSubmit={async (value) => {
-        await ledgerAction({
-          type: 'check-in',
-          id: crypto.randomUUID(),
-          at: new Date().toISOString(),
-          value,
-        });
-        dismissCheckIn();
-        setNotice('Emotional check-in saved to Journal.');
-      }}
-    />
+    
     </LanternChatProvider>
   );
 }

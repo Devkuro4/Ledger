@@ -189,15 +189,15 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
             {weekly.recent.count} vs {weekly.previous.count} trades
           </span>
         </summary>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           <div className="space-y-3">
-            <div className="grid grid-cols-2 border-y border-[var(--cx-line)] divide-x divide-[var(--cx-line)] cx-m">
-              <div className="py-3 pr-3">
+            <div className="grid grid-cols-2 gap-3 cx-m">
+              <div className="border border-[var(--cx-line)] rounded-xl p-3">
                 <div className="font-sans text-[11px] text-[var(--cx-muted)]">Recent 7 Days</div>
                 <div className="text-lg font-semibold mt-1">{weekly.recent.score ?? '—'} / 100</div>
                 <div className="text-[11px] text-[var(--cx-muted)]">{weekly.recent.count} assessed trades</div>
               </div>
-              <div className="py-3 pl-4">
+              <div className="border border-[var(--cx-line)] rounded-xl p-3">
                 <div className="font-sans text-[11px] text-[var(--cx-muted)]">Previous 7 Days</div>
                 <div className="text-lg font-semibold mt-1">{weekly.previous.score ?? '—'} / 100</div>
                 <div className="text-[11px] text-[var(--cx-muted)]">{weekly.previous.count} assessed trades</div>
@@ -211,7 +211,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
 
           <section className="space-y-2.5">
             <div className="cx-k">Milestones &amp; Risk Discipline</div>
-            <div className="border-y border-[var(--cx-line)] py-3 cx-m">
+            <div className="border border-[var(--cx-line)] rounded-xl p-3 cx-m">
               {totalRisk - failedRisk} / {totalRisk} known risk checks respected your planned risk limit over the last{' '}
               {windowDays} days.
             </div>
@@ -331,11 +331,14 @@ export function EclipsePage({
   return (
     <div className="cx-page calm-eclipse">
       <section className="eclipse-sanctuary">
-        <div className="eclipse-orbit">
+        <section className="eclipse-orbit eclipse-breathing-first" aria-label="Breathing exercise">
+          <div className="cx-k">Eclipse · Guided breathing</div>
+          <h2>Find your rhythm.</h2>
           <WorkspaceButton aria-label="Toggle breathing guide" aria-pressed={phase !== 'rest'} className="eclipse-disc" data-phase={phase}
             onClick={() => setPhase(p => p === 'rest' ? 'in' : 'rest')} title="Toggle breathing guide" />
-          <span className="eclipse-breathe-label">{phase === 'in' ? 'Breathe in · 4 seconds' : phase === 'out' ? 'Breathe out · 6 seconds' : 'A moment for yourself'}</span>
-        </div>
+          <span className="eclipse-breathe-label" aria-live="polite">{phase === 'in' ? 'Breathe in · 4 seconds' : phase === 'out' ? 'Breathe out · 6 seconds' : 'Breathe in for 4 · Out for 6'}</span>
+          <WorkspaceButton type="button" className="cx-pill cx-pill-btn" onClick={() => setPhase(p => p === 'rest' ? 'in' : 'rest')}>{phase === 'rest' ? 'Start breathing' : 'End session'}</WorkspaceButton>
+        </section>
         <div className="eclipse-content">
         <div className="space-y-2">
           <div className="cx-k">
@@ -471,56 +474,42 @@ export function EclipsePage({
         </div>
       </section>
 
-      <div className="space-y-0">
-        <details className="calm-recovery-details">
-          <summary>
-            <span>More · Pause status &amp; recovery history</span>
-            <span className="cx-k">{r.active ? 'Entries paused' : 'Entries open'}</span>
-          </summary>
-          <div className="space-y-4">
-            <section className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--cx-line)] pb-4">
-              <div className="space-y-1">
-                <div className="cx-k">Trading pause status</div>
-                <div className="text-sm font-medium text-[var(--cx-text)]">
-                  {r.active ? 'New entries paused · Closing positions is still available' : 'Entries open · Voluntary pause off'}
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <WorkspaceButton
-                  type="button"
-                  onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
-                  className="cx-pill cx-pill-btn"
-                >
-                  {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
-                </WorkspaceButton>
-              </div>
-            </section>
-
-            <details className="cx-details">
-              <summary>
-                <span>Recent deviations</span>
-                <span className="cx-k">{completed.filter(Boolean).length} / {ECLIPSE_STEPS.length} steps</span>
-              </summary>
-              <p className="cx-m text-xs text-[var(--cx-muted)]">
-                Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
-              </p>
-            </details>
-
-            <section className="space-y-2 pt-1">
-              <div className="cx-k">Recovery context · recorded history</div>
-              <p className="text-xs leading-relaxed text-[var(--cx-subtle)]">{b.rapid > 0 || b.largerAfterLoss > 0 || b.violations > 0 ? `Your records include ${b.rapid} rapid post-loss entries, ${b.largerAfterLoss} larger same-market entries after losses and ${b.violations} recorded rule violations. These are observations, not evidence of your emotional state. Consider a voluntary break if useful.` : 'No such patterns are currently recorded. You can still take a break whenever you choose.'}</p>
-              <WorkspaceButton type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</WorkspaceButton>
-            </section>
+      <details className="calm-recovery-details"><summary>Pause status &amp; recovery history</summary>
+      {/* Pause Status & Controls */}
+      <section className="cx-g flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="cx-k">Trading pause status</div>
+          <div className="text-sm font-medium">
+            {r.active ? 'New entries paused · Closing positions is still available' : 'Entries open · Voluntary pause off'}
           </div>
-        </details>
-        <details className="calm-recovery-details">
-          <summary>
-            <span>More · Reflect with Lantern</span>
-            <span className="cx-k">Guided Q&amp;A</span>
-          </summary>
-          <LanternConversation w={w} paper={paper} signedIn={signedIn} onSave={onSaveCoaching} recovery />
-        </details>
-      </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <WorkspaceButton
+            type="button"
+            onClick={() => setPhase((p) => (p === 'rest' ? 'in' : 'rest'))}
+            className="cx-pill cx-pill-btn"
+          >
+            {phase === 'rest' ? 'Start breathing guide' : 'Stop breathing guide'}
+          </WorkspaceButton>
+        </div>
+      </section>
+
+      <details className="cx-details">
+        <summary>
+          <span>Recent deviations</span>
+          <span className="cx-k">{completed.filter(Boolean).length} / {ECLIPSE_STEPS.length} steps</span>
+        </summary>
+        <p className="cx-m text-xs text-[var(--cx-muted)]">
+          Leverage over plan: {b.leverage} · Rapid re-entries (&lt;15m): {b.rapid} · Unmatched records: {b.unmatched}
+        </p>
+      </details>
+      <section className="cx-g space-y-2">
+        <div className="cx-k">Recovery context · recorded history</div>
+        <p>{b.rapid > 0 || b.largerAfterLoss > 0 || b.violations > 0 ? `Your records include ${b.rapid} rapid post-loss entries, ${b.largerAfterLoss} larger same-market entries after losses and ${b.violations} recorded rule violations. These are observations, not evidence of your emotional state. Consider a voluntary break if useful.` : 'No such patterns are currently recorded. You can still take a break whenever you choose.'}</p>
+        <WorkspaceButton type="button" className="cx-pill cx-pill-btn" onClick={onJournal}>Review recovery history in Journal</WorkspaceButton>
+      </section>
+      </details>
+      <details className="calm-recovery-details"><summary>Reflect with Lantern</summary><LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery /></details>
     </div>
   );
 }

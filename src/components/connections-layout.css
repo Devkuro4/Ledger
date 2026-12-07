@@ -15,8 +15,9 @@
 .connections-field { display:grid; gap:8px; min-width:0; }
 .connections-field input,.connections-field select,.connections-more textarea { width:100%; min-width:0; }
 .connections-copy { line-height:1.65; overflow-wrap:anywhere; }
-.connections-more { min-width:0; }
-.connections-more[open] > summary + * { margin-top:14px; }
+.connections-more { border-top:1px solid var(--line); padding-top:14px; min-width:0; }
+.connections-more summary { cursor:pointer; font-size:13px; color:var(--foreground); }
+.connections-more[open] summary { margin-bottom:16px; }
 .connections-actions { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
 .connections-watch { display:grid; gap:12px; }
 @media(max-width:700px){ .calm-connections { gap:28px; } .connections-sources,.connections-fields { grid-template-columns:minmax(0,1fr); } .connections-stats { gap:10px; } .connections-stats strong { font-size:15px; } .connections-source { gap:9px; } }

@@ -34,9 +34,10 @@ const SYSTEMS = [
     title: 'Layered Risk Protection',
     icon: ShieldCheck,
     summary:
-      'Enforce personal constitution limits across leverage, per-trade risk, daily drawdown, cooldowns, and scheduled rest days in Observer or Coach mode.',
+      'Enforce personal constitution limits across leverage, per-trade risk, daily drawdown, cooldowns, and scheduled rest days in Observer, Coach, or Strict mode.',
     points: [
       'Selectable risk limits with rule and lock details',
+      'Optional time-locked strict commitments preventing impulsive rule loosening',
       'Risk-reducing partial exits and position closes are never blocked',
     ],
   },
@@ -211,7 +212,7 @@ export function LandingPage({
 
         <section id="preview" aria-label="Ledger design preview">
           <iframe
-            title="Explore the seven LEDGER screens using sample data"
+            title="Explore the seven Ledger screens using sample data"
             src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}
             loading="lazy"
             className="block w-full border-0 bg-black"
@@ -296,7 +297,7 @@ export function LandingPage({
         </section>
 
         <details className="border-t border-[var(--border)]">
-          <summary className="mx-auto max-w-[1360px] cursor-pointer px-6 py-5 text-sm font-medium">More about LEDGER</summary>
+          <summary className="mx-auto max-w-[1360px] cursor-pointer px-6 py-5 text-sm font-medium">More about Ledger</summary>
         {/* Workflow Demonstration */}
         <section id="workflow" className="border-t border-[var(--border)] bg-[var(--bg-elevated)] py-20">
           <div className="max-w-[1360px] mx-auto px-6">

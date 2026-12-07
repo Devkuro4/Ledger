@@ -4,7 +4,7 @@ import {freshPaper,fillAssessment,openPaper,fillBounds} from '../src/paper.ts';
 import type {Plan,Rules} from '../src/engine.ts';
 const now='2026-12-06T20:00:00Z';
 const p:Plan={id:'audit',accountId:'preview',market:'SOL-PERP',side:'long',entry:150,entryMin:150,entryMax:150,stop:147,target:159,size:1,leverage:3,rationale:'Test',committedAt:'2026-12-06T19:00:00Z'};
-const r:Rules={mode:'coach',maxRiskPct:2,maxDailyLossPct:10,maxTrades:5,maxLeverage:5,requirePlan:true};
+const r:Rules={mode:'strict',maxRiskPct:2,maxDailyLossPct:10,maxTrades:5,maxLeverage:5,requirePlan:true};
 test('equal bounds retain point-entry tolerance in both directions',()=>{for(const price of [149.8,150,150.4]){assert.equal(fillAssessment(freshPaper(),r,p,price,now).allowed,true);assert.equal(openPaper(freshPaper(),r,p,price,'fill',now).positions[0].entry,price);}assert.throws(()=>openPaper(freshPaper(),r,p,153,'fill',now),/outside planned entry/);});
 test('explicit nonzero range is not expanded',()=>{const range={...p,entryMin:149.9,entryMax:150.1};assert.deepEqual(fillBounds(range),[149.9,150.1]);assert.equal(fillAssessment(freshPaper(),r,range,150.4,now).allowed,false);});
 test('committed risk cap is independent of tolerance',()=>{const capped={...p,riskLimit:3};assert.equal(fillAssessment(freshPaper(),r,capped,149.8,now).allowed,true);assert.equal(fillAssessment(freshPaper(),r,capped,150.4,now).allowed,false);assert.throws(()=>openPaper(freshPaper(),r,capped,150.4,'fill',now),/Planned risk limit/);});

@@ -163,7 +163,8 @@ export function OverviewPage({
   };
 
   const pauseActive = w.recovery.active;
-  const entryStatus = pauseActive ? 'entries paused' : 'open';
+  const guardLocked = guard.lockedUntil > live.now;
+  const entryStatus = pauseActive ? 'entries paused' : guardLocked ? 'locked' : 'open';
   const guardModeText = guard.rules.mode.charAt(0).toUpperCase() + guard.rules.mode.slice(1);
 
   return (

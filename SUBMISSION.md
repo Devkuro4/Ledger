@@ -8,7 +8,7 @@ The hackathon release uses virtual USD collateral (a new empty paper account beg
 
 ## Three-minute demo
 1. Open the deployed app in a fresh browser, use local preview or sign in. Show the paper trading indicator, inline Market Watch and virtual balance. Explain live reference quotes versus simulated fills.
-2. Open Commit. Select a supported market and enter a valid entry/stop/target, size, leverage, risk limit and rationale. Use the guided practice if feeds are unavailable; label its scenario prices as simulated. Show Guard's rule evaluation and a permitted entry. Never represent a reference quote as a confirmed fill on a venue.
+2. Open Commit. Select a supported market and enter a valid entry/stop/target, size, leverage, risk limit and rationale. Use the guided practice if feeds are unavailable; label its scenario prices as simulated. Show Guard's strict rule evaluation and a permitted entry. Never represent a reference quote as a confirmed fill on a venue.
 3. Open Trade, show chart, order book, plan and ticket. If available, select Phoenix perps as a separate order book; if unavailable, show its unavailable state or choose Coinbase explicitly. Execute the paper position. Show P&L, position size and the ability to reduce or close.
 4. Open Eclipse and voluntarily pause new entries; reduce or close the position during the pause. Open Journal and Replay, then Mirror and Progress. Show actual recorded plan adherence and execution evidence, not a manufactured discipline score.
 5. Ask Lantern about the recorded trade using Mini Lantern or the main chat after consenting. If AI is unavailable, show deterministic review instead. Optionally connect Solflare or Phantom under Connections; do not deposit or sign an order. Finish with “Master the trader, not just the trade.”
@@ -17,7 +17,7 @@ The hackathon release uses virtual USD collateral (a new empty paper account beg
 - Install Node >=22.12. Run `npm ci`, `npm test`, `npm run lint`, `npm run build` and `python -m unittest discover -s tools -p 'test_*.py'`. On PowerShell use `npm.cmd` if necessary.
 - Apply existing Supabase migrations 001–006 only if not already applied, on the intended project; review `supabase/verify_journal_security.sql`. Verify cross-account isolation. No new migration is required for this release.
 - Keep existing environment files outside Git. Frontend Render: `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. Backend: exact `FRONTEND_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GROQ_API_KEY`, `GROQ_MODEL`, and existing `SOLANA_NETWORK=devnet` / `HELIUS_RPC_URL` if required by hosting configuration. Internal Devnet helpers are retained for future work, not exposed as trading features.
-- Deploy frontend and backend together. Confirm `/health`, guest market endpoints, signed-in coaching, denial of anonymous protected requests, session refresh, account isolation and cross-device sync. Test desktop/mobile, full paper entry and exit, Coach warning acknowledgement, Eclipse reduction, reload, exports and import deduplication. Verify live Phoenix data, both wallet connections and voice support only if demonstrating them.
+- Deploy frontend and backend together. Confirm `/health`, guest market endpoints, signed-in coaching, denial of anonymous protected requests, session refresh, account isolation and cross-device sync. Test desktop/mobile, full paper entry and exit, strict rejection, Eclipse reduction, reload, exports and import deduplication. Verify live Phoenix data, both wallet connections and voice support only if demonstrating them.
 - Submit repo, working URL, short demo video, description and disclosures through https://hackathons.solana.com/. Confirm track eligibility and deadline directly with organizers: simulated trading does not prove native Solana execution, and paper-only eligibility is not established by this release. No submission has been made.
 
 ## Sponsor disclosure
@@ -26,4 +26,4 @@ Phoenix: optional public order-book integration; no execution, collateral or fil
 References: https://www.phoenix.trade/learn/trade-perps-with-api ; https://github.com/Ellipsis-Labs/rise-public ; https://docs.solflare.com/solflare/technical/integrate-solflare ; https://docs.phantom.com/ .
 
 ## Verification
-See `docs/history/PAPER_RELEASE_TEST_RESULTS.txt` for historical test outcomes, and run `npm test`, `npm run lint`, and `npm run build` for current verification. This is a source release, not evidence of a deployed live service or an accepted hackathon submission.
+See `PAPER_RELEASE_TEST_RESULTS.txt` for current test and build outcomes. This is a source release, not evidence of a deployed live service or an accepted hackathon submission.

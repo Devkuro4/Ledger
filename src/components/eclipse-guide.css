@@ -91,3 +91,10 @@
   opacity: .55;
   cursor: default;
 }
+
+/* Breathing is the first full-width Eclipse experience. */
+.ledger-shell .calm-eclipse .eclipse-sanctuary { display:flex; flex-direction:column; align-items:center; }
+.ledger-shell .calm-eclipse .eclipse-breathing-first { width:100%; text-align:center; gap:18px; padding:20px 12px 28px; border-bottom:1px solid var(--border,var(--cx-line)); }
+.eclipse-breathing-first h2 { font-size:clamp(22px,4vw,34px); font-weight:500; margin:0 0 10px; }
+.eclipse-breathing-first .eclipse-disc { margin:16px auto; }
+@media(prefers-reduced-motion:reduce){.eclipse-breathing-first .eclipse-disc { transition:none; transform:none; }}
