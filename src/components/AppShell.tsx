@@ -64,6 +64,6 @@ export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedI
     {recoveryActive && page !== 'Eclipse' && <div className="workspace-pause-banner"><span>New entries paused · Closing positions stays available</span><WorkspaceButton onClick={() => selectPage('Eclipse')}>Open Eclipse</WorkspaceButton></div>}
     {walkthrough}
     <main ref={content} tabIndex={-1} className={page === 'Trade' ? 'ledger-main' : 'cx-stage-wrap'} aria-label={PAGE_LABELS[page] ?? page}>{children}</main>
-    <nav className="workspace-mobile-nav" aria-label="Mobile pages">{primary}</nav>
+    <nav className="workspace-mobile-nav" aria-label="Mobile pages">{['Home','Trade','Commit','Journal'].filter(item=>pages.includes(item)).map(item=>{const Icon=PAGE_ICONS[item];return <WorkspaceButton key={item} className="workspace-nav-item" aria-current={page===item?'page':undefined} onClick={()=>selectPage(item)}><Icon size={19}/><span>{item==='Commit'?'Plan':item}</span></WorkspaceButton>;})}<WorkspaceButton className="workspace-nav-item" aria-label="More workspace pages" onClick={()=>drawer.current?.showModal()}><Menu size={19}/><span>More</span></WorkspaceButton></nav>
   </div>;
 }

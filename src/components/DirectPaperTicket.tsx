@@ -5,8 +5,8 @@ import type {TradeAction} from '../account-transactions';
 import type {Quote} from '../valuation';
 const money=(n:number)=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const field='w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 text-xs font-mono';
-export function DirectPaperTicket({book,rules,guardVersion,market,quote,lastObservedPrice,recovery,busy,onAction}:{book:Paper;rules:Rules;guardVersion:number;market:string;quote:Quote|null;lastObservedPrice?:number;recovery:boolean;busy:boolean;onAction:(action:TradeAction)=>Promise<void>}){
- const [side,S]=useState<Side>('long'),[size,Q]=useState<string|null>(null),[leverage,L]=useState('1'),[stop,X]=useState(''),[target,T]=useState(''),[manual,M]=useState<string|null>(null),[ack,A]=useState('');
+export function DirectPaperTicket({book,rules,guardVersion,market,quote,lastObservedPrice,recovery,busy,onAction,initialSide='long'}:{initialSide?:Side;book:Paper;rules:Rules;guardVersion:number;market:string;quote:Quote|null;lastObservedPrice?:number;recovery:boolean;busy:boolean;onAction:(action:TradeAction)=>Promise<void>}){
+ const [side,S]=useState<Side>(initialSide),[size,Q]=useState<string|null>(null),[leverage,L]=useState('1'),[stop,X]=useState(''),[target,T]=useState(''),[manual,M]=useState<string|null>(null),[ack,A]=useState('');
  useEffect(()=>{X('');T('');A('');},[market,side]);
  useEffect(()=>{M(null);},[market]);
  useEffect(()=>{Q(null);},[market]);

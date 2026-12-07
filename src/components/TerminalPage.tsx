@@ -13,10 +13,6 @@ import {
   PanelRightClose,
   PanelRightOpen,
   Search,
-  ChartCandlestick,
-  ClipboardList,
-  Layers,
-  LayoutGrid,
 } from 'lucide-react';
 import type { Paper } from '../paper';
 import type { Execution, Plan, Rules } from '../engine';
@@ -133,6 +129,9 @@ export function TerminalPage({
   const chartSection = useRef<HTMLElement>(null);
   const marketsSection = useRef<HTMLElement>(null);
   const [mobileSection, setMobileSection] = useState('Chart');
+  const [mobileDirection, setMobileDirection] = useState<'long'|'short'>('long');
+  const [orderRevision, setOrderRevision] = useState(0);
+  const [chartExpanded, setChartExpanded] = useState(false);
   const [marketCloses, setMarketCloses] = useState<Record<string, number[]>>({});
   const ticketSection = useRef<HTMLElement>(null);
   const dockSection = useRef<HTMLElement>(null);
@@ -203,7 +202,7 @@ export function TerminalPage({
   });
 
   useEffect(() => {
-    if (preferredPlan) { setTicketMode('commitment'); setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
+    if (preferredPlan) { setMobileSection('Trade ticket'); setTicketMode('commitment'); setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
   }, [preferredPlan]);
 
   useEffect(() => { setEntryPrice(''); setAckWarnings(false); }, [activePlan?.id]);
@@ -554,6 +553,9 @@ export function TerminalPage({
     try {
       await fn();
       setTicketMsg(successText);
+      if(successText==='Simulated position opened.' && window.matchMedia('(max-width: 800px)').matches) {
+        setDockTab('positions');setDockCollapsed(false);setPositionMarketFilter('all');setMobileSection('Positions');
+      }
     } catch (e) {
       setTicketMsg(e instanceof Error ? e.message : String(e));
     } finally {
@@ -570,10 +572,32 @@ export function TerminalPage({
     });
   };
 
+  const openMobileOrder = (side: 'long'|'short') => {
+    setMobileDirection(side); setOrderRevision(n => n + 1); setTicketMode('direct');
+    jumpTo('Trade ticket', ticketSection.current);
+  };
+  useEffect(() => {
+    const guide = (event: Event) => {
+      if (!window.matchMedia('(max-width: 800px)').matches) return;
+      const section = (event as CustomEvent<string>).detail;
+      if (section === 'Markets' || section === 'Chart' || section === 'Trade ticket') setMobileSection(section);
+      if (section === 'Positions') { setMobileSection('Positions'); setDockTab('positions'); setDockCollapsed(false); setPositionMarketFilter('all'); }
+    };
+    window.addEventListener('ledger:guide-terminal', guide);
+    return () => window.removeEventListener('ledger:guide-terminal', guide);
+  }, []);
+
   const visibleMarkets = filterMarkets(MARKETS, marketQuery, favorites, onlyFavs);
 
   return (
-    <div className="ledger-terminal" data-mobile-section={mobileSection}>
+    <div className="ledger-terminal" data-mobile-section={mobileSection} data-chart-expanded={chartExpanded}>
+      <nav className="mobile-trade-tabs" aria-label="Mobile trading views">
+        <button type="button" aria-pressed={['Chart','Markets','Trade ticket'].includes(mobileSection)} onClick={()=>jumpTo('Chart',chartSection.current)}>Trade</button>
+        <button type="button" aria-pressed={mobileSection==='Positions'&&dockTab==='positions'} onClick={()=>{setDockTab('positions');setDockCollapsed(false);jumpTo('Positions',dockSection.current);}}>Positions ({openPositions.length})</button>
+        <button type="button" aria-pressed={mobileSection==='Positions'&&dockTab==='history'} onClick={()=>{setDockTab('history');setDockCollapsed(false);jumpTo('Positions',dockSection.current);}}>Executions</button>
+      </nav>
+      {ticketMsg && <p className="mobile-terminal-status" role="status">{ticketMsg}</p>}
+      <div className="mobile-trade-context"><button type="button" onClick={()=>jumpTo('Markets',marketsSection.current)}>{market} ▾</button><button type="button" onClick={()=>{setChartExpanded(v=>!v);jumpTo('Chart',chartSection.current);}} aria-pressed={chartExpanded}>{chartExpanded?'Normal chart':'Expand chart'}</button></div>
       <div className="terminal-trading-frame">
         <div className="terminal-market-workspace">
         <section
@@ -1321,11 +1345,12 @@ export function TerminalPage({
       <section className="ledger-terminal-ticket p-4 space-y-4" ref={ticketSection} tabIndex={-1} aria-label="Trade ticket">
           <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="terminal-ticket-title">Trade ticket</h2>
+              <h2 className="terminal-ticket-title">{market} · Order</h2>
               <p className="text-[11px] text-[var(--muted)]">
                 Paper trading · Virtual funds only
               </p>
             </div>
+            <button type="button" className="mobile-ticket-back" onClick={()=>jumpTo('Chart',chartSection.current)}>Back to chart</button>
             {committedSimPlans.length > 0 && (
             <button
               type="button"
@@ -1340,7 +1365,7 @@ export function TerminalPage({
           <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
           <PaperBalanceControl book={book} onAction={onAction}/>
           <div className="grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Paper order mode"><button type="button" className="cx-pill" aria-pressed={ticketMode==='direct'} onClick={()=>setTicketMode('direct')}>Direct trade</button><button type="button" className="cx-pill" aria-pressed={ticketMode==='commitment'} onClick={()=>setTicketMode('commitment')}>Use commitment</button></div>
-          {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} lastObservedPrice={lastObservedPrice} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
+          {ticketMode==='direct' ? <DirectPaperTicket key={orderRevision} initialSide={mobileDirection} book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} lastObservedPrice={lastObservedPrice} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
                 <span className="text-[11px] text-[var(--muted)]">Committed Setup</span>
@@ -1762,13 +1787,13 @@ export function TerminalPage({
                     {visiblePositions.map((p) => {
                       const pv = positionValue(p, live.quotes, live.now);
                       const inp = reductions[p.id] || {};
-                      const exitVal = inp.price ?? String(p.entry);
+                      const exitVal = inp.price ?? String(pv?.mark ?? p.entry);
                       const qtyVal = inp.quantity ?? String(p.remaining);
                       const updateRed = (vals: { price?: string; quantity?: string }) =>
                         setReductions((old) => ({ ...old, [p.id]: { ...old[p.id], ...vals } }));
 
                       return (
-                        <details key={p.id} className="border border-[var(--border)] bg-[var(--bg)]">
+                        <details key={p.id} className="mobile-position-card border border-[var(--border)] bg-[var(--bg)]">
                           <summary className="px-3 py-2.5 grid grid-cols-2 sm:grid-cols-6 gap-2 items-center text-xs cursor-pointer">
                             <div>
                               <span className="font-semibold">{p.plan.market}</span>{' '}
@@ -1790,9 +1815,10 @@ export function TerminalPage({
                             >
                               uPnL {money(pv?.pnl ?? null)}
                             </div>
-                            <div className="text-right font-mono text-[11px] underline">Manage</div>
+                            <div className="text-right font-mono text-[11px] underline">Manage / close</div>
                           </summary>
-                          <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-elevated)] flex flex-wrap items-end gap-3 text-xs">
+                          <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-elevated)] flex flex-wrap items-end gap-3 text-xs"><div className="position-level-summary"><span className="text-[var(--fin-up)]">TP {p.plan.target>0?money(p.plan.target):'—'}</span><span className="text-[var(--fin-down)]">SL {p.plan.stop>0?money(p.plan.stop):'—'}</span></div>
+                            <button type="button" className="position-close-market" disabled={busy || !freshQuote(live.quotes[p.plan.market],live.now)} onClick={()=>{const mark=freshQuote(live.quotes[p.plan.market],Date.now());if(mark)void runAction(()=>onAction({type:'reduce',id:p.id,price:mark.price,quantity:'all',at:nowIso()}),'Position closed at current paper mark.');}}>Close at live mark</button>
                             <label className="space-y-1">
                               <span className="text-[11px] text-[var(--muted)]">Simulated Exit Price</span>
                               <input
@@ -2089,25 +2115,10 @@ export function TerminalPage({
           </section>
         )}
 
-      <nav className="terminal-mobile-nav" aria-label="Terminal shortcuts">
-        {([
-          ['Chart', ChartCandlestick, chartSection],
-          ['Markets', LayoutGrid, marketsSection],
-          ['Trade ticket', ClipboardList, ticketSection],
-          ['Positions', Layers, dockSection],
-        ] as const).map(([label, Icon, section]) => (
-          <button key={label} type="button" aria-pressed={mobileSection === label} onClick={() => {
-            if (label === 'Positions') {
-              setDockTab('positions');
-              setDockCollapsed(false);
-            }
-            jumpTo(label, section.current);
-          }}>
-            <Icon size={17} aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="mobile-order-actions" aria-label="Open a paper position">
+        <button type="button" data-trade-side="long" onClick={()=>openMobileOrder('long')}>Long</button>
+        <button type="button" data-trade-side="short" onClick={()=>openMobileOrder('short')}>Short</button>
+      </div>
       {renderLantern?.(terminalCoachContext(market,book,rules,recovery,ticketMode==='commitment'?activePlan:undefined,ticketMode==='commitment'?planGuard:null,entryPrice))}
     </div>
   );

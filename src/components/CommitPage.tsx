@@ -291,9 +291,9 @@ export function CommitPage({
       </div>
 
       {/* Main 2-Column Aligned Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.55fr_340px] gap-5 items-stretch">
+      <div className="commit-mobile-layout grid grid-cols-1 lg:grid-cols-[1.55fr_340px] gap-5 items-stretch">
         {/* Price Ladder Card */}
-        <section className="cx-g flex flex-col justify-between">
+        <section className="commit-ladder-card cx-g flex flex-col justify-between">
           <svg
             className="w-full h-auto"
             viewBox="0 0 700 380"
@@ -350,7 +350,7 @@ export function CommitPage({
         </section>
 
         {/* Right Plan & Lock Stack */}
-        <div className="flex flex-col gap-5">
+        <div className="commit-form-stack flex flex-col gap-5">
           <section className="cx-g flex-1 flex flex-col justify-between" aria-label="Plan Preview">
             <div>
               <div className="flex items-center justify-between">
@@ -564,7 +564,7 @@ export function CommitPage({
             </div>
           </section>
 
-          <section className="cx-g text-center flex flex-col justify-center">
+          <section className="commit-confirm-card cx-g text-center flex flex-col justify-center">
             <div className="cx-k">Plan valid for</div>
             <div className="cx-m text-4xl font-medium my-2.5">{formatLockDuration(form.expiresHours)}</div>
             <div className="text-xs text-[var(--cx-muted)] mb-4">

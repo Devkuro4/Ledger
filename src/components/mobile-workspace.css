@@ -1,0 +1,110 @@
+/* Mobile-first workspace. Desktop layout and financial colors stay intact. */
+.mobile-trade-tabs,.mobile-trade-context,.mobile-order-actions,.mobile-ticket-back{display:none}
+.position-level-summary{width:100%;font-size:12px;color:var(--muted)}
+.onboarding-inline{width:min(1120px,calc(100% - 32px));margin:8px auto 0;border-radius:16px;padding:12px 16px;box-shadow:0 5px 20px #0001}
+.onboarding-inline .onboarding-content{gap:14px}
+.onboarding-inline .onboarding-top progress{max-width:220px;height:5px}
+.onboarding-inline .onboarding-copy h2{font-size:15px}
+.onboarding-inline .onboarding-copy p{font-size:12px}
+.onboarding-inline button{min-height:36px}
+.ledger-tour-highlight{animation:ledger-focus-ring 2s ease-in-out infinite;outline-offset:2px!important;filter:none!important}
+@keyframes ledger-focus-ring{0%,100%{box-shadow:0 0 0 2px color-mix(in srgb,currentColor 12%,transparent)}50%{box-shadow:0 0 0 4px color-mix(in srgb,currentColor 16%,transparent),0 0 16px color-mix(in srgb,currentColor 18%,transparent)}}
+@media(max-width:800px){
+ .ledger-shell{--mobile-nav-height:calc(64px + env(safe-area-inset-bottom));min-width:0}
+ .ledger-shell .workspace-header{min-height:58px;padding:10px 14px;gap:8px}
+ .ledger-shell .workspace-primary{display:none}
+ .ledger-shell .workspace-mobile-nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:var(--background);border-top:1px solid var(--line);z-index:40}
+ .ledger-shell .workspace-mobile-nav .workspace-nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:4px 0;font-size:11px;border-radius:9px}
+ .ledger-shell .workspace-mobile-nav .workspace-nav-item svg{display:block}
+ .ledger-shell .cx-stage-wrap,.ledger-shell .ledger-main{width:100%;min-width:0;max-width:100%;padding:12px 12px calc(var(--mobile-nav-height) + 20px)}
+ .ledger-shell .cx-page,.ledger-shell .calm-overview,.ledger-shell .ledger-detail-page{width:100%;max-width:100%;min-width:0;margin:0 auto;gap:14px}
+ .ledger-shell :is(.cx-page,.calm-overview,.ledger-detail-page) > *{min-width:0;max-width:100%}
+ .ledger-shell :is(.cx-g,.ledger-detail-panel,.ledger-data-panel){min-width:0;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+ .ledger-shell :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){max-width:100%;min-width:0;font-size:16px}
+ .ledger-shell :is(.cx-btn,.cx-pill-btn,.ledger-secondary-button){min-height:44px}
+ .ledger-shell .cx-page svg{max-width:100%}
+ .ledger-shell .workspace-notice,.ledger-shell .workspace-pause-banner{margin:6px 12px;overflow-wrap:anywhere}
+ .ledger-shell .onboarding-inline{width:calc(100% - 24px);margin:4px 12px;padding:10px 12px;border-radius:12px}
+ .onboarding-inline .onboarding-top{gap:6px}.onboarding-inline .onboarding-top progress{max-width:80px}
+ .onboarding-inline .onboarding-content{flex-direction:column;align-items:stretch;gap:6px;margin-top:6px}
+ .onboarding-inline .onboarding-copy h2{font-size:14px}.onboarding-inline .onboarding-copy p{font-size:12px;margin-top:2px}
+ .onboarding-inline .onboarding-actions{max-width:100%;justify-content:flex-end;gap:6px}.onboarding-inline button{min-height:34px;padding:5px 9px}
+ .onboarding-inline .onboarding-wait{font-size:11px}
+ .ledger-shell .ledger-main:has(.ledger-terminal){width:100%;padding:6px 10px calc(var(--mobile-nav-height) + 78px)}
+ .ledger-terminal{gap:10px;padding:0!important}
+ .mobile-trade-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;border:1px solid var(--border);border-radius:22px;padding:4px;background:var(--bg-elevated)}
+ .mobile-trade-tabs button{min-height:40px;border-radius:18px;font-size:12px;color:var(--muted)}
+ .mobile-trade-tabs button[aria-pressed=true]{background:var(--accent);color:var(--accent-fg);font-weight:650}
+ .mobile-trade-context{display:flex;justify-content:space-between;gap:8px}.mobile-trade-context button,.mobile-ticket-back{min-height:40px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px}
+ .ledger-terminal[data-mobile-section="Trade ticket"] .mobile-trade-context,.ledger-terminal[data-mobile-section="Positions"] .mobile-trade-context{display:none}
+ .mobile-ticket-back{display:inline-flex;align-items:center}
+ .mobile-order-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;position:fixed;bottom:var(--mobile-nav-height);left:0;right:0;padding:9px 12px;background:var(--bg);border-top:1px solid var(--border);z-index:39}
+ .mobile-order-actions button{background:var(--order-color);color:#fff;min-height:48px;border-radius:11px;font-weight:700;font-size:15px}
+ .ledger-terminal[data-mobile-section="Trade ticket"] .mobile-order-actions{display:none}
+ .ledger-terminal .terminal-trading-frame{min-width:0;gap:0}
+ .ledger-terminal .terminal-chart-header{padding:12px 10px;gap:8px}
+ .ledger-terminal .terminal-chart-viewport{margin:0 4px}
+ .ledger-terminal[data-mobile-section="Chart"] .terminal-chart-svg,.ledger-terminal[data-mobile-section="Chart"] .terminal-chart-empty{height:clamp(280px,42svh,420px)}
+ .ledger-terminal[data-chart-expanded=true][data-mobile-section="Chart"] .terminal-chart-svg,.ledger-terminal[data-chart-expanded=true][data-mobile-section="Chart"] .terminal-chart-empty{height:clamp(350px,65svh,700px)}
+ .ledger-terminal .ledger-drawing-toolbar{overflow-x:auto;justify-content:flex-start}
+ .ledger-terminal .ledger-drawing-toolbar button{min-width:42px;min-height:42px}
+ .ledger-terminal .terminal-chart-toolbar{flex-wrap:wrap}
+ .ledger-terminal .ledger-terminal-ticket{padding:14px!important;border-radius:16px;min-width:0}
+ .ledger-terminal .terminal-ticket-primary{min-height:48px;border-radius:10px;font-size:14px}
+ .ledger-terminal .terminal-side-button{min-height:44px;border-radius:9px;font-size:14px}
+ .ledger-terminal .ledger-position-scroll{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain}
+ .ledger-terminal .mobile-position-card{border-radius:12px;overflow:hidden}
+ .ledger-terminal .mobile-position-card summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px;font-size:12px}
+ .ledger-terminal .mobile-position-card summary > div:first-child{grid-column:1/-1;font-size:15px}
+ .ledger-terminal .mobile-position-card button{min-height:42px;border-radius:8px}
+ .ledger-terminal .mobile-position-card input{width:min(100%,140px)}
+ .ledger-terminal .ledger-terminal-dock{min-width:0;overflow:hidden;border-radius:14px}
+ .ledger-terminal .ledger-terminal-dock table{min-width:480px}
+ .ledger-terminal .terminal-lantern{position:relative;inset:auto;max-width:100%;justify-self:end;z-index:1}
+ .ledger-terminal .terminal-lantern-panel{width:min(365px,calc(100vw - 40px))}
+ .ledger-shell[data-page=Home] .calm-performance{display:flex;flex-direction:column;gap:12px}
+ .ledger-shell[data-page=Home] .calm-equity,.ledger-shell[data-page=Home] .calm-discipline,.ledger-shell[data-page=Home] .calm-markets,.ledger-shell[data-page=Home] .calm-review{border:1px solid var(--line);background:var(--bg-elevated);padding:14px;border-radius:14px}
+ .ledger-shell[data-page=Home] .calm-markets{order:2}.ledger-shell[data-page=Home] .calm-review{order:3}
+ .ledger-shell[data-page=Home] .calm-markets>div{display:grid;grid-template-columns:1fr;gap:4px}
+ .ledger-shell[data-page=Home] .calm-markets button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:44px}
+ .ledger-shell[data-page=Commit] .commit-mobile-layout{display:flex;flex-direction:column;gap:12px}
+ .ledger-shell[data-page=Commit] .commit-form-stack{order:-1;gap:12px}
+ .ledger-shell[data-page=Commit] .commit-ladder-card svg{min-height:190px}
+ .ledger-shell[data-page=Commit] [aria-label="Plan Preview"] label{min-width:0}
+ .ledger-shell[data-page=Guard] [aria-label="Accountability mode"] button{min-height:48px;border-radius:10px}
+ .ledger-shell[data-page=Mirror] main .cx-page>.grid{gap:12px}
+ .ledger-shell[data-page=Replay] main section{min-width:0}
+ .ledger-shell[data-page=Replay] [aria-label="Replay timeline"]{min-height:36px;width:100%}
+ .ledger-shell[data-page=Replay] main button{min-height:40px}
+ .ledger-shell[data-page=Journal] .journal-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:thin}
+ .ledger-shell[data-page=Journal] .journal-tabs button{flex-shrink:0;min-height:40px}
+ .ledger-shell[data-page=Journal] .journal-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ledger-shell[data-page=Journal] .journal-search{grid-column:1/-1}
+ .ledger-shell[data-page=Journal] .journal-row{min-height:62px;gap:8px;overflow-wrap:anywhere}
+ .ledger-shell[data-page=Progress] main .cx-page{gap:12px}
+ .ledger-shell[data-page=Progress] main .cx-page button{min-height:40px}
+ .ledger-shell[data-page=Lantern] svg[aria-label="Lantern orb"]{width:150px;height:auto}
+ .ledger-shell[data-page=Lantern] .lantern-chat-form{min-width:0}
+ .ledger-shell[data-page=Eclipse] .eclipse-sanctuary{display:flex;flex-direction:column;align-items:stretch;gap:18px}
+ .ledger-shell[data-page=Eclipse] .eclipse-breathing-first{width:100%;padding:22px 12px;border-radius:18px;background:var(--bg-elevated);border:1px solid var(--line)}
+ .ledger-shell[data-page=Eclipse] .eclipse-disc{width:clamp(130px,48vw,200px);height:clamp(130px,48vw,200px)}
+ .ledger-shell .ledger-drawer{max-width:100vw;max-height:100dvh}
+ .ledger-shell .ledger-drawer .ledger-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .ledger-shell .ledger-drawer .ledger-nav-label{grid-column:1/-1}
+ .ledger-shell .ledger-drawer .ledger-nav-group button{min-height:54px;border:1px solid var(--line);border-radius:12px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){.ledger-tour-highlight{animation:none!important}}
+.mobile-terminal-status{display:none}
+.onboarding-journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 4px}
+.onboarding-journey-card{display:flex;align-items:center;gap:8px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12px;font-weight:600;min-width:0}
+.position-level-summary{display:flex;gap:14px;flex-wrap:wrap}
+.position-close-market{border:1px solid var(--border-strong);padding:8px 12px;border-radius:8px;font-weight:600}.position-close-market:disabled{opacity:.4}
+@media(max-width:800px){
+ .onboarding-journey{gap:5px;margin:8px 0 4px}.onboarding-journey-card{flex-direction:column;padding:8px 4px;font-size:11px;gap:4px}
+ .mobile-terminal-status{display:block;border:1px solid var(--border);border-radius:10px;padding:10px;font-size:12px;overflow-wrap:anywhere}
+ .ledger-terminal .ledger-terminal-ticket .terminal-ticket-primary{position:sticky;bottom:calc(var(--mobile-nav-height) + 8px);z-index:2;box-shadow:0 4px 18px #0003}
+ .ledger-shell[data-page=Commit] .commit-form-stack{display:contents}.ledger-shell[data-page=Commit] [aria-label="Plan Preview"]{order:0}.ledger-shell[data-page=Commit] .commit-ladder-card{order:1}.ledger-shell[data-page=Commit] .commit-confirm-card{order:2}
+ .ledger-shell[data-page=Mirror] .mirror-verdict-layout{display:grid;grid-template-columns:1fr;gap:10px}.ledger-shell[data-page=Mirror] .mirror-verdict-layout>div:not(.order-first){display:grid;grid-template-columns:1fr;gap:8px}.ledger-shell[data-page=Mirror] .mirror-verdict-layout .order-first{border:1px solid var(--line);border-radius:16px;background:var(--bg-elevated)}.ledger-shell[data-page=Mirror] .mirror-verdict-layout svg{width:min(240px,85vw)}
+ .ledger-shell[data-page=Progress] .progress-calendar-card{border:1px solid var(--line);background:var(--bg-elevated);padding:12px;border-radius:14px}.ledger-shell[data-page=Progress] .progress-stat-rack dd{font-size:16px;overflow-wrap:anywhere}
+ .ledger-shell .ledger-drawer-body{overflow:auto;max-height:100dvh;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+}

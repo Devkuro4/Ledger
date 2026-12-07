@@ -89,7 +89,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
       </div>
 
       {/* Stat Rack */}
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <dl className="progress-stat-rack grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
           ['Current streak', `${commitments.streak} commitments`],
           ['Personal best', `${commitments.best} commitments`],
@@ -103,7 +103,7 @@ export function ProgressPage({ w, paper }: { w: Workspace; paper: Paper }) {
         ))}
       </dl>
 
-      <section className="cx-g space-y-4">
+      <section className="progress-calendar-card cx-g space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--cx-line)] pb-3">
           <div>
             <h2 className="text-sm font-semibold">Discipline calendar</h2>

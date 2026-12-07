@@ -241,7 +241,7 @@ export function MirrorPage({
       </div>
 
       {/* Symmetric 3-Column Bento Grid: Left Cards | Center Discipline Ring | Right Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,270px)_minmax(0,1fr)_minmax(0,270px)] gap-5 items-center">
+      <div className="mirror-verdict-layout grid grid-cols-1 lg:grid-cols-[minmax(0,270px)_minmax(0,1fr)_minmax(0,270px)] gap-5 items-center">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-4">
           {checkCards.slice(0, 2).map((card) => (
             <button
