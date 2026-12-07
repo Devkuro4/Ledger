@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
 import { marketQuery, readMarket, readBook } from './server/market-data.mjs';
-import { coachContext as boundedCoachContext } from './server/api.mjs';
+import { coachContext as boundedCoachContext, rpcAllowed, validSignature } from './server/api.mjs';
 import { velocityProbe } from './server/velocity.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -72,18 +72,46 @@ function coachContext(body: unknown) {
   return { topic, focus, streak, riskFailed, riskKnown, rapidReentry, lossOpportunities, openOrIncomplete };
 }
 
+function validatedSupabaseOrigin(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (
+      u.protocol !== 'https:' ||
+      !u.hostname.endsWith('.supabase.co') ||
+      u.username ||
+      u.password ||
+      u.pathname !== '/' ||
+      u.search ||
+      u.hash
+    ) {
+      return null;
+    }
+    return u.origin;
+  } catch {
+    return null;
+  }
+}
+
 async function verifyOptionalSupabaseUser(req: express.Request): Promise<string> {
-  const supaUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const supaOrigin = validatedSupabaseOrigin(
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  );
   const supaKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
   const authHeader = req.headers.authorization;
-  if (!supaUrl || !supaKey || !authHeader) {
-    return 'local-preview';
+  if (!supaOrigin || !supaKey || !authHeader) {
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || 'unknown')
+      .split(',')[0]
+      .trim()
+      .slice(0, 64);
+    return `local:${ip || 'unknown'}`;
   }
   if (!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(authHeader)) {
     throw { status: 401, message: 'Invalid authorization token' };
   }
-  const r = await fetch(`${new URL(supaUrl).origin}/auth/v1/user`, {
+  const r = await fetch(`${supaOrigin}/auth/v1/user`, {
     headers: { apikey: supaKey, Authorization: authHeader },
+    redirect: 'error',
     signal: AbortSignal.timeout(10000),
   });
   if (!r.ok) {
@@ -96,18 +124,36 @@ async function verifyOptionalSupabaseUser(req: express.Request): Promise<string>
   return u.id;
 }
 
-const RPC_METHODS = new Set(['getGenesisHash', 'getBalance', 'getSignaturesForAddress', 'getTransaction', 'getAccountInfo']);
-
 function isRpcAllowed(method: unknown, params: unknown): boolean {
-  if (typeof method !== 'string' || !RPC_METHODS.has(method)) return false;
-  if (!Array.isArray(params)) return false;
-  if (method === 'getGenesisHash') return params.length === 0;
-  if (typeof params[0] !== 'string' || !/^[1-9A-HJ-NP-Za-km-z]{32,88}$/.test(params[0])) return false;
-  return true;
+  if (typeof method !== 'string') return false;
+  if (rpcAllowed(method, params)) return true;
+  if (method === 'getTransaction') {
+    if (!Array.isArray(params) || params.length !== 2) return false;
+    if (!validSignature(params[0])) return false;
+    const opt = params[1];
+    if (!opt || typeof opt !== 'object' || Array.isArray(opt)) return false;
+    const keys = Object.keys(opt).sort().join(',');
+    return (
+      keys === 'commitment,encoding,maxSupportedTransactionVersion' &&
+      (opt as Record<string, unknown>).commitment === 'finalized' &&
+      (opt as Record<string, unknown>).encoding === 'json' &&
+      (opt as Record<string, unknown>).maxSupportedTransactionVersion === 0
+    );
+  }
+  return false;
 }
 
 async function startServer() {
   const app = express();
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/health', (_req, res) => {
@@ -207,12 +253,17 @@ async function startServer() {
 
       const ctx = coachContext(req.body);
       let mindset: unknown;
-      if (req.body?.includeMindset === true && user !== 'local-preview') {
-        const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+      if (req.body?.includeMindset === true && !user.startsWith('local:')) {
+        const supaOrigin = validatedSupabaseOrigin(
+          process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+        );
         const key = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-        const result = await fetch(new URL('/rest/v1/rpc/lantern_mindset_summary', url), {
+        if (!supaOrigin || !key || !req.headers.authorization) {
+          return res.status(503).json({ error: 'Supabase mindset verification is unavailable.' });
+        }
+        const result = await fetch(`${supaOrigin}/rest/v1/rpc/lantern_mindset_summary`, {
           method: 'POST',
-          headers: { apikey: key!, Authorization: req.headers.authorization!, 'Content-Type': 'application/json' },
+          headers: { apikey: key, Authorization: req.headers.authorization, 'Content-Type': 'application/json' },
           body: '{}',
           redirect: 'error',
           signal: AbortSignal.timeout(10000),

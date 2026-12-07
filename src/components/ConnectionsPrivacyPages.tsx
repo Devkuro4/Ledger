@@ -1,6 +1,7 @@
 import {WalletConnect} from './WalletConnect';
 import React, { useRef, useState } from 'react';
 import type { Workspace } from '../workspace';
+import { csvCell } from '../behavioral-ledger';
 import { importExternal } from '../intelligence';
 import { parseClosedCsv } from '../import-csv';
 import type { Paper } from '../paper';
@@ -112,11 +113,6 @@ export function PrivacyTrustPage({
   onClearPreview: () => void;
   onDeleteProfile: () => Promise<void>;
 }) {
-  const csvCell = (val: unknown) => {
-    const s = val == null ? '' : String(val);
-    return `"${s.replaceAll('"', '""')}"`;
-  };
-
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (
