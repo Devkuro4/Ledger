@@ -1,32 +1,8 @@
-# LEDGER — YOU VS. YOU.
+# Ledger guided onboarding patch
+Apply to the current GitHub main source from the repository root:
 
-**Master the trader, not just the trade.**
+`python /path/to/ledger-onboarding-patch/apply-onboarding.py .`
 
-LEDGER is a trading discipline and behavioral intelligence workspace connecting Overview, Trade, Commit, Guard, Mirror, Replay, Lantern, Progress, Eclipse, Journal and Connections. It is designed to record trading decisions once and reuse the evidence across the product. Lantern is a consent-based coach, not a trading signal or order execution agent.
+Then run `npm ci`, `npm test`, and `npm run build` before deployment. Inspect `git diff`.
 
-## Start here
-- [Submission guide, demo walkthrough and remaining release checks](SUBMISSION.md)
-- [Historical development notes](docs/history/README-historical.md)
-
-## Quick start
-Use Node.js 22.12 or later. From the root:
-```bash
-npm ci
-npm run dev
-```
-Open the URL printed by the development server. Use local preview / guided practice for paper trading. Configure optional integrations from `.env.example`; do not commit private keys or environment files. On Windows, use `npm.cmd` if PowerShell blocks `npm`.
-
-```bash
-npm test
-npm run lint
-npm run build
-python -m unittest discover -s tools -p 'test_*.py'
-```
-
-## Current scope
-- Paper trading: plan-first simulated long/short positions, guarded entries, partial and full closes, paper stop/target triggers, journal and behavioral review. Coinbase spot candles, ticker and depth are reference data, not perpetual liquidity. Fees, funding, liquidation and real fill slippage are not modeled.
-- Solana: optional Solflare or Phantom public wallet connection. Phoenix perpetual order books are available as an independent market reference where reachable. Mainnet execution is planned for production, subject to integration and security testing; no on-chain orders or funding are enabled.
-- Coaching: shared Lantern, Mini Lantern and Eclipse chat; provider availability and user consent are required. Browser voice support varies. Deterministic review remains available without AI.
-- Persistence: local preview and signed-in Supabase journal with revision-based sync; live RLS and cross-device acceptance must be checked before release.
-
-Deployment configuration lives in `render.yaml`. See `SUBMISSION.md` for environment variables, final smoke checks and limitations. No profit guarantee, medical diagnosis, or automated trade execution.
+The patch moves the tour into AppShell's existing in-flow walkthrough slot and uses a monochrome glow on real controls. New paper positions (not pre-existing positions) advance the tutorial to close, then the same execution is selected in Mirror and Replay. Users can skip or minimize. The existing scripted practice remains available as a fallback and remains unchanged. No native trades, no automatic orders, and no changes to risk rules. Review on desktop and mobile, including live quote unavailable, guard block, and close after stop. This patch has not been browser-tested or built against the live GitHub checkout; branch creation was denied and network cloning unavailable.

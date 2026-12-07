@@ -1,283 +1,99 @@
-import React, { useEffect, useId, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  CandlestickChart,
-  CircleDot,
-  Compass,
-  History,
-  LayoutGrid,
-  Plug,
-  ScanEye,
-  ShieldCheck,
-  Sparkles,
-  X,
-} from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import './workspace-onboarding.css';
 
-type TourStep = {
-  id: string;
-  page: string;
-  title: string;
-  summary: string;
-  actionTip: string;
-  selector: string;
-  icon: typeof LayoutGrid;
-  practiceCta?: boolean;
-};
-
+type TourStep = { page: string; title: string; tip: string; selector: string; wait?: 'open' | 'close' };
 const TOUR_STEPS: TourStep[] = [
-  {
-    id: 'overview',
-    page: 'Home',
-    title: 'Overview — Your discipline cockpit',
-    summary:
-      'Track virtual paper equity ($1,000 starting collateral), live Market Watch quotes, your Discipline score, and active commitments—all in one place.',
-    actionTip: 'Try clicking a Market Watch symbol or switching between Commitments, Executions, and Exposure below.',
-    selector: '.calm-performance',
-    icon: LayoutGrid,
-  },
-  {
-    id: 'commit',
-    page: 'Commit',
-    title: 'Commit — Plan before you trade',
-    summary:
-      'Every trade starts with a blueprint: entry zone, stop invalidation, target, size, leverage, and rationale. You can plan setups without ever placing a trade.',
-    actionTip: 'Adjust Entry, Stop, or Target on the page to watch the live risk/reward diagram update.',
-    selector: 'main form, .cx-page',
-    icon: Compass,
-  },
-  {
-    id: 'guard',
-    page: 'Guard',
-    title: 'Guard — Your personal risk rules',
-    summary:
-      'Set max risk per trade, max leverage, daily loss limits, and rest days in Coach mode (warns before entry) or Observer mode (logs quietly).',
-    actionTip: 'Toggle Coach vs. Observer or pick your rest days. Risk-reducing closes are never blocked.',
-    selector: '[aria-label="Accountability mode"], main form',
-    icon: ShieldCheck,
-  },
-  {
-    id: 'trade',
-    page: 'Trade',
-    title: 'Trade — Simulated execution & depth',
-    summary:
-      'Inspect live Coinbase spot candles and optional Phoenix perpetual depth, then execute a paper position from your committed plan or directly on the ticket.',
-    actionTip: 'Want a guided 60-second paper trade? Click "Try a practice trade" below, or click Next to explore all other features without trading.',
-    selector: '.ledger-terminal-ticket, .ledger-terminal-chart',
-    icon: CandlestickChart,
-    practiceCta: true,
-  },
-  {
-    id: 'mirror',
-    page: 'Mirror',
-    title: 'Mirror — Objective adherence audit',
-    summary:
-      'Mirror scores every recorded or imported trade on four checks: Entry, Size, Leverage, and Exit—separating execution quality from profit or loss.',
-    actionTip: 'Click any execution or check dimension to inspect the exact evidence behind the score.',
-    selector: '.cx-page',
-    icon: ScanEye,
-  },
-  {
-    id: 'replay',
-    page: 'Replay',
-    title: 'Replay — Step-by-step reconstruction',
-    summary:
-      'Scrub through any trade from 5 seconds before entry through close, overlaying your planned levels against recorded fills.',
-    actionTip: 'Use the timeline playback controls on this page to compare planned vs. actual execution.',
-    selector: '.cx-page',
-    icon: History,
-  },
-  {
-    id: 'lantern',
-    page: 'Lantern',
-    title: 'Lantern — Evidence-grounded coaching',
-    summary:
-      'Get deterministic coaching offline or opt into consent-based AI coaching grounded strictly in your recorded adherence patterns—never trade signals.',
-    actionTip: 'Pick a topic like Entry & Sizing or Consistency to see focused behavioral feedback.',
-    selector: '.ledger-lantern-page, .cx-page',
-    icon: Sparkles,
-  },
-  {
-    id: 'eclipse-connections',
-    page: 'Eclipse',
-    title: 'Eclipse & Connections — Reset & import',
-    summary:
-      'Use Eclipse to pause new entries after a drawdown while keeping position closes open. Visit Connections anytime to import CSV/JSON history or connect a wallet.',
-    actionTip: 'You can reopen this tour anytime from the menu drawer under "Workspace tour".',
-    selector: '.eclipse-sanctuary, .calm-eclipse',
-    icon: CircleDot,
-  },
+  { page: 'Home', title: 'Your workspace', tip: 'Follow equity and discipline here. Let’s try a paper trade.', selector: '.calm-performance' },
+  { page: 'Commit', title: 'Plan your trade', tip: 'Set entry, stop and target. Watch the diagram change. Planning is optional.', selector: '[aria-label="Plan Preview"]' },
+  { page: 'Guard', title: 'Know your limits', tip: 'Review your risk rules. Guard checks them before entry.', selector: '[aria-label="Accountability mode"]' },
+  { page: 'Trade', title: 'Choose a market', tip: 'Select a market and inspect its chart.', selector: '[aria-label="Market watchlist"]' },
+  { page: 'Trade', title: 'Place a paper order', tip: 'Choose Direct trade or a saved plan. Set size and submit a simulated order.', selector: '[aria-label="Trade ticket"]', wait: 'open' },
+  { page: 'Trade', title: 'Manage your position', tip: 'Find your new position in Trading activity. Close it when ready.', selector: '[aria-label="Trading activity"]', wait: 'close' },
+  { page: 'Mirror', title: 'Check your discipline', tip: 'Review how your execution matched your plan, when one exists.', selector: 'main svg[aria-label^="Four checks"]' },
+  { page: 'Replay', title: 'See what happened', tip: 'Play or scrub the timeline to compare your fills and planned levels.', selector: '[aria-label="Replay timeline"]' },
+  { page: 'Journal', title: 'Your trade is recorded', tip: 'Find your execution and reflect on the decisions you made.', selector: '.journal-tabs' },
+  { page: 'Progress', title: 'Track your consistency', tip: 'Explore your discipline calendar as your history grows.', selector: 'main section.cx-g' },
+  { page: 'Lantern', title: 'Reflect with Lantern', tip: 'Talk through your decisions and emotions with your coach.', selector: 'main .cx-page header' },
+  { page: 'Eclipse', title: 'Reset when you need to', tip: 'Try the breathing guide. Taking a break is always an option.', selector: '[aria-label="Toggle breathing guide"]' },
 ];
 
-export function WorkspaceOnboarding({
-  open,
-  busy,
-  onClose,
-  onNavigate,
-  onStartPractice,
-}: {
-  open: boolean;
-  busy: boolean;
-  onClose: () => void;
-  onNavigate: (page: string) => void;
-  onStartPractice: () => void;
-}) {
+type Props = { open: boolean; busy: boolean; page: string; onClose: () => void; onNavigate: (page: string) => void; onStartPractice: () => void; positions: readonly {id: string; status: 'open' | 'closed'}[]; onReview: (page: 'Mirror' | 'Replay', id: string) => void };
+
+export function WorkspaceOnboarding({ open, busy, page, onClose, onNavigate, onStartPractice, positions, onReview }: Props) {
   const titleId = useId();
   const [stepIndex, setStepIndex] = useState(0);
-
+  const [positionId, setPositionId] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
+  const baseline = useRef(new Set<string>());
+  const wasOpen = useRef(false);
   const step = TOUR_STEPS[stepIndex] ?? TOUR_STEPS[0];
-  const Icon = step.icon;
   const isLast = stepIndex === TOUR_STEPS.length - 1;
-
   useEffect(() => {
-    if (!open) return;
-    onNavigate(step.page);
-  }, [open, step.page, onNavigate]);
-
-  useEffect(() => {
-    if (!open) return;
-    let highlighted: Element | null = null;
-    const timer = window.setTimeout(() => {
-      const target = document.querySelector(step.selector);
-      if (target) {
-        target.classList.add('ledger-tour-highlight');
-        highlighted = target;
-        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-    }, 80);
-    return () => {
-      window.clearTimeout(timer);
-      if (highlighted) highlighted.classList.remove('ledger-tour-highlight');
-    };
-  }, [open, step.selector, step.page]);
-
-  useEffect(() => {
-    if (!open) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' && !busy) onClose();
+    if (open && !wasOpen.current) {
+      baseline.current = new Set(positions.map(p => p.id));
+      setStepIndex(0); setPositionId(''); setCollapsed(false);
+      onNavigate('Home');
     }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    wasOpen.current = open;
+  }, [open, positions, onNavigate]);
+  useEffect(() => {
+    if (!open || step.wait !== 'open' || positionId) return;
+    const fresh = positions.find(p => !baseline.current.has(p.id));
+    if (fresh) { setPositionId(fresh.id); setStepIndex(5); }
+  }, [open, step.wait, positions, positionId]);
+  useEffect(() => {
+    if (open && step.wait === 'close' && positionId && positions.some(p => p.id === positionId && p.status === 'closed')) {
+      setStepIndex(6); onReview('Mirror', positionId);
+    }
+  }, [open, step.wait, positions, positionId, onReview]);
+  useEffect(() => {
+    if (!open || page !== step.page || collapsed) return;
+    let highlighted: Element | null = null;
+    let scrolled = false;
+    const update = () => {
+      const target = [...document.querySelectorAll(step.selector)].find(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+      if (target === highlighted) return;
+      highlighted?.classList.remove('ledger-tour-highlight');
+      highlighted = target ?? null;
+      if (highlighted) {
+        highlighted.classList.add('ledger-tour-highlight');
+        if (!scrolled) { highlighted.scrollIntoView({block:'nearest', inline:'nearest', behavior: 'auto'}); scrolled = true; }
+      }
+    };
+    update();
+    const root = document.querySelector('main');
+    const observer = new MutationObserver(update);
+    if (root) observer.observe(root, {childList:true, subtree:true});
+    window.addEventListener('resize', update);
+    return () => { observer.disconnect(); window.removeEventListener('resize', update); highlighted?.classList.remove('ledger-tour-highlight'); };
+  }, [open, page, step.selector, step.page, collapsed]);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !busy && !e.defaultPrevented) onClose(); };
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
   }, [open, busy, onClose]);
-
+  function go(index: number) {
+    const next = TOUR_STEPS[index]; if (!next) return;
+    setStepIndex(index);
+    if (positionId && (next.page === 'Mirror' || next.page === 'Replay')) onReview(next.page, positionId);
+    else if (page !== next.page) onNavigate(next.page);
+  }
   if (!open) return null;
-
-  return (
-    <div className="onboarding-dock-wrap" role="region" aria-labelledby={titleId}>
-      <section className="onboarding-dock">
-        <header className="onboarding-header">
-          <span className="onboarding-kicker">
-            Tour · {stepIndex + 1} / {TOUR_STEPS.length} · {step.page === 'Home' ? 'Overview' : step.page}
-          </span>
-          <div className="onboarding-progress" role="tablist" aria-label="Tour steps">
-            {TOUR_STEPS.map((item, i) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={stepIndex === i}
-                aria-label={`Step ${i + 1}: ${item.page}`}
-                data-active={stepIndex === i ? 'true' : 'false'}
-                data-done={i < stepIndex ? 'true' : 'false'}
-                className="onboarding-dot"
-                onClick={() => setStepIndex(i)}
-              />
-            ))}
-          </div>
-          <button
-            type="button"
-            className="onboarding-close"
-            aria-label="Close workspace tour"
-            disabled={busy}
-            onClick={onClose}
-          >
-            <X size={15} />
-          </button>
-        </header>
-
-        <div className="onboarding-body">
-          <div className="onboarding-title-row">
-            <Icon size={17} strokeWidth={1.6} />
-            <h2 id={titleId} className="onboarding-title">
-              {step.title}
-            </h2>
-          </div>
-          <p className="onboarding-lead">{step.summary}</p>
-          <p className="onboarding-tip">{step.actionTip}</p>
-        </div>
-
-        <footer className="onboarding-footer">
-          <button type="button" className="onboarding-skip" disabled={busy} onClick={onClose}>
-            Skip tour
-          </button>
-
-          <div className="onboarding-actions">
-            {stepIndex > 0 && (
-              <button
-                type="button"
-                className="onboarding-btn-secondary"
-                disabled={busy}
-                onClick={() => setStepIndex((s) => Math.max(0, s - 1))}
-              >
-                <ArrowLeft size={13} /> Back
-              </button>
-            )}
-
-            {step.practiceCta && (
-              <button
-                type="button"
-                className="onboarding-btn-secondary"
-                disabled={busy}
-                onClick={() => {
-                  onClose();
-                  onStartPractice();
-                }}
-              >
-                Try a practice trade <ArrowUpRight size={13} />
-              </button>
-            )}
-
-            {isLast && (
-              <button
-                type="button"
-                className="onboarding-btn-secondary"
-                disabled={busy}
-                onClick={() => {
-                  onNavigate('Connections');
-                  onClose();
-                }}
-              >
-                <Plug size={13} /> Open Connections
-              </button>
-            )}
-
-            {!isLast ? (
-              <button
-                type="button"
-                className="onboarding-btn-primary"
-                disabled={busy}
-                onClick={() => setStepIndex((s) => Math.min(TOUR_STEPS.length - 1, s + 1))}
-              >
-                Next <ArrowRight size={13} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="onboarding-btn-primary"
-                disabled={busy}
-                onClick={() => {
-                  onNavigate('Home');
-                  onClose();
-                }}
-              >
-                Finish tour
-              </button>
-            )}
-          </div>
-        </footer>
-      </section>
+  return <aside className="onboarding-inline" aria-labelledby={titleId}>
+    <div className="onboarding-top">
+      <span className="onboarding-kicker">GUIDED PRACTICE · {stepIndex + 1}/{TOUR_STEPS.length}</span>
+      <progress aria-label="Tutorial progress" max={TOUR_STEPS.length} value={stepIndex + 1}/>
+      <button type="button" onClick={() => setCollapsed(v => !v)} aria-expanded={!collapsed}>{collapsed ? 'Show guide' : 'Minimize'}</button>
+      <button type="button" disabled={busy} onClick={onClose} aria-label="Skip tour"><X size={16}/></button>
     </div>
-  );
+    {!collapsed && <div className="onboarding-content">
+      <div className="onboarding-copy" aria-live="polite"><h2 id={titleId}>{step.title}</h2><p>{step.tip}</p>{step.wait && <span className="onboarding-wait">{step.wait === 'open' ? 'Waiting for a new paper position' : 'Waiting for your position to close'}</span>}</div>
+      <div className="onboarding-actions">
+        {stepIndex > 0 && <button type="button" disabled={busy} onClick={() => go(stepIndex - 1)}><ArrowLeft size={14}/> Back</button>}
+        {page !== step.page ? <button type="button" className="onboarding-primary" onClick={() => onNavigate(step.page)}>Return to {step.page}</button> : step.wait === 'open' ? <><button type="button" disabled={busy} onClick={() => {onClose(); onStartPractice();}}>Try a practice trade</button><button type="button" disabled={busy} onClick={() => go(6)}>Explore without trading</button></> : step.wait === 'close' ? <button type="button" disabled={busy} onClick={() => go(6)}>Continue without closing</button> : <button type="button" className="onboarding-primary" disabled={busy} onClick={() => isLast ? onClose() : go(stepIndex + 1)}>{isLast ? 'Finish' : 'Continue'} <ArrowRight size={14}/></button>}
+      </div>
+    </div>}
+    {collapsed && <span id={titleId} className="sr-only">{step.title}</span>}
+  </aside>;
 }
