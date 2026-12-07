@@ -54,7 +54,7 @@ function SdkProbe() {
           <p className="font-mono text-[11px] text-[var(--fin-up)]">
             SDK connected · {data.network} · {data.markets.length} market accounts returned
           </p>
-          <p className="font-mono text-[10px] text-[var(--muted)]">Observed: {data.observedAt}</p>
+          <p className="font-mono text-[11px] text-[var(--muted)]">Observed: {data.observedAt}</p>
           <ul className="divide-y divide-[var(--border)] border border-[var(--border)] bg-[var(--bg-elevated)] font-mono text-[11px]">
             {data.markets.map((m) => (
               <li key={m.index} className="px-3 py-1.5 flex items-center justify-between">

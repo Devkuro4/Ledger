@@ -18,7 +18,7 @@ import {
 } from '../commit-model';
 
 const fmt = (v: number | null | undefined) =>
-  v == null || !Number.isFinite(v) || v <= 0
+  v == null || !Number.isFinite(v)
     ? '—'
     : v.toLocaleString('en-US', { minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -35,7 +35,7 @@ const DEFAULT_FORM = {
   leverage: '3',
   unitMultiplier: '1',
   riskLimit: '25',
-  mood: '' as Mood | '',
+  mood: 'focused' as Mood | '',
   setup: '',
   expiresHours: '24',
   rationale: '',
@@ -66,7 +66,7 @@ export function CommitPage({
   const {draft,setDraft}=useLanternChatSession();
   const [comment,setComment]=useState('');
   const [form, setForm] = useState(DEFAULT_FORM);
-  React.useEffect(()=>{if(draft){setForm(old=>({...old,...draft}));setDraft(null);}},[draft,setDraft]);
+  React.useEffect(()=>{if(draft){setForm(old=>({...old,...draft}));setEditingInline(true);setDraft(null);}},[draft,setDraft]);
   const [supersedes, setSupersedes] = useState<string | undefined>(undefined);
   const [editingInline, setEditingInline] = useState(true);
   const live = useLivePrices();
@@ -226,7 +226,7 @@ export function CommitPage({
       leverage: String(p.leverage),
       unitMultiplier: String(p.unitMultiplier ?? 1),
       riskLimit: p.riskLimit !== undefined ? String(p.riskLimit) : '25',
-      mood: p.mood ?? '',
+      mood: p.mood ?? 'focused',
       setup: p.setup ?? '',
       expiresHours: '24',
       rationale: p.rationale,
@@ -259,7 +259,7 @@ export function CommitPage({
 
   return (
     <div className="cx-page">
-      <details className="cx-panel p-4"><summary className="cursor-pointer font-medium">Describe or update your plan</summary><div className="mt-3 flex flex-col gap-2"><textarea className="cx-input" rows={2} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Long SOL at 140, stop loss 135, target 155, size 2"/><button type="button" className="cx-pill cx-pill-btn self-start" onClick={()=>{const patch=chatPlan(comment);if(!patch){setError('Enter explicit price levels or size, leverage or risk limit.');return;}setForm(old=>({...old,...patch}));setComment('');setError('');}}>Apply to chart</button><p className="text-xs text-[var(--cx-muted)]">Only explicit numeric instructions are applied. Review the plan before saving.</p></div></details>
+      <details className="cx-panel p-4"><summary className="cursor-pointer font-medium">Describe or update your plan</summary><div className="mt-3 flex flex-col gap-2"><textarea className="cx-input" rows={2} value={comment} onChange={e=>setComment(e.target.value)} placeholder="Long SOL at 140, stop loss 135, target 155, size 2"/><button type="button" className="cx-pill cx-pill-btn self-start" onClick={()=>{const patch=chatPlan(comment);if(!patch){setError('Enter explicit price levels or size, leverage or risk limit.');return;}setForm(old=>({...old,...patch}));setEditingInline(true);setComment('');setError('');}}>Apply to chart</button><p className="text-xs text-[var(--cx-muted)]">Only explicit numeric instructions are applied. Review the plan before saving.</p></div></details>
       {/* Header Row · 5-Second Readability */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-1">
@@ -325,13 +325,13 @@ export function CommitPage({
             {(['target','entry','stop'] as const).map(key=><line key={key} x1="160" x2="660" y1={ladder[`${key}Y`]} y2={ladder[`${key}Y`]} stroke="transparent" strokeWidth="24" style={{cursor:'ns-resize',touchAction:'none'}} onPointerDown={e=>{if(candidate[key]<=0)return;const [lo,hi]=bounds(candidate);drag.current={key,low:ladder.low,high:ladder.high,lo,hi,entry:candidate.entry};setDragScale({low:ladder.low,high:ladder.high});e.currentTarget.setPointerCapture(e.pointerId);}}/>)}
             <g fontFamily="JetBrains Mono, monospace" fontSize="13" fill="currentColor">
               <text x="16" y={ladder.targetY + 5}>
-                TARGET {fmt(candidate.target)}
+                TARGET {candidate.target>0?fmt(candidate.target):'—'}
               </text>
               <text x="16" y={ladder.entryY + 5}>
-                ENTRY {fmt(candidate.entry)}
+                ENTRY {candidate.entry>0?fmt(candidate.entry):'—'}
               </text>
               <text x="16" y={ladder.stopY + 5} fill="#a1a1aa">
-                STOP {fmt(candidate.stop)}
+                STOP {candidate.stop>0?fmt(candidate.stop):'—'}
               </text>
               <text x="188" y={ladder.rewardMidY} fill="#d4d4d8">
                 Reward {ladder.valid ? `+${fmt(Math.max(0, ladder.rewardUnit))}` : '—'}
@@ -363,7 +363,6 @@ export function CommitPage({
                   {editingInline ? 'Done editing' : 'Edit prices & size'}
                 </button>
               </div>
-              {editingInline && form.platform === 'simulation' && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><button type="button" disabled={!reference} className="cx-pill cx-pill-btn" onClick={() => { if(reference) setForm(old => ({ ...old, entryMin: String(reference.price), entryMax: String(reference.price) })); }}>Use live spot reference{reference ? ` · ${fmt(reference.price)}` : ' · unavailable'}</button><span className="text-[var(--cx-muted)]">Sets entry only. Choose your own stop and target.</span></div>}
               {!editingInline ? (
                 <div className="mt-2">
                   <div className="cx-r cx-m">
@@ -386,7 +385,7 @@ export function CommitPage({
               ) : (
                 <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Market</span>
+                    <span className="text-[11px] text-[var(--cx-muted)]">Market</span>
                     <input
                       className="cx-input cx-m !py-1.5"
                       value={form.market}
@@ -394,7 +393,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Direction</span>
+                    <span className="text-[11px] text-[var(--cx-muted)]">Direction</span>
                     <select
                       className="cx-select !py-1.5"
                       value={form.side}
@@ -405,7 +404,7 @@ export function CommitPage({
                     </select>
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Entry price</span>
+                    <span className="text-[11px] text-[var(--cx-muted)]">Entry price</span>
                     <input
                       type="number"
                       step="any"
@@ -415,7 +414,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Target (take profit)</span>
+                    <span className="text-[11px] text-[var(--cx-muted)]">Target (take profit)</span>
                     <input
                       type="number"
                       step="any"
@@ -425,7 +424,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]">Stop loss (exit if wrong)</span>
+                    <span className="text-[11px] text-[var(--cx-muted)]">Stop loss (exit if wrong)</span>
                     <input
                       type="number"
                       step="any"
@@ -435,7 +434,7 @@ export function CommitPage({
                     />
                   </label>
                   <label className="space-y-0.5">
-                    <span className="text-[10px] text-[var(--cx-muted)]" title="Leverage multiplies both gains and losses on margin.">
+                    <span className="text-[11px] text-[var(--cx-muted)]" title="Leverage multiplies both gains and losses on margin.">
                       Size / Lev (×)
                     </span>
                     <div className="flex gap-1">
@@ -461,19 +460,19 @@ export function CommitPage({
                 </div>
               )}
               <div className="mt-3 space-y-1">
-                <span className="text-[10px] text-[var(--cx-muted)] block">
+                <span className="text-[11px] text-[var(--cx-muted)] block">
                   Why this trade? (Required before committing)
                 </span>
                 <input
                   type="text"
                   maxLength={240}
-                  placeholder="e.g., Reclaim of support; exit if the setup fails"
+                  placeholder="e.g., Reclaim of support; exit below $147"
                   className="cx-input !py-1.5 text-xs"
                   value={form.rationale}
                   onChange={(e) => setForm({ ...form, rationale: e.target.value })}
                 />
               </div>
-              <p className="mt-2 text-[10px] text-[var(--cx-muted)]">
+              <p className="mt-2 text-[11px] text-[var(--cx-muted)]">
                 Leverage ({form.leverage}×) reduces margin required and magnifies gains or losses.
               </p>
             </div>
@@ -489,7 +488,7 @@ export function CommitPage({
                       type="button"
                       onClick={() => setCalcRiskPct(pct)}
                       aria-pressed={calcRiskPct === pct}
-                      className={`cx-pill cx-pill-btn !py-0.5 !px-2 text-[10px] cx-m ${
+                      className={`cx-pill cx-pill-btn !py-0.5 !px-2 text-[11px] cx-m ${
                         calcRiskPct === pct ? 'on' : ''
                       }`}
                     >
@@ -501,7 +500,7 @@ export function CommitPage({
 
               <div className="grid grid-cols-2 gap-2 text-xs">
                 <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Balance ($)</span>
+                  <span className="text-[11px] text-[var(--cx-muted)]">Balance ($)</span>
                   <input
                     type="number"
                     min="0"
@@ -516,7 +515,7 @@ export function CommitPage({
                   />
                 </label>
                 <label className="space-y-0.5">
-                  <span className="text-[10px] text-[var(--cx-muted)]">Risk (%)</span>
+                  <span className="text-[11px] text-[var(--cx-muted)]">Risk (%)</span>
                   <input
                     type="number"
                     min="0.01"
@@ -565,10 +564,10 @@ export function CommitPage({
           </section>
 
           <section className="cx-g text-center flex flex-col justify-center">
-            <div className="cx-k">Plan expiry</div>
+            <div className="cx-k">Plan valid for</div>
             <div className="cx-m text-4xl font-medium my-2.5">{formatLockDuration(form.expiresHours)}</div>
             <div className="text-xs text-[var(--cx-muted)] mb-4">
-              Your unused commitment expires after this period. Guard rules are managed separately.
+              After this window the plan expires. Safe exits stay open.
             </div>
             <div>
               <button

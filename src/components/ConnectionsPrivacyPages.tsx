@@ -231,7 +231,7 @@ export function TrustCenterView() {
         <div className="flex items-center justify-between border-b border-[var(--cx-line)] pb-4">
           <div>
             <div className="font-bold text-base tracking-wider">LEDGER</div>
-            <div className="cx-m text-[10px] tracking-[0.16em] text-[var(--cx-muted)]">YOU VS. YOU.</div>
+            <div className="cx-m text-[11px] tracking-[0.16em] text-[var(--cx-muted)]">YOU VS. YOU.</div>
           </div>
           <a href="/" className="cx-pill cx-pill-btn text-xs">
             Return to LEDGER

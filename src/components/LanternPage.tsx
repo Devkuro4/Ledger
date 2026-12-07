@@ -383,7 +383,7 @@ export function LanternPage({
               </div>
               {historyEntries.map((entry) => (
                 <div key={entry.key + entry.at} className="border border-[var(--cx-line)] rounded-xl p-3 text-xs space-y-1">
-                  <div className="cx-m text-[10px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
+                  <div className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
                   <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
                 </div>
               ))}

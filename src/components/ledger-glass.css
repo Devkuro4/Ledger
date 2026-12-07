@@ -140,7 +140,7 @@
   cursor: pointer;
   font-size: 12px;
 }
-.ledger-market-choice small { font-size: 10px; color: var(--muted); }
+.ledger-market-choice small { font-size:11px; color: var(--muted); }
 .ledger-market-choice > span { justify-self: end; font-variant-numeric: tabular-nums; }
 .ledger-market-star {
   position: absolute;

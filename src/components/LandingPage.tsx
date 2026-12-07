@@ -211,7 +211,6 @@ export function LandingPage({
         </section>
 
         <section id="preview" aria-label="Ledger design preview">
-          <p className="text-center text-xs text-[var(--muted)] py-2">Concept preview · illustrative sample data, not your trading record.</p>
           <iframe
             title="Explore the seven Ledger screens using sample data"
             src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}

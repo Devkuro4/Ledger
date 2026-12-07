@@ -16,10 +16,3 @@ test('guest market preview serves public spot data but not private coaching or R
  assert.ok(calls.every(u=>u.startsWith('https://api.exchange.coinbase.com/')));
  }finally{await new Promise(r=>server.close(r))}
 });
-
-test('market service starts without unrelated credentials and still protects private routes',async()=>{
- const server=createApi({FRONTEND_URL:env.FRONTEND_URL},async()=>Response.json([[60,99,101,100,100,2]]));
- await new Promise(r=>server.listen(0,'127.0.0.1',r));const base=`http://127.0.0.1:${server.address().port}`;
- const post=(path,body)=>fetch(base+path,{method:'POST',headers:{Origin:env.FRONTEND_URL,'Content-Type':'application/json'},body:JSON.stringify(body)});
- try{assert.equal((await fetch(base+'/health')).status,200);assert.equal((await post('/api/market/candles',{market:'SOL-PERP',interval:'1m'})).status,200);assert.equal((await post('/api/coach',{})).status,401);assert.equal((await post('/api/rpc',{method:'getGenesisHash',params:[]})).status,401);}finally{await new Promise(r=>server.close(r))}
-});

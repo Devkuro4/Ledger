@@ -483,7 +483,7 @@ export function ReplayChart({
         {/* Stepped Quote & P&L Telemetry Readout (mirrors Terminal Quote & Position Dock) */}
         <div className="flex flex-wrap items-center gap-4 sm:gap-6 shrink-0">
           <div className="text-right">
-            <div className="cx-k text-[10px]">
+            <div className="cx-k text-[11px]">
               {activeBar ? (priceAligned ? 'Mark Price' : 'Spot Ref') : 'Fill Price'}
             </div>
             <div className="cx-m text-sm font-semibold text-[var(--cx-text)]">
@@ -492,7 +492,7 @@ export function ReplayChart({
           </div>
 
           <div className="text-right">
-            <div className="cx-k text-[10px]">
+            <div className="cx-k text-[11px]">
               {!isEntered ? 'Planned Size' : !isExited ? 'Unrealized' : 'Realized P&L'}
             </div>
             <div
@@ -749,7 +749,7 @@ export function ReplayChart({
 
         <div className="flex items-center gap-2 shrink-0">
           {candleData && !priceAligned && scaleMode === 'candles' && (
-            <span className="hidden md:inline text-[10px] text-[var(--cx-subtle)]">
+            <span className="hidden md:inline text-[11px] text-[var(--cx-subtle)]">
               Seed fills (${fmtPrice(execution.entry)}) differ from spot ref · timestamps aligned
             </span>
           )}

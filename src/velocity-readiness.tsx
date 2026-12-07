@@ -110,12 +110,12 @@ export function VelocityReadiness({ address = '' }: { address?: string }) {
               <div key={m.index} className="border border-[var(--border)] bg-[var(--bg-elevated)] p-3 space-y-1.5 font-mono">
                 <div className="flex items-center justify-between font-sans">
                   <strong className="text-xs">{m.name}</strong>
-                  <span className="text-[10px] font-mono uppercase text-[var(--muted)]">{m.status}</span>
+                  <span className="text-[11px] font-mono uppercase text-[var(--muted)]">{m.status}</span>
                 </div>
                 <div className="text-sm font-semibold">
                   {m.oracle?.usableForDisplay ? `$${m.oracle.price}` : 'Oracle unavailable / stale'}
                 </div>
-                <div className="text-[10px] text-[var(--muted)]">
+                <div className="text-[11px] text-[var(--muted)]">
                   Slot {m.oracle?.slot ?? 'Unknown'} · lag {m.oracle?.slotLag ?? 'Unknown'} · conf{' '}
                   {m.oracle?.confidence ?? 'Unknown'}
                 </div>
@@ -132,7 +132,7 @@ export function VelocityReadiness({ address = '' }: { address?: string }) {
               <div className="font-sans font-semibold text-xs">Wallet readiness · Subaccount 0</div>
               <div>{data.wallet.error || data.wallet.accountStatus}</div>
               {data.wallet.accountAddress && (
-                <div className="text-[10px] text-[var(--muted)] break-all">{data.wallet.accountAddress}</div>
+                <div className="text-[11px] text-[var(--muted)] break-all">{data.wallet.accountAddress}</div>
               )}
               <div>
                 Wallet test collateral:{' '}
@@ -141,7 +141,7 @@ export function VelocityReadiness({ address = '' }: { address?: string }) {
                   : 'Unavailable'}{' '}
                 dUSDT
               </div>
-              <p className="font-sans text-[10px] text-[var(--muted)]">
+              <p className="font-sans text-[11px] text-[var(--muted)]">
                 Wallet tokens are not deposited margin. Account ownership is not a full account validity check.
               </p>
             </div>

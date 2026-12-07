@@ -21,6 +21,7 @@ import {
 } from './account-transactions';
 import { importExternal } from './intelligence';
 import { initial, type Profile, type Workspace } from './workspace';
+import { createPreviewSeed } from './preview-seed';
 import type { Plan } from './engine';
 import { freshPaper, type Paper } from './paper';
 import { readSession, writeSession, sessionKey } from './paper-persistence';
@@ -83,14 +84,12 @@ function pageFromLocation() {
   return PAGES.find((page) => pageSlug(page) === slug) ?? 'Home';
 }
 
-const PREVIEW_KEY = 'ledger-preview-paper-v1';
-function readGuestSnapshot(): { workspace: Workspace; paper: Paper } | null {
-  try { const raw = localStorage.getItem(PREVIEW_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
-}
+const DEFAULT_SEED = createPreviewSeed();
 
 function readLocalWorkspace(): Workspace {
   try {
-    const saved: Workspace = readGuestSnapshot()?.workspace ?? initial();
+    const raw = sessionStorage.getItem('ledger-preview');
+    const saved: Workspace = raw ? JSON.parse(raw) : DEFAULT_SEED.workspace;
     if (!saved.guardState) {
       const defaults = freshGuard();
       const rules = { ...defaults.rules, ...saved.rules };
@@ -103,15 +102,16 @@ function readLocalWorkspace(): Workspace {
     }
     return saved;
   } catch {
-    return initial();
+    return DEFAULT_SEED.workspace;
   }
 }
 
 function readLocalPaper(): Paper {
   try {
-    return readGuestSnapshot()?.paper ?? freshPaper();
+    const raw = sessionStorage.getItem('ledger-paper');
+    return raw ? JSON.parse(raw) : DEFAULT_SEED.paper;
   } catch {
-    return freshPaper();
+    return DEFAULT_SEED.paper;
   }
 }
 
@@ -203,7 +203,8 @@ export default function App() {
   useEffect(() => {
     if (local) {
       try {
-        localStorage.setItem(PREVIEW_KEY, JSON.stringify({ workspace: w, paper }));
+        sessionStorage.setItem('ledger-preview', JSON.stringify(w));
+        sessionStorage.setItem('ledger-paper', JSON.stringify(paper));
       } catch {
         setNotice('Browser storage unavailable; changes may be lost on reload.');
       }
@@ -457,7 +458,6 @@ export default function App() {
   };
 
   const handlePage = useCallback((destination: string) => {
-    setSelected('');
     setPage(destination);
     setNotice('');
   }, [setPage]);
@@ -581,7 +581,6 @@ export default function App() {
         sessionStorage.removeItem(`ledger-cloud-baseline:${session.user.id}`);
       }
       setLoadedUser('');
-      if (local) localStorage.removeItem(PREVIEW_KEY);
       sessionStorage.removeItem('ledger-preview');
       sessionStorage.removeItem('ledger-paper');
       setW(initial());
@@ -644,12 +643,18 @@ export default function App() {
           setLanding(false);
         }}
         onPreview={() => {
-          if (!local) { setW(readLocalWorkspace()); setPaper(readLocalPaper()); }
+          if (!w.profile) {
+            setW(DEFAULT_SEED.workspace);
+            setPaper(DEFAULT_SEED.paper);
+          }
           setLocal(true);
           setLanding(false);
         }}
         onPractice={() => {
-          if (!local) { setW(readLocalWorkspace()); setPaper(readLocalPaper()); }
+          if (!w.profile) {
+            setW(DEFAULT_SEED.workspace);
+            setPaper(DEFAULT_SEED.paper);
+          }
           setLocal(true);
           setLanding(false);
           startPracticeGuide();
@@ -676,7 +681,7 @@ export default function App() {
 
           <div>
             <div className="font-bold text-sm tracking-tight">LEDGER</div>
-            <div className="font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">
+            <div className="font-mono text-[11px] tracking-[0.16em] text-[var(--muted)]">
               YOU VS. YOU.
             </div>
             <h1 className="mt-4 text-2xl font-bold tracking-tight">
@@ -743,8 +748,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setW(readLocalWorkspace());
-                setPaper(readLocalPaper());
+                setW(initial());
                 setLocal(true);
               }}
               className="py-2 text-[var(--muted)] hover:text-[var(--fg)] cursor-pointer"
@@ -794,7 +798,7 @@ export default function App() {
               )}
               <div>
                 <div className="font-bold text-sm tracking-tight">LEDGER</div>
-                <div className="font-mono text-[10px] tracking-[0.16em] text-[var(--muted)]">
+                <div className="font-mono text-[11px] tracking-[0.16em] text-[var(--muted)]">
                   YOU VS. YOU.
                 </div>
               </div>
@@ -938,6 +942,7 @@ export default function App() {
       onPage={handlePage}
       name={w.profile.display_name}
       modeLabel={modeLabel}
+      demo={w.plans.some(p => p.id === 'plan-sol-active')}
       notice={notice}
       onSignOut={handleSignOut}
       onOpenLanding={() => setLanding(true)}
@@ -990,8 +995,6 @@ export default function App() {
         <OverviewPage
           w={w}
           paper={paper}
-          walletAddress={walletAddress}
-          onPaperAction={trade}
           onPage={handlePage}
           onSelectMarket={(m) => { setSelected(''); setPreferredMarket(m); }}
           onReview={(id) => openExecution('Mirror', id)}
@@ -1032,8 +1035,8 @@ export default function App() {
           onTrade={(id) => {
             const plan = w.plans.find((item) => item.id === id);
             if (plan) setPreferredMarket(plan.market);
-            handlePage('Trade');
             setSelected(id);
+            handlePage('Trade');
           }}
         />
       )}
@@ -1194,7 +1197,6 @@ export default function App() {
               setJournalEpoch((x) => x + 1);
               setW({ ...initial(), profile: w.profile });
               setPaper(freshPaper());
-              if (local) localStorage.removeItem(PREVIEW_KEY);
               sessionStorage.removeItem('ledger-preview');
               sessionStorage.removeItem('ledger-paper');
               if (session) sessionStorage.removeItem(sessionKey(session.user.id));

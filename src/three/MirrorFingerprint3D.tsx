@@ -141,7 +141,7 @@ export function MirrorFingerprint3D({
               <div className="font-mono text-sm font-semibold mt-0.5">
                 {a.score === null ? '—' : `${a.score}%`}
               </div>
-              <div className="text-[10px] text-[var(--muted)]">{a.count} obs.</div>
+              <div className="text-[11px] text-[var(--muted)]">{a.count} obs.</div>
             </button>
           ))}
         </div>

@@ -5,6 +5,7 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GoogleGenAI } from '@google/genai';
 import { marketQuery, readMarket, readBook } from './server/market-data.mjs';
 import { coachContext as boundedCoachContext } from './server/api.mjs';
 import { velocityProbe } from './server/velocity.mjs';
@@ -110,7 +111,7 @@ async function startServer() {
   app.use(express.json({ limit: '32kb' }));
 
   app.get('/health', (_req, res) => {
-    res.json({ status: 'ok', network: 'devnet', version: '0.35.0' });
+    res.json({ status: 'ok', network: 'devnet', version: '0.34.0' });
   });
 
   app.post('/api/market/candles', async (req, res) => {
@@ -232,6 +233,15 @@ async function startServer() {
         if (typeof text === 'string' && text.trim()) return res.json({ text: text.slice(0, 8000) });
       }
 
+      if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY') {
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: `${systemPrompt}\n\nAggregate Evidence:\n${userPayload}`,
+        });
+        const text = response.text;
+        if (typeof text === 'string' && text.trim()) return res.json({ text: text.slice(0, 8000) });
+      }
 
       return res.status(503).json({
         error: 'AI provider not configured in this environment. Deterministic Lantern coaching remains active below.',

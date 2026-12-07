@@ -39,5 +39,7 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY   # optional: enables the Delete account button
+        sync: false
       - key: GROQ_MODEL
         value: openai/gpt-oss-20b

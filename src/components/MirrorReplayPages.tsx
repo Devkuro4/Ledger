@@ -899,7 +899,7 @@ function ExecutionJournalPanel({
                   </span>
                   <span className="cx-m text-[11px] text-[var(--cx-muted)]">{rowM.status}</span>
                 </div>
-                <div className="cx-m text-[10px] text-[var(--cx-muted)] mt-0.5">
+                <div className="cx-m text-[11px] text-[var(--cx-muted)] mt-0.5">
                   {rowE.source} · {new Date(rowE.openedAt).toLocaleString()}
                 </div>
               </button>
