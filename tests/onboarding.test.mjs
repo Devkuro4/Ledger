@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('workspace onboarding flow is wired into App and AppShell without colliding with check-in modal', () => {
+test('interactive workspace tour is wired into App and AppShell without colliding with check-in modal', () => {
   const app = read('src/App.tsx');
   assert.match(app, /import \{ WorkspaceOnboarding \} from '\.\/components\/WorkspaceOnboarding'/);
   assert.match(app, /<WorkspaceOnboarding/);
+  assert.match(app, /onNavigate=\{handlePage\}/);
   assert.match(app, /onOpenOnboarding=\{\(\) => setOnboardingOpen\(true\)\}/);
   assert.match(app, /open=\{checkInOpen && !walkthroughOpen && !onboardingOpen\}/);
 
@@ -16,10 +17,9 @@ test('workspace onboarding flow is wired into App and AppShell without colliding
   assert.match(shell, /Workspace tour/);
 
   const onboarding = read('src/components/WorkspaceOnboarding.tsx');
-  assert.match(onboarding, /const TOTAL_STEPS = 4;/);
-  assert.match(onboarding, /data-ledger-modal="true"/);
+  assert.match(onboarding, /const TOUR_STEPS: TourStep\[\]/);
+  assert.match(onboarding, /ledger-tour-highlight/);
+  assert.match(onboarding, /onNavigate\(step\.page\)/);
   assert.match(onboarding, /Skip tour/);
-  assert.match(onboarding, /Coach mode/);
-  assert.match(onboarding, /Observer mode/);
   assert.match(onboarding, /Try a practice trade/);
 });

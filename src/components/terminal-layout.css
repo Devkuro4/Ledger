@@ -475,6 +475,8 @@
 }
 
 @media (max-width: 800px) {
+  .ledger-shell .ledger-main:has(.ledger-terminal) { width: 100%; }
+
   .ledger-terminal { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
 
   .terminal-mobile-nav {
@@ -560,6 +562,17 @@
   .ledger-terminal[data-mobile-section="Chart"] .terminal-chart-empty {
     height: 270px !important;
     min-height: 0 !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .ledger-terminal {
+    padding-bottom: calc(132px + env(safe-area-inset-bottom));
+  }
+
+  .terminal-mobile-nav {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+    z-index: 35;
   }
 }
 

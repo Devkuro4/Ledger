@@ -1255,51 +1255,10 @@ export default function App() {
     </AppShell>
     <WorkspaceOnboarding
       open={onboardingOpen && !walkthroughOpen}
-      profile={w.profile}
-      rules={(w.guardState ?? freshGuard()).rules}
-      isLocal={local}
       busy={busy}
       onClose={dismissOnboarding}
-      onSavePreferences={async (nextName, nextGoal, nextRules) => {
-        const currentProfile = w.profile;
-        if (currentProfile && (nextName !== currentProfile.display_name || nextGoal !== currentProfile.goal)) {
-          const updatedProfile: Profile = {
-            ...currentProfile,
-            display_name: nextName,
-            goal: nextGoal,
-          };
-          if (!local && session && supabase) {
-            const userId = session.user.id;
-            const db = supabase;
-            const { error, status } = await authenticatedRequest(async (token) => db
-              .from('profiles')
-              .upsert({ ...updatedProfile, user_id: userId })
-              .setHeader('Authorization', `Bearer ${token}`), userId);
-            if (error) {
-              throw Error(status === 401 ? 'Your session expired. Please sign in again.' : error.message);
-            }
-          }
-          setW((old) => ({ ...old, profile: updatedProfile }));
-        }
-        const currentGuard = w.guardState ?? freshGuard();
-        if (
-          nextRules.mode !== currentGuard.rules.mode ||
-          nextRules.maxRiskPct !== currentGuard.rules.maxRiskPct ||
-          nextRules.maxLeverage !== currentGuard.rules.maxLeverage
-        ) {
-          await commit((j) => ({
-            ...j,
-            guardState: updateGuard(
-              j.guardState ?? freshGuard(),
-              nextRules,
-              (j.guardState ?? freshGuard()).version,
-              Date.now()
-            ),
-          }));
-        }
-      }}
+      onNavigate={handlePage}
       onStartPractice={startPracticeGuide}
-      onOpenCommit={() => handlePage('Commit')}
     />
     <EmotionalCheckInModal
       open={checkInOpen && !walkthroughOpen && !onboardingOpen}
