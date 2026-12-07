@@ -391,24 +391,26 @@
   border-bottom: 1px solid var(--cx-line);
 }
 
-/* Inputs inside dark glass panels */
+/* Inputs inside dark and light panels */
 .cx-input,
 .cx-select,
 .cx-textarea {
   width: 100%;
   box-sizing: border-box;
-  border: 1px solid var(--cx-card-border);
-  background: rgba(5, 5, 5, 0.55);
-  color: var(--cx-text);
-  border-radius: 10px;
+  border: 1px solid var(--border-strong, var(--cx-card-border));
+  background: var(--background, var(--bg));
+  color: var(--foreground, var(--cx-text));
+  border-radius: 6px;
+  min-height: 38px;
   padding: 8px 11px;
   font-size: 13px;
+  line-height: 1.4;
 }
 
 [data-theme="light"] .cx-input,
 [data-theme="light"] .cx-select,
 [data-theme="light"] .cx-textarea {
-  background: rgba(255, 255, 255, 0.9);
+  background: #ffffff;
   color: #111113;
 }
 

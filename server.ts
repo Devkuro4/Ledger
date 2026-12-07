@@ -114,6 +114,14 @@ async function startServer() {
     res.json({ status: 'ok', network: 'devnet', version: '0.34.0' });
   });
 
+  app.get('/ledger.zip', (_req, res) => {
+    const zipPath = path.resolve(__dirname, 'ledger.zip');
+    if (!fs.existsSync(zipPath)) {
+      return res.status(404).send('Archive not found');
+    }
+    return res.download(zipPath, 'ledger.zip');
+  });
+
   app.post('/api/market/candles', async (req, res) => {
     try {
       const user = await verifyOptionalSupabaseUser(req);

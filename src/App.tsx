@@ -456,6 +456,7 @@ export default function App() {
   };
 
   const handlePage = useCallback((destination: string) => {
+    setSelected('');
     setPage(destination);
     setNotice('');
   }, [setPage]);
@@ -1034,7 +1035,8 @@ export default function App() {
             const plan = w.plans.find((item) => item.id === id);
             if (plan) setPreferredMarket(plan.market);
             setSelected(id);
-            handlePage('Trade');
+            setPage('Trade');
+            setNotice('');
           }}
         />
       )}

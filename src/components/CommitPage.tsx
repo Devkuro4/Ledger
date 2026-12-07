@@ -306,8 +306,8 @@ export function CommitPage({
           >
             <defs>
               <linearGradient id="cm-f" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#fff" stopOpacity=".22" />
-                <stop offset="1" stopColor="#fff" stopOpacity="0" />
+                <stop offset="0" stopColor="var(--fin-up)" stopOpacity=".18" />
+                <stop offset="1" stopColor="var(--fin-up)" stopOpacity="0" />
               </linearGradient>
               <filter id="cm-b" x="-5%" y="-30%" width="110%" height="160%">
                 <feGaussianBlur stdDeviation="6" />
@@ -317,26 +317,26 @@ export function CommitPage({
             <g stroke="currentColor" strokeWidth="1" opacity=".18">
               <path d={hatchPaths} />
             </g>
-            <line x1="160" y1={ladder.targetY} x2="660" y2={ladder.targetY} stroke="#fff" strokeWidth="5" opacity=".45" filter="url(#cm-b)" />
-            <line x1="160" y1={ladder.targetY} x2="660" y2={ladder.targetY} stroke="currentColor" strokeWidth="2" />
-            <line x1="160" y1={ladder.entryY} x2="660" y2={ladder.entryY} stroke="#d4d4d8" strokeWidth="1.5" />
-            <line x1="160" y1={ladder.stopY} x2="660" y2={ladder.stopY} stroke="#a1a1aa" strokeWidth="1.5" strokeDasharray="6 5" />
+            <line x1="160" y1={ladder.targetY} x2="660" y2={ladder.targetY} stroke="var(--fin-up)" strokeWidth="5" opacity=".32" filter="url(#cm-b)" />
+            <line x1="160" y1={ladder.targetY} x2="660" y2={ladder.targetY} stroke="var(--fin-up)" strokeWidth="2" />
+            <line x1="160" y1={ladder.entryY} x2="660" y2={ladder.entryY} stroke="var(--fg)" strokeWidth="1.5" />
+            <line x1="160" y1={ladder.stopY} x2="660" y2={ladder.stopY} stroke="var(--fin-down)" strokeWidth="1.5" strokeDasharray="6 5" />
             <circle cx="160" cy={ladder.entryY} r="7" fill="currentColor" />
             {(['target','entry','stop'] as const).map(key=><line key={key} x1="160" x2="660" y1={ladder[`${key}Y`]} y2={ladder[`${key}Y`]} stroke="transparent" strokeWidth="24" style={{cursor:'ns-resize',touchAction:'none'}} onPointerDown={e=>{if(candidate[key]<=0)return;const [lo,hi]=bounds(candidate);drag.current={key,low:ladder.low,high:ladder.high,lo,hi,entry:candidate.entry};setDragScale({low:ladder.low,high:ladder.high});e.currentTarget.setPointerCapture(e.pointerId);}}/>)}
             <g fontFamily="JetBrains Mono, monospace" fontSize="13" fill="currentColor">
-              <text x="16" y={ladder.targetY + 5}>
+              <text x="16" y={ladder.targetY + 5} fill="var(--fin-up)">
                 TARGET {candidate.target>0?fmt(candidate.target):'—'}
               </text>
               <text x="16" y={ladder.entryY + 5}>
                 ENTRY {candidate.entry>0?fmt(candidate.entry):'—'}
               </text>
-              <text x="16" y={ladder.stopY + 5} fill="#a1a1aa">
+              <text x="16" y={ladder.stopY + 5} fill="var(--fin-down)">
                 STOP {candidate.stop>0?fmt(candidate.stop):'—'}
               </text>
-              <text x="188" y={ladder.rewardMidY} fill="#d4d4d8">
+              <text x="188" y={ladder.rewardMidY} fill="var(--fin-up)">
                 Reward {ladder.valid ? `+${fmt(Math.max(0, ladder.rewardUnit))}` : '—'}
               </text>
-              <text x="188" y={ladder.riskMidY} fill="#a1a1aa">
+              <text x="188" y={ladder.riskMidY} fill="var(--fin-down)">
                 Risk {ladder.valid ? `−${fmt(Math.max(0, ladder.riskUnit))}` : '—'}
               </text>
               <text x="515" y={ladder.rewardMidY} fontSize="36" fontWeight="700">
