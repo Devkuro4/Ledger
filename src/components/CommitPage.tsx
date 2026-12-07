@@ -5,6 +5,7 @@ import type { Paper } from '../paper';
 import { useLivePrices } from '../live-prices';
 import { freshQuote } from '../valuation';
 import { commitmentLadder } from '../commit-ladder';
+import { previewGeometry, previewPrice } from '../commit-preview';
 import {
   bounds,
   commitmentIssues,
@@ -79,8 +80,8 @@ export function CommitPage({
   }, [paper.equity, balanceTouched]);
 
   const candidate: Plan = useMemo(() => {
-    const eMin = Number(form.entryMin);
-    const eMax = Number(form.entryMax);
+    const eMin = Number(form.entryMin || form.entryMax);
+    const eMax = Number(form.entryMax || form.entryMin);
     const entry =
       Number.isFinite(eMin) && Number.isFinite(eMax) ? (eMin + eMax) / 2 : Number(form.entryMin) || 0;
     const now = Date.now();
@@ -146,8 +147,14 @@ export function CommitPage({
     };
   }, [calcBalance, calcRiskPct, candidate, form.unitMultiplier]);
 
+  const [dragScale, setDragScale] = useState<{low:number;high:number}|undefined>();
+  const drag = React.useRef<{key:'entry'|'stop'|'target';low:number;high:number;lo:number;hi:number;entry:number}|null>(null);
+  const anchor = React.useRef<{market:string;price:number}>({market:'',price:0});
+  if (anchor.current.market !== candidate.market) anchor.current = {market:candidate.market,price:0};
+  if (!anchor.current.price) anchor.current.price = reference?.price || (candidate.entry > 0 ? candidate.entry : 0);
   const ladder = useMemo(() => {
-    const { targetY, entryY, stopY, valid } = commitmentLadder(candidate);
+    const { valid } = commitmentLadder(candidate);
+    const {targetY,entryY,stopY,low,high} = previewGeometry(candidate,anchor.current.price,dragScale);
 
     const rewardUnit = candidate.side === 'long' ? candidate.target - candidate.entry : candidate.entry - candidate.target;
     const riskUnit = candidate.side === 'long' ? candidate.entry - candidate.stop : candidate.stop - candidate.entry;
@@ -159,7 +166,7 @@ export function CommitPage({
           ? `${Math.round(ratio)} : 1`
           : `${ratio.toFixed(1)} : 1`;
     return {
-      valid,
+      valid, low, high,
       targetY,
       entryY,
       stopY,
@@ -169,7 +176,7 @@ export function CommitPage({
       riskUnit,
       ratioStr,
     };
-  }, [candidate, metrics.ratio]);
+  }, [candidate, metrics.ratio, dragScale, reference?.price]);
 
   const submitPlan = async (asDraft: boolean) => {
     setError('');
@@ -285,6 +292,10 @@ export function CommitPage({
             className="w-full h-auto"
             viewBox="0 0 700 380"
             role="img"
+            onPointerMove={e=>{const d=drag.current;if(!d)return;const matrix=e.currentTarget.getScreenCTM();if(!matrix)return;const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());const price=previewPrice(point.y,d);if(price<=0)return;setForm(old=>d.key==='entry'?{...old,entryMin:String(Math.max(price+d.lo-d.entry,0.00000001)),entryMax:String(Math.max(price+d.hi-d.entry,0.00000001))}:{...old,[d.key]:String(price)});}}
+            onPointerUp={()=>{drag.current=null;setDragScale(undefined);}}
+            onPointerCancel={()=>{drag.current=null;setDragScale(undefined);}}
+            onLostPointerCapture={()=>{drag.current=null;setDragScale(undefined);}}
             aria-label={ladder.valid ? `Target ${fmt(candidate.target)}, entry ${fmt(candidate.entry)}, stop ${fmt(candidate.stop)}` : "Illustrative price ladder. Enter valid entry, stop and target to calculate risk and reward."}
           >
             <defs>
@@ -305,15 +316,16 @@ export function CommitPage({
             <line x1="160" y1={ladder.entryY} x2="660" y2={ladder.entryY} stroke="#d4d4d8" strokeWidth="1.5" />
             <line x1="160" y1={ladder.stopY} x2="660" y2={ladder.stopY} stroke="#a1a1aa" strokeWidth="1.5" strokeDasharray="6 5" />
             <circle cx="160" cy={ladder.entryY} r="7" fill="currentColor" />
+            {(['target','entry','stop'] as const).map(key=><line key={key} x1="160" x2="660" y1={ladder[`${key}Y`]} y2={ladder[`${key}Y`]} stroke="transparent" strokeWidth="24" style={{cursor:'ns-resize',touchAction:'none'}} onPointerDown={e=>{if(candidate[key]<=0)return;const [lo,hi]=bounds(candidate);drag.current={key,low:ladder.low,high:ladder.high,lo,hi,entry:candidate.entry};setDragScale({low:ladder.low,high:ladder.high});e.currentTarget.setPointerCapture(e.pointerId);}}/>)}
             <g fontFamily="JetBrains Mono, monospace" fontSize="13" fill="currentColor">
               <text x="16" y={ladder.targetY + 5}>
-                TARGET {ladder.valid ? fmt(candidate.target) : '—'}
+                TARGET {fmt(candidate.target)}
               </text>
               <text x="16" y={ladder.entryY + 5}>
-                ENTRY {ladder.valid ? fmt(candidate.entry) : '—'}
+                ENTRY {fmt(candidate.entry)}
               </text>
               <text x="16" y={ladder.stopY + 5} fill="#a1a1aa">
-                STOP {ladder.valid ? fmt(candidate.stop) : '—'}
+                STOP {fmt(candidate.stop)}
               </text>
               <text x="188" y={ladder.rewardMidY} fill="#d4d4d8">
                 Reward {ladder.valid ? `+${fmt(Math.max(0, ladder.rewardUnit))}` : '—'}
@@ -325,8 +337,9 @@ export function CommitPage({
                 {ladder.valid ? ladder.ratioStr : '—'}
               </text>
             </g>
-            {!ladder.valid && <text x="410" y="369" textAnchor="middle" fill="currentColor" opacity=".65" fontSize="12">Illustrative · enter valid entry, stop and target</text>}
+            {!ladder.valid && <text x="410" y="369" textAnchor="middle" fill="currentColor" opacity=".65" fontSize="12">Preview · complete valid entry, stop and target</text>}
           </svg>
+          <p className="text-xs text-[var(--cx-muted)]">Edit prices or drag an entered price line. Risk and reward update as you plan.</p>
         </section>
 
         {/* Right Plan & Lock Stack */}

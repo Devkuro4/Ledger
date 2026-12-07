@@ -1,0 +1,3 @@
+- Active terminal uses fresh candle snapshot ticker if shared feed is unavailable. Last observed price can be explicitly selected as a manual paper fill, never represented as live. Manual price survives side changes; available collateral is displayed.
+- Commit blueprint displays partial inputs and supports dragging entered levels; single populated entry field previews a point entry. Existing validation, guard, and synchronization remain intact.
+- 207 automated tests passed. Browser/build and deployed cloud or native devnet order execution were not verified; Vite dependencies were not installed in the test environment. Existing order path is paper simulation.

@@ -325,7 +325,10 @@ export function TerminalPage({
     });
   };
 
-  const q = freshQuote(live.quotes[market], live.now);
+  const snapshotTicker = snapshot?.market === market ? snapshot.ticker : null;
+  const observedQuote: import("../valuation").Quote | undefined = snapshotTicker && Number.isFinite(Number(snapshotTicker.price)) && Number(snapshotTicker.price)>0 && Number.isFinite(Date.parse(snapshotTicker.time)) ? {price:Number(snapshotTicker.price),time:Date.parse(snapshotTicker.time)} : undefined;
+  const q = freshQuote(live.quotes[market], live.now) ?? freshQuote(observedQuote, live.now);
+  const lastObservedPrice = live.quotes[market]?.price ?? observedQuote?.price ?? (snapshot?.market===market ? snapshot.candles.at(-1)?.close : undefined);
   useEffect(()=>{if(!q)return;setSnapshot(old=>{
     if(!old||old.market!==market||old.interval!==interval){if(!chartError)return old;return {market,product:products[market as keyof typeof products],interval,source:'Observed Coinbase spot ticks only',candles:applyLiveCandle([],q,interval),ticker:null,observedAt:new Date(q.time).toISOString()};}
     if(old.ticker&&q.time<Date.parse(old.ticker.time))return old;
@@ -1347,7 +1350,7 @@ export function TerminalPage({
 
           <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
           <div className="grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Paper order mode"><button type="button" className="cx-pill" aria-pressed={ticketMode==='direct'} onClick={()=>setTicketMode('direct')}>Direct trade</button><button type="button" className="cx-pill" aria-pressed={ticketMode==='commitment'} onClick={()=>setTicketMode('commitment')}>Use commitment</button></div>
-          {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
+          {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} lastObservedPrice={lastObservedPrice} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
                 <span className="text-[11px] text-[var(--muted)]">Committed Setup</span>

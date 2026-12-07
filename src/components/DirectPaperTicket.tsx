@@ -5,9 +5,10 @@ import type {TradeAction} from '../account-transactions';
 import type {Quote} from '../valuation';
 const money=(n:number)=>n.toLocaleString('en-US',{style:'currency',currency:'USD'});
 const field='w-full border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 py-2 text-xs font-mono';
-export function DirectPaperTicket({book,rules,guardVersion,market,quote,recovery,busy,onAction}:{book:Paper;rules:Rules;guardVersion:number;market:string;quote:Quote|null;recovery:boolean;busy:boolean;onAction:(action:TradeAction)=>Promise<void>}){
+export function DirectPaperTicket({book,rules,guardVersion,market,quote,lastObservedPrice,recovery,busy,onAction}:{book:Paper;rules:Rules;guardVersion:number;market:string;quote:Quote|null;lastObservedPrice?:number;recovery:boolean;busy:boolean;onAction:(action:TradeAction)=>Promise<void>}){
  const [side,S]=useState<Side>('long'),[size,Q]=useState<string|null>(null),[leverage,L]=useState('1'),[stop,X]=useState(''),[target,T]=useState(''),[manual,M]=useState<string|null>(null),[ack,A]=useState('');
- useEffect(()=>{X('');T('');M(null);A('');},[market,side]);
+ useEffect(()=>{X('');T('');A('');},[market,side]);
+ useEffect(()=>{M(null);},[market]);
  useEffect(()=>{Q(null);},[market]);
  const price=manual!==null?(manual.trim()?Number(manual):NaN):quote?.price??NaN;
  const reserved=book.positions.filter(p=>p.status==='open').reduce((sum,p)=>sum+p.entry*p.remaining/p.plan.leverage,0);
@@ -29,6 +30,8 @@ export function DirectPaperTicket({book,rules,guardVersion,market,quote,recovery
  <p className="text-[var(--muted)]">Direct order · No prior commitment. Recorded as unplanned, not as an adherent trade.</p>
  <label className="block space-y-1">Simulated market fill<input className={field} type="number" min="0" step="any" value={manual??(quote?String(quote.price):'')} onChange={e=>M(e.target.value)} placeholder="Waiting for live quote"/></label>
  <button type="button" className="cx-pill" disabled={!quote} onClick={()=>M(null)}>Use live spot mark</button><p className="text-[var(--muted)]">{manual!==null?'Manual simulated price — not an exchange fill.':'Uses the latest fresh Coinbase spot reference.'}</p>
+ {!quote&&lastObservedPrice!==undefined&&Number.isFinite(lastObservedPrice)&&lastObservedPrice>0&&<button type="button" className="cx-pill" onClick={()=>M(String(lastObservedPrice))}>Use last observed price for simulation · {lastObservedPrice}</button>}
+ <p className="text-[var(--muted)]">Available virtual collateral: {money(available)}</p>
  <div className="grid grid-cols-2 gap-2"><label className="space-y-1">Quantity<input className={field} type="number" min="0" step="any" value={quantity} onChange={e=>Q(e.target.value)}/></label><label className="space-y-1">Leverage<input className={field} type="number" min="1" max="100" step="any" value={leverage} onChange={e=>L(e.target.value)}/></label><label className="space-y-1">Stop loss (optional)<input className={field} type="number" min="0" step="any" value={stop} onChange={e=>X(e.target.value)}/></label><label className="space-y-1">Take profit (optional)<input className={field} type="number" min="0" step="any" value={target} onChange={e=>T(e.target.value)}/></label></div>
  <button type="button" className="cx-pill" disabled={!Number.isFinite(price)||price<=0} onClick={levels}>Set example 1% stop / 2% target</button>
  {plan&&<dl className="terminal-ticket-estimates"><div><dt>Notional</dt><dd>{money(price*plan.size)}</dd></div><div><dt>Est. margin</dt><dd>{money(margin)}</dd></div><div><dt>Risk at stop</dt><dd>{plan.stop>0?money(Math.abs(price-plan.stop)*plan.size):'Unknown · no stop'}</dd></div></dl>}
