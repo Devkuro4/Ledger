@@ -1034,7 +1034,7 @@ export default function App() {
           preferredPlan={selected}
           initialMarket={preferredMarket}
           onLantern={() => handlePage('Lantern')}
-          renderLantern={(context) => <TerminalLantern w={w} signedIn={Boolean(session && !local)} onSave={saveLanternCoaching} context={context} onOpenLantern={() => handlePage('Lantern')} />}
+          renderLantern={(context) => <TerminalLantern w={w} paper={paper} signedIn={Boolean(session && !local)} onSave={saveLanternCoaching} context={context} onOpenLantern={() => handlePage('Lantern')} />}
           onReplay={(id) => openExecution('Replay', id)}
         />
       )}
@@ -1155,6 +1155,7 @@ export default function App() {
       {page === 'Lantern' && (
         <LanternPage
           w={w}
+          paper={paper}
           signedIn={Boolean(session && !local)}
           onSaveCoaching={saveLanternCoaching}
         />

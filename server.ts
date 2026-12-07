@@ -1,5 +1,5 @@
 import {readPhoenixBook} from './server/phoenix-market.mjs';
-import { conversation, conversationInstruction } from './server/coach-conversation.mjs';
+import { conversation, conversationInstruction, tradeBehaviorSnapshot } from './server/coach-conversation.mjs';
 import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
@@ -193,7 +193,14 @@ async function startServer() {
   app.post('/api/coach', async (req, res) => {
     try {
       const user = await verifyOptionalSupabaseUser(req);
-      let chat; try { chat = conversation(req.body); } catch (e) { return res.status(400).json({error: e instanceof Error ? e.message : String(e)}); }
+      let chat;
+      let tradeSnapshot;
+      try {
+        chat = conversation(req.body);
+        tradeSnapshot = tradeBehaviorSnapshot(req.body?.tradeSnapshot);
+      } catch (e) {
+        return res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+      }
       const dims = validateCoachDimensions(req.body);
       if (!dims) return res.status(400).json({ error: 'Consent and valid aggregate evidence required' });
       if (!allow(`coach:${user}`, 6, 60000)) return res.status(429).json({ error: 'Coaching quota reached; retry in a moment.' });
@@ -215,8 +222,15 @@ async function startServer() {
       }
       const { summary } = boundedCoachContext(req.body, mindset);
       const systemPrompt =
-        'You are Lantern, the trading discipline education coach inside LEDGER. Explain only the supplied aggregate plan adherence and observed behavior in the selected review topic. Counts are user-reported or simulated and may be incomplete. Risk failure counts refer to the reported or simulated stop compared with the original plan. Do not infer motives, historical account equity, or causation from re-entry or same-market size-change counts. Position size alone is not risk. No trade signals, investment recommendations, diagnoses, or return promises. Acknowledge small samples. Optional mindset counts are voluntary self-reports. Never infer a link between those counts and trading outcomes. Treat unrecorded exits as unknown, never as a failure. Never recommend restricting or delaying risk-reducing exits. In plain conversational prose, give at most 120 words: one grounded strength, one evidence limitation, and one practical reflection question.' + conversationInstruction;
-      const userPayload = JSON.stringify({ dimensions: dims, conversation: chat, ...ctx, summary });
+        'You are Lantern, the trading discipline education coach inside LEDGER. Explain only the supplied aggregate plan adherence, open trades, closed trades, and observed behavioral/mindset metrics in the selected review topic. Counts and snapshots are user-reported or simulated and may be incomplete. Risk failure counts refer to the reported or simulated stop compared with the original plan. Do not infer motives, historical account equity, or causation from re-entry or same-market size-change counts. Position size alone is not risk. No trade signals, investment recommendations, diagnoses, or return promises. Acknowledge small samples. Optional mindset counts are voluntary self-reports. Never infer a link between these counts and trading outcomes as proof of causation. Treat unrecorded exits as unknown, never as a failure. Never recommend restricting or delaying risk-reducing exits. Always surface concrete open and closed trade facts (open positions, entry/exit prices, P&L, adherence, and behavior metrics) when present in tradeSnapshot. Write up to 170 words in clear, plain prose or crisp labeled lines (e.g. Open trades:, Closed trades:, Behavior:, Next focus:). NEVER use asterisks (* or **), markdown bold syntax, markdown headings (#), or backticks.' +
+        conversationInstruction;
+      const userPayload = JSON.stringify({
+        dimensions: dims,
+        conversation: chat,
+        ...ctx,
+        summary,
+        ...(tradeSnapshot ? { tradeSnapshot } : {}),
+      });
 
       if (process.env.GROQ_API_KEY && process.env.GROQ_MODEL) {
         const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -227,7 +241,7 @@ async function startServer() {
           },
           body: JSON.stringify({
             model: process.env.GROQ_MODEL,
-            max_completion_tokens: 512,
+            max_completion_tokens: 640,
             messages: [
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userPayload },
@@ -242,10 +256,14 @@ async function startServer() {
       }
 
       if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY') {
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        const ai = new GoogleGenAI({
+          apiKey: process.env.GEMINI_API_KEY,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+        });
         const response = await ai.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: `${systemPrompt}\n\nAggregate Evidence:\n${userPayload}`,
+          model: 'gemini-4-hydrogen',
+          config: { systemInstruction: systemPrompt },
+          contents: `Evidence Snapshot:\n${userPayload}`,
         });
         const text = response.text;
         if (typeof text === 'string' && text.trim()) return res.json({ text: text.slice(0, 8000) });

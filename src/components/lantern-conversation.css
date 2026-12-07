@@ -1,13 +1,285 @@
-/* Local to the Lantern conversation in Lantern and Eclipse. */
-.lantern-chat{min-width:0;width:100%;color:var(--foreground,var(--fg));border-top:1px solid var(--line,var(--border));padding:22px 0 0;display:grid;gap:18px;font-size:13px;}
-.lantern-chat-header{display:flex;gap:12px;align-items:center;}
-.lantern-chat-header h2{font-size:16px;font-weight:600;margin:0;}.lantern-chat-header p{font-size:11px;color:var(--muted-foreground,var(--muted));margin:3px 0 0;}
-.lantern-chat-mark{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface-raised,var(--bg));}
-.lantern-chat-actions{display:flex;gap:10px;margin-left:auto;}.lantern-chat-actions button{background:transparent;border:0;color:inherit;padding:6px;}
-.lantern-chat-messages{display:flex;flex-direction:column;gap:22px;max-height: min(55vh,540px);min-height:190px;overflow-y:auto;padding:8px 4px;overscroll-behavior:contain;}
-.lantern-chat-welcome{display:grid;justify-items:center;text-align:center;gap:12px;padding:22px 10px;}.lantern-chat-welcome h3{font-size:20px;font-weight:500;}.lantern-chat-welcome p{max-width:460px;color:var(--muted-foreground,var(--muted));line-height:1.6;}
-.lantern-chat-suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;}.lantern-chat-suggestions button{background:transparent;border:1px solid var(--line,var(--border));border-radius:8px;padding:8px 10px;color:inherit;font-size:11px;}
-.lantern-chat-user{align-self:flex-end;max-width:85%;background:var(--surface-raised,var(--bg));border:1px solid var(--line,var(--border));border-radius:14px 14px 4px 14px;padding:12px 16px;}.lantern-chat-user span,.lantern-chat-answer span{display:block;font-size:11px;color:var(--muted-foreground,var(--muted));margin-bottom:7px;}.lantern-chat-user p,.lantern-chat-answer p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:0;}.lantern-chat-answer{align-self:flex-start;max-width:94%;padding:2px 6px;}
-.lantern-chat-form{display:grid;gap:12px;}.lantern-chat-composer{border:1px solid var(--line-strong,var(--border));border-radius:14px;display:flex;align-items:flex-end;gap:10px;padding:12px;}.lantern-chat-composer textarea{background:transparent;color:inherit;resize:vertical;width:100%;min-width:0;border:0;outline:none;padding:4px;min-height:44px;}.lantern-chat-composer button{background:var(--foreground,var(--fg));color:var(--background,var(--bg));border:0;border-radius:50%;width:34px;height:34px;flex:none;display:grid;place-items:center;}.lantern-chat button:disabled{opacity:.45;cursor:not-allowed;}.lantern-chat button:focus-visible,.lantern-chat-composer:focus-within{outline:1px solid currentColor;outline-offset:3px;}
-.lantern-chat-options{display:flex;align-items:center;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--muted-foreground,var(--muted));}.lantern-chat-options label{display:flex;gap:5px;align-items:center;}.lantern-chat-options details{margin:0;}.lantern-chat-options summary{cursor:pointer;}.lantern-chat-options p{max-width:520px;line-height:1.6;margin:7px 0;}.lantern-chat-status{font-size:11px;color:var(--muted-foreground,var(--muted));margin:0;overflow-wrap:anywhere;}.lantern-chat-status:empty{display:none;}
-@media(max-width:600px){.lantern-chat{gap:14px;}.lantern-chat-messages{max-height:50vh;}.lantern-chat-user{max-width:90%;}.lantern-chat-welcome h3{font-size:17px;}}
+/* Local to the Lantern conversation in Lantern, Eclipse, and Terminal. */
+.lantern-chat {
+  min-width: 0;
+  width: 100%;
+  color: var(--cx-text, var(--fg));
+  border: 1px solid var(--cx-line, var(--border));
+  background: var(--cx-glass, var(--bg-elevated));
+  border-radius: 12px;
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+}
+
+.lantern-chat-header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--cx-line, var(--border));
+}
+
+.lantern-chat-header h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.lantern-chat-header p {
+  font-size: 11px;
+  color: var(--cx-muted, var(--muted));
+  margin: 3px 0 0;
+}
+
+.lantern-chat-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--cx-line, var(--border));
+  display: grid;
+  place-items: center;
+  background: var(--bg, transparent);
+  flex-shrink: 0;
+}
+
+.lantern-chat-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.lantern-chat-actions button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--cx-muted, var(--muted));
+  padding: 6px;
+  cursor: pointer;
+}
+
+.lantern-chat-actions button:hover:not(:disabled) {
+  color: var(--cx-text, var(--fg));
+  border-color: var(--cx-line, var(--border));
+}
+
+.lantern-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-height: min(56vh, 560px);
+  min-height: 210px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  overscroll-behavior: contain;
+}
+
+.lantern-chat-welcome {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 12px;
+}
+
+.lantern-chat-welcome h3 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.lantern-chat-welcome p {
+  max-width: 460px;
+  font-size: 12px;
+  color: var(--cx-muted, var(--muted));
+  line-height: 1.6;
+  margin: 0;
+}
+
+.lantern-chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.lantern-chat-suggestions button {
+  background: transparent;
+  border: 1px solid var(--cx-line, var(--border));
+  border-radius: 8px;
+  padding: 7px 11px;
+  color: var(--cx-text, var(--fg));
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.lantern-chat-suggestions button:hover:not(:disabled) {
+  border-color: var(--cx-text, var(--fg));
+  background: var(--bg, transparent);
+}
+
+.lantern-chat-user {
+  align-self: flex-end;
+  max-width: 86%;
+  background: var(--bg, var(--surface-raised));
+  border: 1px solid var(--cx-line, var(--border));
+  border-radius: 12px 12px 3px 12px;
+  padding: 10px 14px;
+}
+
+.lantern-chat-user span,
+.lantern-chat-role {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cx-muted, var(--muted));
+  margin-bottom: 5px;
+}
+
+.lantern-chat-user p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.lantern-chat-answer {
+  align-self: stretch;
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid var(--cx-line, var(--border));
+}
+
+.lantern-chat-answer:last-of-type {
+  border-bottom: 0;
+}
+
+.lantern-vis-card {
+  border: 1px solid var(--cx-line, var(--border));
+  border-radius: 8px;
+  background: var(--bg, transparent);
+  padding: 12px;
+}
+
+.lantern-vis-empty {
+  font-size: 11px;
+  color: var(--cx-muted, var(--muted));
+  padding: 8px 0;
+}
+
+.lantern-chat-form {
+  display: grid;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cx-line, var(--border));
+}
+
+.lantern-chat-composer {
+  border: 1px solid var(--border-strong, var(--cx-line));
+  background: var(--bg, transparent);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+}
+
+.lantern-chat-composer textarea {
+  background: transparent;
+  color: inherit;
+  resize: vertical;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  padding: 2px 4px;
+  min-height: 40px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.lantern-chat-composer button {
+  background: var(--accent, var(--fg));
+  color: var(--accent-fg, var(--bg));
+  border: 0;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.lantern-chat button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lantern-chat button:focus-visible,
+.lantern-chat-composer:focus-within {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.lantern-chat-options,
+.lantern-voice-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--cx-muted, var(--muted));
+}
+
+.lantern-chat-options label,
+.lantern-voice-options label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  cursor: pointer;
+}
+
+.lantern-chat-options details {
+  margin: 0;
+}
+
+.lantern-chat-options summary {
+  cursor: pointer;
+}
+
+.lantern-chat-options p {
+  max-width: 540px;
+  line-height: 1.55;
+  margin: 7px 0 0;
+}
+
+.lantern-chat-status {
+  font-size: 11px;
+  color: var(--cx-muted, var(--muted));
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.lantern-chat-status:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .lantern-chat {
+    padding: 14px;
+    gap: 12px;
+  }
+  .lantern-chat-messages {
+    max-height: 50vh;
+  }
+  .lantern-chat-user {
+    max-width: 92%;
+  }
+  .lantern-chat-welcome h3 {
+    font-size: 15px;
+  }
+}

@@ -518,7 +518,7 @@ export function EclipsePage({
             <span>More · Reflect with Lantern</span>
             <span className="cx-k">Guided Q&amp;A</span>
           </summary>
-          <LanternConversation w={w} signedIn={signedIn} onSave={onSaveCoaching} recovery />
+          <LanternConversation w={w} paper={paper} signedIn={signedIn} onSave={onSaveCoaching} recovery />
         </details>
       </div>
     </div>
