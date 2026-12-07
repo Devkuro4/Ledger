@@ -60,6 +60,7 @@ import {
   type WalkthroughStepId,
 } from './components/PracticeWalkthrough';
 import { EmotionalCheckInModal } from './components/EmotionalCheckInModal';
+import { WorkspaceOnboarding } from './components/WorkspaceOnboarding';
 
 const PAGES = [
   'Home',
@@ -180,6 +181,19 @@ export default function App() {
     setCheckInOpen(false);
     try {
       sessionStorage.setItem('ledger-entry-checkin-done', '1');
+    } catch {}
+  }, []);
+  const [onboardingOpen, setOnboardingOpen] = useState(() => {
+    try {
+      return localStorage.getItem('ledger-onboarding-done') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const dismissOnboarding = useCallback(() => {
+    setOnboardingOpen(false);
+    try {
+      localStorage.setItem('ledger-onboarding-done', '1');
     } catch {}
   }, []);
   const cloud = useRef<AccountController | null>(null);
@@ -672,6 +686,7 @@ export default function App() {
             setW(DEFAULT_SEED.workspace);
             setPaper(DEFAULT_SEED.paper);
           }
+          dismissOnboarding();
           setLocal(true);
           setLanding(false);
           startPracticeGuide();
@@ -964,6 +979,7 @@ export default function App() {
       onSignOut={handleSignOut}
       onOpenLanding={() => setLanding(true)}
       onStartPractice={startPracticeGuide}
+      onOpenOnboarding={() => setOnboardingOpen(true)}
       onOpenCheckIn={() => setCheckInOpen(true)}
       isSignedIn={Boolean(session && !local)}
       recoveryActive={w.recovery.active}
@@ -1237,8 +1253,56 @@ export default function App() {
         </div>
       )}
     </AppShell>
+    <WorkspaceOnboarding
+      open={onboardingOpen && !walkthroughOpen}
+      profile={w.profile}
+      rules={(w.guardState ?? freshGuard()).rules}
+      isLocal={local}
+      busy={busy}
+      onClose={dismissOnboarding}
+      onSavePreferences={async (nextName, nextGoal, nextRules) => {
+        const currentProfile = w.profile;
+        if (currentProfile && (nextName !== currentProfile.display_name || nextGoal !== currentProfile.goal)) {
+          const updatedProfile: Profile = {
+            ...currentProfile,
+            display_name: nextName,
+            goal: nextGoal,
+          };
+          if (!local && session && supabase) {
+            const userId = session.user.id;
+            const db = supabase;
+            const { error, status } = await authenticatedRequest(async (token) => db
+              .from('profiles')
+              .upsert({ ...updatedProfile, user_id: userId })
+              .setHeader('Authorization', `Bearer ${token}`), userId);
+            if (error) {
+              throw Error(status === 401 ? 'Your session expired. Please sign in again.' : error.message);
+            }
+          }
+          setW((old) => ({ ...old, profile: updatedProfile }));
+        }
+        const currentGuard = w.guardState ?? freshGuard();
+        if (
+          nextRules.mode !== currentGuard.rules.mode ||
+          nextRules.maxRiskPct !== currentGuard.rules.maxRiskPct ||
+          nextRules.maxLeverage !== currentGuard.rules.maxLeverage
+        ) {
+          await commit((j) => ({
+            ...j,
+            guardState: updateGuard(
+              j.guardState ?? freshGuard(),
+              nextRules,
+              (j.guardState ?? freshGuard()).version,
+              Date.now()
+            ),
+          }));
+        }
+      }}
+      onStartPractice={startPracticeGuide}
+      onOpenCommit={() => handlePage('Commit')}
+    />
     <EmotionalCheckInModal
-      open={checkInOpen && !walkthroughOpen}
+      open={checkInOpen && !walkthroughOpen && !onboardingOpen}
       displayName={w.profile.display_name}
       todayCount={
         getBehavior(w).checkIns.filter((c) => c.at.slice(0, 10) === new Date().toISOString().slice(0, 10)).length

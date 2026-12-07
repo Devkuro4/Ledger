@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import type { Mindset } from '../behavioral-ledger';
 import './emotional-checkin.css';
 
-const CHECKIN_IMAGE = '/src/assets/images/emotional_checkin_calm_1796648602220.jpg';
+import CHECKIN_IMAGE from '../assets/images/emotional_checkin_calm_1796648602220.jpg';
 
 type Preset = {
   id: string;

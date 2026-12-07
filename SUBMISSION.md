@@ -26,4 +26,4 @@ Phoenix: optional public order-book integration; no execution, collateral or fil
 References: https://www.phoenix.trade/learn/trade-perps-with-api ; https://github.com/Ellipsis-Labs/rise-public ; https://docs.solflare.com/solflare/technical/integrate-solflare ; https://docs.phantom.com/ .
 
 ## Verification
-See `PAPER_RELEASE_TEST_RESULTS.txt` for current test and build outcomes. This is a source release, not evidence of a deployed live service or an accepted hackathon submission.
+See `docs/history/PAPER_RELEASE_TEST_RESULTS.txt` for historical test outcomes, and run `npm test`, `npm run lint`, and `npm run build` for current verification. This is a source release, not evidence of a deployed live service or an accepted hackathon submission.

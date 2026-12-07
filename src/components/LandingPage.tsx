@@ -211,7 +211,7 @@ export function LandingPage({
 
         <section id="preview" aria-label="Ledger design preview">
           <iframe
-            title="Explore the seven Ledger screens using sample data"
+            title="Explore the seven LEDGER screens using sample data"
             src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}
             loading="lazy"
             className="block w-full border-0 bg-black"
@@ -296,7 +296,7 @@ export function LandingPage({
         </section>
 
         <details className="border-t border-[var(--border)]">
-          <summary className="mx-auto max-w-[1360px] cursor-pointer px-6 py-5 text-sm font-medium">More about Ledger</summary>
+          <summary className="mx-auto max-w-[1360px] cursor-pointer px-6 py-5 text-sm font-medium">More about LEDGER</summary>
         {/* Workflow Demonstration */}
         <section id="workflow" className="border-t border-[var(--border)] bg-[var(--bg-elevated)] py-20">
           <div className="max-w-[1360px] mx-auto px-6">

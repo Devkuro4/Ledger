@@ -15,10 +15,10 @@ const NAV_GROUPS = [
 ];
 const PAGE_ICONS: Record<string, typeof LayoutGrid> = { Home: LayoutGrid, Trade: CandlestickChart, Commit: Compass, Guard: ShieldCheck, Mirror: ScanEye, Replay: Play, Lantern: Sparkles, Progress: TrendingUp, Eclipse: CircleDot, Connections: Plug, Journal: BookOpen, 'Privacy & Trust': Lock };
 
-export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedIn, recoveryActive, notice, onSignOut, onOpenLanding, onStartPractice, onOpenCheckIn, walkthrough, children }: {
+export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedIn, recoveryActive, notice, onSignOut, onOpenLanding, onStartPractice, onOpenOnboarding, onOpenCheckIn, walkthrough, children }: {
   page: string; pages: string[]; onPage: (p: string) => void; name: string; modeLabel: string; demo?: boolean; isSignedIn: boolean;
   recoveryActive?: boolean; notice?: string; onSignOut: () => void; onOpenLanding?: () => void;
-  onStartPractice?: () => void; onOpenCheckIn?: () => void; walkthrough?: React.ReactNode; children: React.ReactNode;
+  onStartPractice?: () => void; onOpenOnboarding?: () => void; onOpenCheckIn?: () => void; walkthrough?: React.ReactNode; children: React.ReactNode;
 }) {
   const drawer = useRef<HTMLDialogElement>(null);
   const content = useRef<HTMLElement>(null);
@@ -51,7 +51,7 @@ export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedI
       return <WorkspaceButton key={item} aria-current={page === item ? 'page' : undefined} onClick={() => selectPage(item)}><Icon size={16} strokeWidth={1.5} /><span>{PAGE_LABELS[item] ?? item}</span>{item === 'Eclipse' && recoveryActive && <span className="ledger-recovery-dot" title="Pause active" />}</WorkspaceButton>;
     })}</div>;
   })}</nav>;
-  const profile = <><div className="workspace-profile"><span className="ledger-avatar" aria-hidden="true">{Array.from(name || 'L').slice(0,2).join('').toUpperCase()}</span><div><strong>{name || 'Preview'}</strong><small>{isSignedIn ? 'Cloud workspace' : modeLabel}</small></div><WorkspaceButton className="workspace-icon" aria-label={isSignedIn ? 'Sign out' : 'Reset preview'} title={isSignedIn ? 'Sign out' : 'Reset preview'} onClick={() => { drawer.current?.close(); onSignOut(); }}><LogOut size={15} /></WorkspaceButton></div><div className="workspace-secondary-actions">{onStartPractice && <WorkspaceButton onClick={() => { drawer.current?.close(); onStartPractice(); }}>Try a practice trade <ArrowUpRight size={12} /></WorkspaceButton>}{onOpenLanding && <WorkspaceButton onClick={() => { drawer.current?.close(); onOpenLanding(); }}>Landing &amp; Docs <ArrowUpRight size={12} /></WorkspaceButton>}</div></>;
+  const profile = <><div className="workspace-profile"><span className="ledger-avatar" aria-hidden="true">{Array.from(name || 'L').slice(0,2).join('').toUpperCase()}</span><div><strong>{name || 'Preview'}</strong><small>{isSignedIn ? 'Cloud workspace' : modeLabel}</small></div><WorkspaceButton className="workspace-icon" aria-label={isSignedIn ? 'Sign out' : 'Reset preview'} title={isSignedIn ? 'Sign out' : 'Reset preview'} onClick={() => { drawer.current?.close(); onSignOut(); }}><LogOut size={15} /></WorkspaceButton></div><div className="workspace-secondary-actions">{onOpenOnboarding && <WorkspaceButton onClick={() => { drawer.current?.close(); onOpenOnboarding(); }}>Workspace tour <ArrowUpRight size={12} /></WorkspaceButton>}{onStartPractice && <WorkspaceButton onClick={() => { drawer.current?.close(); onStartPractice(); }}>Try a practice trade <ArrowUpRight size={12} /></WorkspaceButton>}{onOpenLanding && <WorkspaceButton onClick={() => { drawer.current?.close(); onOpenLanding(); }}>Landing &amp; Docs <ArrowUpRight size={12} /></WorkspaceButton>}</div></>;
   const primary = PRIMARY_PAGES.filter(item => pages.includes(item)).map(item => {
     const Icon = PAGE_ICONS[item] ?? LayoutGrid;
     return <WorkspaceButton className="workspace-nav-item" title={PAGE_LABELS[item] ?? item} key={item} aria-current={page === item ? 'page' : undefined} onClick={() => selectPage(item)}><Icon size={17} strokeWidth={1.5} /><span>{PAGE_LABELS[item] ?? item}</span></WorkspaceButton>;
