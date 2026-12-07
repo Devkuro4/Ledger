@@ -2,7 +2,7 @@ import {emptyRecovery,recoveryActive,defaultReviewSettings} from './review-model
 import type {Recovery,Coaching,ReviewSettings} from './review-model.ts';
 import {freshGuard} from './guard-model.ts';
 import type {GuardState} from './guard-model.ts';
-import {fillAssessment} from './paper.ts';
+import {fillAssessment,directPlan,directAssessment,openDirect,changePaperBalance} from './paper.ts';
 import {activeAt,planState} from './commit-model.ts';
 import {canonical} from './journal-sync.ts';
 import {transientCloudError} from './cloud-policy.ts';
@@ -21,7 +21,7 @@ export const availablePlans=(plans:Plan[],book:Paper,now=Date.now(),executions:E
 export function linkedExecutions(j:Pick<Journal,'plans'|'executions'>){return j.executions.map(e=>{const m=matchPlans(e,j.plans);return {...e,planId:m.status==='matched'?m.candidates[0]:undefined}});}
 export function appendPlan(j:Journal,p:Plan):Journal{const errors=validatePlan(p);if(errors.length)throw Error(errors.join('; '));const old=j.plans.find(x=>x.id===p.id);if(old){if(canonical(old)===canonical(p))return j;throw Error('Plan ID already exists');}if(p.supersedes){const prior=j.plans.find(x=>x.id===p.supersedes);if(!prior||!['committed','draft','expired'].includes(planState(prior,j.plans,linkedExecutions(j),j.paper.positions))||Date.parse(p.committedAt)<=Date.parse(prior.committedAt)||j.plans.some(x=>x.supersedes===prior.id&&!x.draft))throw Error('Previous plan can no longer be revised. Reuse it as a new setup.');if(p.draft)throw Error('Save a revision as a committed plan.');}return {...j,plans:[...j.plans,p]};}
 export function cancelPlan(j:Journal,id:string,at:string):Journal{const p=j.plans.find(x=>x.id===id);if(!p||!['draft','committed','expired'].includes(planState(p,j.plans,linkedExecutions(j),j.paper.positions)))throw Error('Only unused plans can be cancelled');if(!Number.isFinite(Date.parse(at))||Date.parse(at)<Date.parse(p.committedAt))throw Error('Invalid cancellation time');return {...j,plans:j.plans.map(x=>x.id===id?{...x,cancelledAt:at}:x)};}
-export type TradeAction={type:'open';planId:string;id:string;price:number;at:string;rules:Rules;ack:boolean;recovery:boolean;guardVersion?:number;reviewedWarnings?:string[]}|{type:'reduce';id:string;price:number;quantity:number|'all';at:string}|{type:'tick';market:string;positionId?:string;price:number;at:string};
+export type TradeAction={type:'open';planId:string;id:string;price:number;at:string;rules:Rules;ack:boolean;recovery:boolean;guardVersion?:number;reviewedWarnings?:string[]}|{type:'direct';id:string;market:string;side:Plan['side'];price:number;size:number;leverage:number;stop:number;target:number;at:string;ack:boolean;guardVersion:number;reviewedWarnings:string[]}|{type:'fund';id:string;amount:number;at:string}|{type:'reduce';id:string;price:number;quantity:number|'all';at:string}|{type:'tick';market:string;positionId?:string;price:number;at:string};
 export function tradeMutation(j:Journal,a:TradeAction):Journal{
  let paper=j.paper;let guardState=j.guardState;
  if(a.type==='open'){
@@ -38,6 +38,18 @@ export function tradeMutation(j:Journal,a:TradeAction):Journal{
   if(j.guardState||a.guardVersion!==undefined)guardState={...state,decisions:[...state.decisions,{id:a.id,at:a.at,version:state.version,planId:p.id,outcome:blocked?'blocked' as const:warnings.length&&ack&&rules.mode==='coach'?'acknowledged' as const:'allowed' as const,warnings}].slice(-500)};
   if(blocked){if(!j.guardState&&a.guardVersion===undefined)throw Error(warnings.join('; '));return {...j,guardState};}
   paper=openPaper(paper,rules,p,a.price,a.id,a.at,ack,a.recovery);
+ }else if(a.type==='direct'){
+  if(recoveryActive(j.recovery))throw Error('Eclipse is active. Resume voluntarily before opening new simulated exposure.');
+  const state=j.guardState??freshGuard();if(state.decisions.some(d=>d.id===a.id)||paper.positions.some(p=>p.id===a.id))return j;
+  if(a.guardVersion!==state.version)throw Error('Guard rules changed. Review the latest rules before opening.');
+  const p=directPlan(a),check=directAssessment(paper,state.rules,p,a.at),warnings=[...check.violations,...check.unknown];
+  const ack=a.ack&&JSON.stringify(a.reviewedWarnings)===JSON.stringify(warnings);
+  const blocked=check.hard||state.rules.mode==='strict'&&warnings.length>0||state.rules.mode==='coach'&&warnings.length>0&&!ack;
+  guardState={...state,decisions:[...state.decisions,{id:a.id,at:a.at,version:state.version,planId:p.id,outcome:blocked?'blocked' as const:warnings.length&&ack&&state.rules.mode==='coach'?'acknowledged' as const:'allowed' as const,warnings}].slice(-500)};
+  if(blocked)return {...j,guardState};
+  paper=openDirect(paper,state.rules,p,a.id,a.at,ack);
+ }else if(a.type==='fund'){
+  paper=changePaperBalance(paper,a.id,a.amount,a.at);
  }else if(a.type==='reduce'){
   const p=paper.positions.find(x=>x.id===a.id);if(!p)throw Error('Position no longer exists on this account.');
   if(p.status==='closed')return j;

@@ -20,8 +20,11 @@ import type { Paper } from '../paper';
 import type { Execution, Plan, Rules } from '../engine';
 import type { TradeAction } from '../account-transactions';
 import { useLivePrices } from '../live-prices';
-import { freshQuote, positionValue, valuation } from '../valuation';
+import { freshQuote, positionValue, valuation, products } from '../valuation';
 import { fillAssessment } from '../paper';
+import { DirectPaperTicket } from './DirectPaperTicket';
+import { PaperBalanceControl } from './PaperBalanceControl';
+import { applyLiveCandle } from '../live-candles';
 import { planState } from '../commit-model';
 import { sma, ema, fib, change, sizing } from '../pro-chart-model';
 import type { Drawing, ChartPoint } from '../pro-chart-model';
@@ -161,7 +164,7 @@ export function TerminalPage({
   const [showDepth, setShowDepth] = useState(false);
   const [bookTab, setBookTab] = useState<'depth' | 'trades'>('depth');
   const [depthSide, setDepthSide] = useState<'both' | 'bids' | 'asks'>('both');
-  const [depthVenue, setDepthVenue] = useState<'phoenix'|'coinbase'>('phoenix');
+  const [depthVenue, setDepthVenue] = useState<'phoenix'|'coinbase'>('coinbase');
   const [depthData, setDepthData] = useState<Depth | null>(null);
   const [depthError, setDepthError] = useState('');
 
@@ -172,6 +175,7 @@ export function TerminalPage({
   const usedPlans = plans.filter(
     (p) => (p.platform === 'simulation' || (!p.platform && p.accountId === 'preview')) && !p.draft && planState(p, plans, executions, book.positions) !== 'committed'
   );
+  const [ticketMode,setTicketMode]=useState<'direct'|'commitment'>(committedSimPlans.some(p=>p.id===preferredPlan)?'commitment':'direct');
   const [selectedPlanId, setSelectedPlanId] = useState(preferredPlan || committedSimPlans.find(p => p.market === market)?.id || '');
   const activePlan = committedSimPlans.find((p) => p.id === selectedPlanId && p.market === market) ?? committedSimPlans.find(p => p.market === market);
 
@@ -196,7 +200,7 @@ export function TerminalPage({
   });
 
   useEffect(() => {
-    if (preferredPlan) { setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
+    if (preferredPlan && committedSimPlans.some(p=>p.id===preferredPlan)) { setTicketMode('commitment'); setSelectedPlanId(preferredPlan); setEntryPrice(''); setAckWarnings(false); }
   }, [preferredPlan]);
 
   useEffect(() => { setEntryPrice(activePlan ? String(activePlan.entry) : ''); setAckWarnings(false); }, [activePlan?.id, activePlan?.entry]);
@@ -322,6 +326,11 @@ export function TerminalPage({
   };
 
   const q = freshQuote(live.quotes[market], live.now);
+  useEffect(()=>{if(!q)return;setSnapshot(old=>{
+    if(!old||old.market!==market||old.interval!==interval){if(!chartError)return old;return {market,product:products[market as keyof typeof products],interval,source:'Observed Coinbase spot ticks only',candles:applyLiveCandle([],q,interval),ticker:null,observedAt:new Date(q.time).toISOString()};}
+    if(old.ticker&&q.time<Date.parse(old.ticker.time))return old;
+    const candles=applyLiveCandle(old.candles,q,interval);return candles===old.candles?old:{...old,candles};
+  });},[q?.price,q?.time,market,interval,snapshot?.observedAt,chartError]);
   const stats = q?.stats;
   const pct24 = q ? spotChange(q.price, stats?.open) : null;
   const currentBook = depthData?.market === market && (depthVenue === 'phoenix' ? depthData.source === 'Phoenix perpetuals L2' : depthData.source !== 'Phoenix perpetuals L2') && live.now - Date.parse(depthData.observedAt) < 35000 ? depthData : null;
@@ -336,12 +345,12 @@ export function TerminalPage({
   const rows = allCandles.slice(-zoom);
   const openPositions = book.positions.filter((p) => p.status === 'open');
   const openMarketPositions = openPositions.filter((p) => p.plan.market === market);
-  const activePlanOnMarket = activePlan && activePlan.market === market ? activePlan : null;
+  const activePlanOnMarket = ticketMode==='commitment' && activePlan && activePlan.market === market ? activePlan : null;
 
   const extraScalePrices = fitPlan
     ? [
         ...(activePlanOnMarket ? [activePlanOnMarket.entry, activePlanOnMarket.stop, activePlanOnMarket.target] : []),
-        ...openMarketPositions.flatMap((p) => [p.entry, p.plan.stop, p.plan.target]),
+        ...openMarketPositions.flatMap((p) => [p.entry, p.plan.stop, p.plan.target].filter(n=>n>0)),
         ...(q?.price && Number.isFinite(q.price) ? [q.price] : []),
       ].filter((n) => Number.isFinite(n) && n > 0)
     : [];
@@ -445,7 +454,7 @@ export function TerminalPage({
     : null;
   const placedLevels = (() => {
     const visible = [...overlayLevels, ...(spotLevel ? [spotLevel] : [])]
-      .filter((l) => Number.isFinite(l.price) && l.price >= minP && l.price <= maxP)
+      .filter((l) => Number.isFinite(l.price) && l.price>0 && l.price >= minP && l.price <= maxP)
       .map((l) => ({ ...l, rawY: chartY(l.price), labelY: chartY(l.price) }))
       .sort((a, b) => a.rawY - b.rawY);
     const minGap = Math.min(17, (chartPlotH - 14) / Math.max(1, visible.length - 1));
@@ -538,6 +547,23 @@ export function TerminalPage({
       setBusy(false);
     }
   };
+
+  const lastAutoTick=useRef<Record<string,number>>({});
+  useEffect(()=>{
+    if(actionLock.current||busy)return;
+    for(const p of book.positions){
+      if(p.status!=='open')continue;
+      const mark=freshQuote(live.quotes[p.plan.market],live.now);
+      if(!mark||mark.time<Date.parse(p.openedAt)||lastAutoTick.current[p.id]===mark.time)continue;
+      const long=p.plan.side==='long';
+      const hitStop=p.plan.stop>0&&(long?mark.price<=p.plan.stop:mark.price>=p.plan.stop);
+      const hitTarget=p.plan.target>0&&(long?mark.price>=p.plan.target:mark.price<=p.plan.target);
+      if(!hitStop&&!hitTarget)continue;
+      lastAutoTick.current[p.id]=mark.time;
+      void runAction(()=>onAction({type:'tick',market:p.plan.market,positionId:p.id,price:mark.price,at:nowIso()}),'Simulated stop/target evaluated from the latest observed quote.');
+      break;
+    }
+  },[book,live.quotes,live.now,busy]);
 
   const jumpTo = (label: string, section: HTMLElement | null) => {
     setMobileSection(label);
@@ -816,7 +842,7 @@ export function TerminalPage({
               <span>H <strong className="text-[var(--fg)]">{numFmt(selectedCandle.high)}</strong></span>
               <span>L <strong className="text-[var(--fg)]">{numFmt(selectedCandle.low)}</strong></span>
               <span>C <strong className="text-[var(--fg)]">{numFmt(selectedCandle.close)}</strong></span>
-              <span>V <strong className="text-[var(--fg)]">{compactFmt(selectedCandle.volume)}</strong></span>
+              <span>V <strong className="text-[var(--fg)]">{snapshot?.source==='Observed Coinbase spot ticks only'?'—':compactFmt(selectedCandle.volume)}</strong></span>
             </div>
           )}
 
@@ -1242,7 +1268,7 @@ export function TerminalPage({
 
             {rows.length > 0 && (
               <div className="terminal-chart-footer">
-                <span>{overlayLevels.length > 0 ? 'Dashed lines show plan levels' : 'Spot candles · UTC'}</span>
+                <span>{snapshot?.source==='Observed Coinbase spot ticks only'?'Observed spot ticks only · historical candles unavailable':overlayLevels.length > 0 ? 'Dashed lines show order levels' : 'Spot candles · UTC'}{!q?' · live mark unavailable':''}</span>
                 <span>{rows.length} candles</span>
               </div>
             )}
@@ -1320,7 +1346,8 @@ export function TerminalPage({
           </div>
 
           <p className="text-[11px] text-[var(--muted)]">Mainnet execution planned for production launch, subject to integration and security testing. No real orders are sent.</p>
-          {committedSimPlans.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2 text-xs" role="group" aria-label="Paper order mode"><button type="button" className="cx-pill" aria-pressed={ticketMode==='direct'} onClick={()=>setTicketMode('direct')}>Direct trade</button><button type="button" className="cx-pill" aria-pressed={ticketMode==='commitment'} onClick={()=>setTicketMode('commitment')}>Use commitment</button></div>
+          {ticketMode==='direct' ? <DirectPaperTicket book={book} rules={rules} guardVersion={guardVersion} market={market} quote={q} recovery={recovery} busy={busy} onAction={action=>runAction(()=>onAction(action),'Simulated position opened.')}/> : committedSimPlans.length > 0 ? (
             <div className="space-y-3 text-xs">
               <label className="block space-y-1">
                 <span className="text-[11px] text-[var(--muted)]">Committed Setup</span>
@@ -1542,7 +1569,7 @@ export function TerminalPage({
           ) : (
             <div className="border border-dashed border-[var(--border)] p-4 text-center space-y-3">
               <p className="text-xs text-[var(--muted)]">
-                Commit a plan before opening a position.
+                No matching commitment. Create one or switch to Direct trade.
               </p>
               <button
                 type="button"
@@ -1734,7 +1761,7 @@ export function TerminalPage({
             {dockTab === 'positions' && (
               <>
                 <p className="text-[11px] text-[var(--muted)] mb-2">
-                  Reduce-only exits: Closing or reducing an open position is always allowed, even during a Strict Guard block or Eclipse pause.
+                  Reduce-only exits remain available during Guard or Eclipse. Simulated stops and targets use observed quotes while the terminal is open; they are not exchange orders.
                 </p>
                 {!openPositions.length ? (
                   <p className="text-xs text-[var(--muted)]">No open positions yet.</p>
@@ -1743,7 +1770,7 @@ export function TerminalPage({
                     {openPositions.map((p) => {
                       const pv = positionValue(p, live.quotes, live.now);
                       const inp = reductions[p.id] || {};
-                      const exitVal = inp.price ?? String(p.entry);
+                      const exitVal = inp.price ?? (pv ? String(pv.mark) : '');
                       const qtyVal = inp.quantity ?? String(p.remaining);
                       const updateRed = (vals: { price?: string; quantity?: string }) =>
                         setReductions((old) => ({ ...old, [p.id]: { ...old[p.id], ...vals } }));
@@ -1754,7 +1781,7 @@ export function TerminalPage({
                             <div>
                               <span className="font-semibold">{p.plan.market}</span>{' '}
                               <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                                {p.plan.side} · {p.plan.leverage}x
+                                {p.plan.side} · {p.plan.leverage}x{p.direct?' · Direct':''}
                               </span>
                             </div>
                             <div className="font-mono">Qty {p.remaining}</div>
@@ -1774,13 +1801,14 @@ export function TerminalPage({
                             <div className="text-right font-mono text-[11px] underline">Manage</div>
                           </summary>
                           <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-elevated)] flex flex-wrap items-end gap-3 text-xs">
+                            <p className="w-full text-[var(--muted)]">Stop: {p.plan.stop>0?money(p.plan.stop):'Not set'} · Target: {p.plan.target>0?money(p.plan.target):'Not set'}</p>
                             <label className="space-y-1">
                               <span className="text-[11px] text-[var(--muted)]">Simulated Exit Price</span>
                               <input
                                 type="number"
                                 min="0"
                                 step="any"
-                                value={exitVal}
+                                placeholder="Enter exit price" value={exitVal}
                                 onChange={(e) => updateRed({ price: e.target.value })}
                                 className="block w-36 border border-[var(--border-strong)] bg-[var(--bg)] px-2 py-1.5 font-mono"
                               />
@@ -1914,7 +1942,7 @@ export function TerminalPage({
             )}
 
             {dockTab === 'assets' && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
+              <><div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-mono">
                 {[
                   ['Realized Balance', money(v.balance)],
                   ['Estimated Equity', money(v.equity)],
@@ -1926,7 +1954,7 @@ export function TerminalPage({
                     <div className="text-sm font-semibold mt-1">{val}</div>
                   </div>
                 ))}
-              </div>
+              </div><div className="mt-4"><PaperBalanceControl book={book} onAction={onAction}/></div></>
             )}
 
           </div>
@@ -2089,7 +2117,7 @@ export function TerminalPage({
           </button>
         ))}
       </nav>
-      {renderLantern?.(terminalCoachContext(market,book,rules,recovery,activePlan,planGuard,String(effectiveFill)))}
+      {renderLantern?.(terminalCoachContext(market,book,rules,recovery,ticketMode==='commitment'?activePlan:undefined,ticketMode==='commitment'?planGuard:null,String(effectiveFill)))}
     </div>
   );
 }

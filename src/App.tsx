@@ -415,7 +415,7 @@ export default function App() {
   const trade = async (action: TradeAction) => {
     const next = await commit((j) => tradeMutation(j, action));
     if (
-      action.type === 'open' &&
+      (action.type === 'open' || action.type === 'direct') &&
       next.guardState?.decisions.find((d) => d.id === action.id)?.outcome ===
         'blocked'
     ) {
@@ -990,6 +990,8 @@ export default function App() {
         <OverviewPage
           w={w}
           paper={paper}
+          walletAddress={walletAddress}
+          onPaperAction={trade}
           onPage={handlePage}
           onSelectMarket={(m) => { setSelected(''); setPreferredMarket(m); }}
           onReview={(id) => openExecution('Mirror', id)}

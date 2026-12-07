@@ -1,16 +1,17 @@
 import type { Paper } from '../paper';
-import { equitySeries } from '../appearance-model.ts';
 
 export type EquityRange = '1D' | '1W' | '1M' | 'All';
 type BalancePoint = { time: number; value: number };
 
-// equitySeries supplies the same realized P&L calculation used elsewhere in Ledger.
+// Reconstruct realized balance from actual closes and separately logged virtual funding.
 export function balanceHistory(paper: Paper): BalancePoint[] {
   const ids = new Set(paper.positions.map(p => p.id));
   const closes = paper.events.filter(e => e.kind === 'close' && ids.has(e.position) && Number.isFinite(Date.parse(e.at)))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  const values = equitySeries({ ...paper, events: closes });
-  return values.map((point, i) => ({ value: point.value, time: i ? Date.parse(closes[i - 1].at) : -Infinity }));
+  const positions=new Map(paper.positions.map(p=>[p.id,p]));
+  const changes=[...closes.map(e=>{const p=positions.get(e.position)!;return {time:Date.parse(e.at),delta:(e.price-p.entry)*e.size*(p.plan.side==='long'?1:-1)};}),...(paper.funding??[]).map(e=>({time:Date.parse(e.at),delta:e.delta}))].sort((a,b)=>a.time-b.time);
+  let value=paper.equity-changes.reduce((sum,e)=>sum+e.delta,0);
+  return [{time:-Infinity,value},...changes.map(e=>({time:e.time,value:value+=e.delta}))];
 }
 
 export function equityWindow(history: BalancePoint[], range: EquityRange, now: number, equity: number | null) {

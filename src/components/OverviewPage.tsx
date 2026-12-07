@@ -1,6 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import type { Workspace } from '../workspace';
 import type { Paper } from '../paper';
+import type { TradeAction } from '../account-transactions';
+import { PaperBalanceControl } from './PaperBalanceControl';
+import {rpc,validAddress} from '../solana';
 import { reports, summary } from '../workspace';
 import { useLivePrices } from '../live-prices';
 import { valuation, freshQuote, positionValue } from '../valuation';
@@ -101,6 +104,7 @@ export function OverviewPage({
   onSelectMarket,
   onReview,
   onStartPractice,
+  walletAddress='',onPaperAction,
 }: {
   w: Workspace;
   paper: Paper;
@@ -108,8 +112,11 @@ export function OverviewPage({
   onSelectMarket?: (m: string) => void;
   onReview: (id: string) => void;
   onStartPractice?: () => void;
+  walletAddress?:string;onPaperAction?:(action:TradeAction)=>Promise<void>;
 }) {
   const live = useLivePrices();
+  const [wallet,setWallet]=useState<{address:string;sol:number|null;error:boolean}|null>(null);
+  useEffect(()=>{if(!validAddress(walletAddress)){setWallet(null);return;}let alive=true;const load=()=>{void rpc<{value:number}>('devnet','getBalance',[walletAddress,{commitment:'confirmed'}]).then(r=>{if(alive&&Number.isFinite(r.value)&&r.value>=0)setWallet({address:walletAddress,sol:r.value/1e9,error:false});}).catch(()=>{if(alive)setWallet({address:walletAddress,sol:null,error:true});});};load();const timer=window.setInterval(load,30000);return()=>{alive=false;window.clearInterval(timer);};},[walletAddress]);
   const v = valuation(paper, live.quotes, live.now);
   const stats = summary(w);
   const intel = intelligence(w);
@@ -121,7 +128,8 @@ export function OverviewPage({
     [history, activeRange, live.now, v.equity]);
   const curve = useMemo(() => buildSmoothCurve(points), [points]);
   const currentEquity = v.equity ?? v.balance;
-  const deltaVal = currentEquity - points[0].value;
+  const fundingInRange=(paper.funding??[]).filter(e=>Date.parse(e.at)>=points[0].time&&Date.parse(e.at)<=live.now).reduce((sum,e)=>sum+e.delta,0);
+  const deltaVal = currentEquity - points[0].value - fundingInRange;
   const deltaSign = deltaVal >= 0 ? '+' : '−';
   const deltaPeriodLabel = { '1D': 'past day', '1W': 'past week', '1M': 'past month', All: 'all time' }[activeRange];
 
@@ -175,7 +183,8 @@ export function OverviewPage({
         <div className="calm-equity">
           <span className="cx-k">{v.equity === null ? 'Realized paper balance' : 'Paper equity'}</span>
           <div className="calm-equity-value cx-m">{moneyFmt.format(currentEquity)}</div>
-          <p className="calm-equity-change cx-m">{deltaSign}{moneyFmt.format(Math.abs(deltaVal))} <span>{deltaPeriodLabel}</span></p>
+          <p className="calm-equity-change cx-m">{deltaSign}{moneyFmt.format(Math.abs(deltaVal))} <span>{deltaPeriodLabel} · excl. virtual funds</span></p>
+          <div className="flex flex-wrap items-center gap-3 text-xs">{onPaperAction&&<PaperBalanceControl book={paper} onAction={onPaperAction}/>}<WorkspaceButton className="calm-link" onClick={()=>onPage('Connections')}>Devnet wallet · {wallet?.address===walletAddress?(wallet.error?'Unavailable':wallet.sol===null?'Loading…':`${wallet.sol.toLocaleString('en-US',{maximumFractionDigits:6})} SOL`):validAddress(walletAddress)?'Loading…':'Connect wallet'} ↗</WorkspaceButton></div>
           {v.equity === null && <p className="calm-feed-status">Awaiting fresh position prices</p>}
           <div className="calm-range" aria-label="Equity period">{RANGES.map(r => <WorkspaceButton key={r.id} aria-pressed={activeRange === r.id} onClick={() => setActiveRange(r.id)}>{r.label}</WorkspaceButton>)}</div>
           <div className="calm-equity-chart">

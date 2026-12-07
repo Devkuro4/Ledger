@@ -1,10 +1,10 @@
 # LEDGER 0.35.0 — audit remediation and release verification
 
 ## Current source verification
-- `npm test`: 195 passed, 0 failed (Node 22.16.0).
+- `npm test`: 204 passed, 0 failed (Node 22.16.0).
 - `python -m unittest discover -s tools -p 'test_*.py'`: 8 passed.
 - `npm run lint`: blocked by incomplete dependency installation (`TS2688: Cannot find type definition file for 'vite/client'`). The unused PersonalGoals component with the reported seven type errors was removed; a clean full typecheck is still required.
-- `npm run build`: blocked by missing Vite executable (`vite: not found`). Dependency installation timed out in this environment. The previous external audit reported a successful build of the pre-fix source; that result is not a build verification of this release.
+- `npm run build`: blocked by missing Vite executable (`vite: not found`). The package cache lacks required dependencies; npm ci --offline reports ENOTCACHED. The previous external audit reported a successful build of the pre-fix source; that result is not a build verification of this release.
 - Live browser, deployment, AI, wallet, Phoenix, Supabase RLS and cross-device tests have not been independently run against this revision.
 
 ## Remediations
@@ -19,3 +19,11 @@
 
 ## Deployment gate
 Run npm ci, npm run lint, npm run build, and npm test on the target environment. Verify signed-in account isolation and RLS, session refresh, live coaching, browser flows, and the complete paper trade cycle on the deployed frontend/backend. Paper trading only; no native execution or simulated on-chain fees/funding/liquidation. See SUBMISSION.md. Paper-only track eligibility is not confirmed.
+
+## Direct paper trading update
+- Direct long/short market-reference or manual simulated fills; no compulsory commitment for new accounts, but existing Guard policies remain enforced. Optional stop/target, unknown-risk warnings without a stop, duplicate-order protection, recorded Guard decisions, unplanned execution association, and partial/full close.
+- Free virtual balance controls on Overview and Trade / Account when there are no open positions. Funding adjustments are retained in Journal, excluded from trading profit and reflected in the balance chart.
+- Coinbase spot is the default order book and chart reference; a shared WebSocket feed updates observed candles and uses timestamp-checked public snapshot fallback. Historical outages may show observed ticks only. Phoenix remains optional and separately labeled.
+- Overview separately looks up Devnet SOL using the public RPC for the connected/entered address; no wallet is required for simulation.
+- Nine added regression tests cover direct orders, association, risk policy, funding, protection and candle calculations; 204 total JavaScript/TypeScript and 8 Python pass. Syntax-only transpilation across 115 source/test TypeScript and TSX files reports zero errors; this is not a full typecheck.
+- Not implemented: pending limit orders, background exchange-like stops, real fees/funding/liquidation, native Mainnet execution. Live market, browser, wallet and Supabase verification remain pending. No design overhaul: prior concept assets and CSS retained.

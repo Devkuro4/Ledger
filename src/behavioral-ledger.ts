@@ -189,6 +189,7 @@ export function timeline(j: Journal, goal = ''): TimelineEntry[] {
     if (!savedGuards.has('guard:' + d.id)) rows.push({ id: 'guard:' + d.id, at: d.at, kind: 'guard', title: 'Guard entry ' + d.outcome, detail: d.warnings.join(', '), data: d });
   }
   for (const r of j.guardState?.history ?? []) rows.push({ id: 'rules:' + r.version, at: r.at, kind: 'guard', title: 'Guard rules updated', detail: r.rules.mode, data: r });
+  for (const e of j.paper.funding??[]) rows.push({id:'fund:'+e.id,at:e.at,kind:'behavior',title:'Virtual balance adjustment',detail:`${e.delta>0?'+':''}${e.delta.toFixed(2)} USD · Not trading profit`,data:e});
   for (const [index, e] of j.paper.events.entries()) rows.push({ id: `paper:${e.position}:${e.at}:${index}`, at: e.at, kind: 'behavior', title: 'Paper position ' + e.kind, detail: `${e.size} at ${e.price}`, data: e });
   const coaching = j.coaching;
   if (coaching) {
