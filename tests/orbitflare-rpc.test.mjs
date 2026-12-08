@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import provider from '../server/rpc-provider.cjs';
+const {rpcConfig,verifiedRpc,GENESIS}=provider;
+const env={RPC_PROVIDER:'orbitflare',SOLANA_NETWORK:'devnet',ORBITFLARE_RPC_URL:'https://rpc.example.test/?key=secret',ORBITFLARE_WS_URL:'wss://rpc.example.test/?key=secret'};
+test('explicit provider, optional websocket and legacy Helius',()=>{assert.equal(rpcConfig(env).provider,'orbitflare');assert.match(rpcConfig(env).ws,/^wss:/);assert.equal(rpcConfig({HELIUS_RPC_URL:'https://devnet.helius-rpc.com/?api-key=x'}).provider,'helius');assert.equal(rpcConfig({}).provider,'public')});
+test('invalid or missing config fails closed',()=>{for(const overrides of [{SOLANA_NETWORK:'mainnet'},{ORBITFLARE_RPC_URL:''},{ORBITFLARE_RPC_URL:'http://example.test'},{ORBITFLARE_WS_URL:'ws://example.test'},{RPC_PROVIDER:'unknown'}])assert.throws(()=>rpcConfig({...env,...overrides}));});
+test('wrong chain never forwards request',async()=>{let calls=0;await assert.rejects(verifiedRpc(rpcConfig(env),'getBalance',[],async()=>{calls++;return {ok:true,json:async()=>({result:'wrong'})}}),/genesis mismatch/);assert.equal(calls,1);});
+test('valid chain forwards allowlisted route request',async()=>{const methods=[];const result=await verifiedRpc(rpcConfig(env),'getBalance',[],async(_,opts)=>{const {method}=JSON.parse(opts.body);methods.push(method);return {ok:true,json:async()=>({result:method==='getGenesisHash'?GENESIS:{value:1}})}});assert.deepEqual(methods,['getGenesisHash','getBalance']);assert.deepEqual(result,{value:1});});
+test('provider errors do not expose endpoint credentials',async()=>{await assert.rejects(verifiedRpc(rpcConfig(env),'getBalance',[],async()=>{throw Error('secret')}),e=>e.message==='Devnet RPC request failed');});
