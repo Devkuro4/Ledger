@@ -972,6 +972,8 @@ export default function App() {
       pages={PAGES}
       onPage={handlePage}
       name={w.profile.display_name}
+      username={w.profile.username}
+      avatar={w.profile.avatar}
       modeLabel={modeLabel}
       demo={w.plans.some(p => p.id === 'plan-sol-active')}
       notice={notice}

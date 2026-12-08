@@ -39,3 +39,22 @@
   .overview-cards { grid-row:4; grid-template-columns:minmax(0,1fr); gap:12px; }
   .overview-cards > :last-child { grid-column:auto; }
 }
+
+/* Discipline: separate the score status from the dial at every width. */
+.calm-overview .calm-discipline { display:flex; flex-direction:column; align-items:center; min-width:0; gap:10px; }
+.calm-overview .calm-discipline-ring { display:block; flex:none; width:min(100%,164px); height:auto; aspect-ratio:1; margin:4px 0 0; padding:0; background:none; border:0; color:var(--foreground); }
+.calm-overview .calm-discipline-ring svg { display:block; }
+.calm-overview .calm-discipline-ring strong { font-size:38px; }
+.calm-overview .calm-score-meta { display:flex; flex-direction:column; align-items:center; gap:5px; font-size:11px; text-align:center; color:var(--muted-foreground); }
+.calm-overview .calm-score-link { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:5px 2px; color:var(--foreground); background:none; border:0; font-size:11px; text-align:center; }
+.calm-overview .calm-streak { margin:3px 0 0; gap:3px; align-items:center; text-align:center; }
+.calm-overview .calm-streak small { font-size:10px; }
+.calm-overview .calm-guard { margin:0; }
+.calm-overview .calm-score-details { width:100%; min-width:0; padding:12px 0; border-top:1px solid var(--line); font-size:12px; }
+.calm-overview .calm-score-details[hidden] { display:none; }
+.calm-overview .calm-score-details p { color:var(--muted-foreground); font-size:11px; line-height:1.5; margin:8px 0; }
+.calm-overview .calm-score-details dl { margin:10px 0; }
+.calm-overview .calm-score-details dl div,.calm-overview .calm-score-dimension { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); }
+.calm-overview .calm-score-details dd { margin:0; }
+.calm-overview .calm-score-dimension small { display:block; font-size:10px; color:var(--muted-foreground); }
+@media(max-width:600px) { .calm-overview .calm-discipline-ring { width:136px; } .calm-overview .calm-discipline-ring strong { font-size:32px; } }

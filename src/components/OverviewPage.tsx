@@ -114,6 +114,7 @@ export function OverviewPage({
   const stats = summary(w);
   const intel = intelligence(w);
   const guard = w.guardState ?? freshGuard();
+  const [scoreOpen, setScoreOpen] = useState(false);
   const [activeRange, setActiveRange] = useState<EquityRange>('1W');
   const [view, setView] = useState<'Commitments' | 'Executions' | 'Exposure'>('Commitments');
   const history = useMemo(() => balanceHistory(paper), [paper]);
@@ -189,13 +190,22 @@ export function OverviewPage({
         </div>
         <div className="calm-discipline">
           <span className="cx-k">Discipline</span>
-          <div className="calm-discipline-ring">
-            <svg viewBox="0 0 200 200" role="img" aria-label={stats.score === null ? 'Discipline score unavailable' : `Discipline ${stats.score} of 100`}>
+          <WorkspaceButton className="calm-discipline-ring" aria-expanded={scoreOpen} aria-controls="discipline-details" aria-label={`${stats.score === null ? 'No discipline score yet' : `Discipline ${stats.score} out of 100`}. ${scoreOpen ? 'Hide' : 'Show'} breakdown`} onClick={() => setScoreOpen(v => !v)}>
+            <svg viewBox="0 0 200 200" aria-hidden="true">
               {Array.from({length:40},(_,i) => <line key={i} x1="100" x2="100" y1="12" y2="24" transform={`rotate(${i*9} 100 100)`} stroke={stats.score !== null && i < stats.score/2.5 ? 'var(--foreground)' : 'var(--line)'} strokeWidth="3" strokeLinecap="round"/>)}
-            </svg><div><strong className="cx-m">{stats.score ?? '—'}</strong><span>{stats.provisional ? 'Provisional · known checks' : 'out of 100'}</span></div>
-          </div>
-          <div className="calm-streak"><span className="calm-streak-dots" aria-hidden="true">{Array.from({length:7},(_,i) => <i key={i} data-active={i < intel.streak} />)}</span><span><b>{intel.streak}</b> trade streak</span></div>
+            </svg><div><strong className="cx-m">{stats.score ?? '—'}</strong><span>{stats.score === null ? 'No score' : '/ 100'}</span></div>
+          </WorkspaceButton>
+          <div className="calm-score-meta"><span>{stats.score === null ? 'Awaiting assessable trades' : stats.provisional ? 'Provisional score' : 'Recorded evidence'}</span><WorkspaceButton className="calm-score-link" aria-expanded={scoreOpen} aria-controls="discipline-details" onClick={() => setScoreOpen(v => !v)}>{scoreOpen ? 'Hide breakdown' : 'View breakdown'} <ArrowUpRight size={12}/></WorkspaceButton></div>
+          <div className="calm-streak"><span><b>{intel.streak}</b> eligible trade streak</span><small>Best: {intel.best} · fully adherent trades</small></div>
           <WorkspaceButton className="calm-guard" onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}>{pauseActive ? <CirclePause size={16}/> : <ShieldCheck size={16}/>}<span>Guard · {guardModeText} · {entryStatus}</span><ArrowUpRight size={13}/></WorkspaceButton>
+          <div id="discipline-details" className="calm-score-details" hidden={!scoreOpen}>
+            <strong>Score breakdown</strong>
+            <p>Average of assessable trade scores, including recorded violations. Unknown checks are not counted as passes or failures. Profit does not determine discipline.</p>
+            <dl><div><dt>Non-provisional scored</dt><dd>{stats.assessed}</dd></div><div><dt>Provisional</dt><dd>{stats.provisional}</dd></div><div><dt>Not scored</dt><dd>{Math.max(0,stats.unresolved-stats.provisional)}</dd></div></dl>
+            {intel.dimensions.map(d => <div className="calm-score-dimension" key={d.name}><span>{d.name}<small>{d.count} known checks</small></span><b>{d.score === null ? 'Unknown' : `${d.score}%`}</b></div>)}
+            <p>Check percentages are evidence summaries, not equal-weight components of the overall score. Only fully adherent eligible trades advance the streak.</p>
+            <WorkspaceButton className="calm-score-link" onClick={() => onPage('Mirror')}>Review individual trades <ArrowUpRight size={12}/></WorkspaceButton>
+          </div>
         </div>
       </section>
       <section className="calm-review" aria-label="Workspace activity">

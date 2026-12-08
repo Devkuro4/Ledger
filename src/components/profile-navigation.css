@@ -1,0 +1,17 @@
+.ledger-shell .workspace-account{position:relative;flex:none;min-width:0;z-index:2}
+.ledger-shell .workspace-account-trigger{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;padding:4px 6px;border:1px solid transparent;border-radius:9px;color:var(--foreground);min-height:42px}
+.workspace-account-trigger::-webkit-details-marker{display:none}
+.workspace-account-trigger:focus-visible,.workspace-account[open] .workspace-account-trigger{outline:1px solid var(--line);outline-offset:2px}
+.ledger-shell .workspace-account-avatar{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;overflow:hidden;background:var(--surface-raised);border:1px solid var(--line);font-size:12px;font-weight:650;color:var(--foreground)}
+.workspace-account-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.workspace-account-name{display:grid;gap:3px;max-width:100px;min-width:0;text-align:left;font-size:12px}
+.workspace-account-name strong,.workspace-account-name small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-account-name small,.workspace-account-heading small{color:var(--muted-foreground);font-size:11px}
+.ledger-shell .workspace-account-menu{position:absolute;right:0;top:calc(100% + 8px);width:220px;max-width:calc(100vw - 24px);padding:6px;background:var(--background);color:var(--foreground);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px #0003;display:grid;gap:3px}
+.workspace-account-heading{display:grid;gap:4px;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere;font-size:13px}
+.ledger-shell .workspace-account-menu button,.ledger-shell .workspace-profile-link{display:flex;align-items:center;gap:10px;text-align:left;color:var(--foreground);background:transparent;border:0;box-shadow:none;padding:10px;border-radius:7px;font-size:12px}
+.ledger-shell .workspace-account-menu button:hover,.ledger-shell .workspace-profile-link:hover{background:var(--surface-raised)}
+.ledger-shell .workspace-profile-link{flex:1;min-width:0;padding:0}
+.workspace-profile-link>span:last-child{min-width:0;overflow-wrap:anywhere}
+@media(max-width:1050px){.workspace-account-name,.workspace-account-chevron{display:none}.ledger-shell .workspace-account-trigger{padding:2px}}
+@media(max-width:600px){.ledger-shell .workspace-account-avatar{width:32px;height:32px}.ledger-shell .workspace-header-tools{gap:4px}}
