@@ -1,4 +1,4 @@
-# Ledger responsive UI polish — v2
+# Ledger responsive UI polish — v3
 
 This is a small update package for https://github.com/Devkuro4/Ledger.
 It includes the earlier Overview polish plus Trade, Journal and Lantern improvements.
@@ -13,6 +13,8 @@ It includes the earlier Overview polish plus Trade, Journal and Lantern improvem
 No dependencies or environment changes are required. This ZIP is not the full app. No changes have been pushed to GitHub.
 
 ## Changes
+
+- Phone More menu: opens as a bottom sheet with a grab handle, large icon tiles, a highlighted current page, a tidy account card and pill-style shortcuts; the More tab shows as active while open or on pages only reachable from it. Desktop menu unchanged.
 
 - Trade: consistent chart, watchlist and order-ticket surfaces; compact interval and order-mode controls; aligned fields; clearer sizing; no sticky submit button covering order content on phones.
 - Journal: compact session/calendar disclosures, aligned filters, consistent record rows, full-width annotations and improved phone controls.

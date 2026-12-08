@@ -260,3 +260,104 @@
     .ledger-shell[data-page="Lantern"] svg[aria-label="Lantern orb"] { width: 140px; }
   }
 }
+
+/* Phone "More" menu: a bottom sheet above the tab bar, same surfaces as the rest of Ledger. */
+@media screen and (max-width: 800px) {
+  html:has(.ledger-drawer[open]) { overflow: hidden; }
+  .ledger-shell .ledger-drawer {
+    inset: auto 0 0 0 !important;
+    margin: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: auto !important;
+    max-height: min(86dvh, 720px) !important;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 20px 20px 0 0 !important;
+    background: var(--background) !important;
+    backdrop-filter: none !important;
+    padding: 0;
+    overflow: hidden;
+  }
+  .ledger-shell .ledger-drawer[open] { animation: ledger-sheet-in .22s ease-out; }
+  .ledger-shell .ledger-drawer::backdrop { background: rgb(0 0 0 / 55%); }
+  .ledger-shell .ledger-drawer-body {
+    height: auto !important;
+    max-height: min(86dvh, 720px) !important;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    padding: 0 0 calc(16px + env(safe-area-inset-bottom)) !important;
+    background: transparent;
+  }
+  /* Grab handle and sticky header */
+  .ledger-shell .ledger-drawer .ledger-brand {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 16px 12px; margin: 0;
+    background: var(--background);
+    border-bottom: 1px solid var(--line);
+  }
+  .ledger-shell .ledger-drawer .ledger-brand::before {
+    content: ""; position: absolute; top: 7px; left: 50%;
+    width: 36px; height: 4px; margin-left: -18px; border-radius: 4px;
+    background: var(--line-strong);
+  }
+  .ledger-shell .ledger-drawer .ledger-brand .workspace-icon {
+    width: 40px; height: 40px; display: grid; place-items: center;
+    border-radius: 10px; background: var(--surface-raised);
+  }
+  .ledger-shell .ledger-drawer .ledger-nav { padding: 14px 16px 4px; flex: none; overflow: visible; height: auto; }
+  .ledger-shell .ledger-drawer .ledger-nav-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ledger-shell .ledger-drawer .ledger-nav-group:first-child { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ledger-shell .ledger-drawer .ledger-nav-group + .ledger-nav-group { margin-top: 18px; }
+  .ledger-shell .ledger-drawer .ledger-nav-label {
+    grid-column: 1 / -1; margin: 0 0 2px;
+    font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground);
+  }
+  .ledger-shell .ledger-drawer .ledger-nav-group button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 72px; padding: 10px 6px;
+    border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface-raised);
+    color: var(--secondary-foreground);
+    font-size: 12px; text-align: center; white-space: normal; line-height: 1.25;
+  }
+  .ledger-shell .ledger-drawer .ledger-nav-group button svg { width: 20px; height: 20px; }
+  .ledger-shell .ledger-drawer .ledger-nav-group button[aria-current] {
+    border-color: var(--foreground); color: var(--foreground); font-weight: 650;
+    background: color-mix(in oklab, var(--surface-raised) 85%, var(--foreground) 8%);
+  }
+  .ledger-shell .ledger-drawer .workspace-profile {
+    margin: 18px 16px 0; padding: 12px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface-raised);
+  }
+  .ledger-shell .ledger-drawer .workspace-profile .workspace-icon {
+    width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px;
+  }
+  .ledger-shell .ledger-drawer .workspace-secondary-actions {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px 0;
+  }
+  .ledger-shell .ledger-drawer .workspace-secondary-actions button {
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 38px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: transparent; color: var(--secondary-foreground); font-size: 12px; white-space: nowrap;
+  }
+  /* Tab bar: show "More" as active while the sheet is open or on a page only reachable from it. */
+  .ledger-shell .workspace-mobile-nav .workspace-nav-item[aria-current],
+  .ledger-shell:has(.ledger-drawer[open]) .workspace-mobile-nav [aria-label="More workspace pages"],
+  .ledger-shell:not([data-page="Home"], [data-page="Trade"], [data-page="Commit"], [data-page="Journal"]) .workspace-mobile-nav [aria-label="More workspace pages"] {
+    color: var(--foreground); background: var(--surface-raised); font-weight: 650;
+  }
+  .ledger-shell:has(.ledger-drawer[open]) .workspace-mobile-nav .workspace-nav-item[aria-current]:not([aria-label="More workspace pages"]) {
+    background: transparent; font-weight: inherit;
+  }
+}
+@media screen and (max-width: 360px) {
+  .ledger-shell .ledger-drawer .ledger-nav-group,
+  .ledger-shell .ledger-drawer .ledger-nav-group:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@keyframes ledger-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ledger-shell .ledger-drawer[open] { animation: none; } }
