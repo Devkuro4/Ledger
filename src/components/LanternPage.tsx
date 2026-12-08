@@ -1,3 +1,4 @@
+import { CoachMessage } from './CoachMessage';
 import { LanternConversation } from './LanternConversation';
 import React, { useMemo, useRef, useState } from 'react';
 import { Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -299,7 +300,7 @@ export function LanternPage({
             <div className="cx-k">{currentTopic.label} · AI Coaching</div>
             {cached && <span className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(cached.at).toLocaleString()}</span>}
           </div>
-          {cached && <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--cx-text)]">{cached.text}</p>}
+          {cached && <div className="text-sm text-[var(--cx-text)]"><CoachMessage text={cached.text}/></div>}
           {statusMsg && (
             <p role="status" className="cx-m text-xs text-[var(--cx-muted)]">
               {statusMsg}
@@ -384,7 +385,7 @@ export function LanternPage({
               {historyEntries.map((entry) => (
                 <div key={entry.key + entry.at} className="border border-[var(--cx-line)] rounded-xl p-3 text-xs space-y-1">
                   <div className="cx-m text-[11px] text-[var(--cx-muted)]">{new Date(entry.at).toLocaleString()}</div>
-                  <p className="leading-relaxed whitespace-pre-wrap">{entry.text}</p>
+                  <CoachMessage text={entry.text}/>
                 </div>
               ))}
             </div>

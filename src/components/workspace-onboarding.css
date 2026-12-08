@@ -33,3 +33,5 @@
 .ledger-drawing-toolbar button { display:inline-flex; align-items:center; justify-content:center; min-width:32px; min-height:32px; border-radius:5px; }
 .ledger-drawing-toolbar button:focus-visible { outline:2px solid var(--fg); outline-offset:-2px; }
 @media(max-width:600px){.ledger-drawing-toolbar button{min-width:36px;min-height:36px}}
+
+.onboarding-journey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0;perspective:600px}.onboarding-journey-card{min-height:72px;display:grid;place-items:center;align-content:center;gap:8px;border:1px solid var(--cx-line,var(--border));border-radius:12px;background:linear-gradient(140deg,color-mix(in srgb,currentColor 7%,transparent),transparent);transform:rotateX(8deg);box-shadow:0 5px 0 color-mix(in srgb,currentColor 8%,transparent);transition:transform .2s ease}.onboarding-journey-card:hover{transform:rotateX(0) translateY(-4px)}.onboarding-journey-card span{font-size:11px}@media(prefers-reduced-motion:reduce){.onboarding-journey-card{transform:none;transition:none}}

@@ -1,3 +1,5 @@
+import { csvCell } from '../behavioral-ledger';
+import { SnapshotImport } from './SnapshotImport';
 import {WalletConnect} from './WalletConnect';
 import React, { useRef, useState } from 'react';
 import type { Workspace } from '../workspace';
@@ -83,6 +85,7 @@ export function ConnectionsPage({ w, onImport, onOpenJournal, walletAddress, onW
       {selectedNode === 'paper' && <p className="connections-copy">Paper trading uses simulated USD collateral and reference fills against your commitments. Trades are automatically recorded in Journal. No real funds are at risk. Fees, funding and liquidation are not simulated in this release. Mainnet execution is planned for production, subject to testing.</p>}
       {selectedNode === 'coinbase' && <p className="connections-copy">Public Coinbase Exchange spot reference prices for SOL, BTC and ETH. No account credentials are needed. Feed availability is shown in the trading terminal; these are not executable perpetual quotes.</p>}
     </section>
+    <SnapshotImport onImport={onImport} onOpenJournal={onOpenJournal}/>
     <section className="connections-detail" aria-label="Import closed trades">
       <div className="connections-heading"><div><span className="cx-k">Journal</span><h2>Import closed trades</h2></div></div>
       <p className="connections-copy">Upload a normalized CSV or JSON export. Duplicate executions are skipped and conflicting records are rejected.</p>
@@ -112,11 +115,6 @@ export function PrivacyTrustPage({
   onClearPreview: () => void;
   onDeleteProfile: () => Promise<void>;
 }) {
-  const csvCell = (val: unknown) => {
-    const s = val == null ? '' : String(val);
-    return `"${s.replaceAll('"', '""')}"`;
-  };
-
   const [confirmClear, setConfirmClear] = useState(false);
 
   return (

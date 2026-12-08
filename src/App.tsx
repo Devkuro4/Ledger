@@ -1,3 +1,4 @@
+import { TraderProfile } from './components/TraderProfile';
 import { useLivePrices } from './live-prices';
 import { pendingPaperExits, applyPaperExits } from './auto-exits';
 /**
@@ -73,6 +74,7 @@ const PAGES = [
   'Lantern',
   'Progress',
   'Eclipse',
+  'Profile',
   'Connections',
   'Journal',
   'Privacy & Trust',
@@ -237,7 +239,7 @@ export default function App() {
     const db = supabase;
     authenticatedRequest(async (token) => db
       .from('profiles')
-      .select('display_name,trading_mode,experience,goal')
+      .select('display_name,trading_mode,experience,goal,username,bio,avatar,cover,trading_style,markets')
       .eq('user_id', userId)
       .maybeSingle()
       .setHeader('Authorization', `Bearer ${token}`), userId)
@@ -333,7 +335,7 @@ export default function App() {
       if (
         !nextProfile.display_name.trim() ||
         nextProfile.display_name.length > 80 ||
-        nextProfile.goal.length > 1000
+        nextProfile.goal.length > 1000 || (nextProfile.username != null && !/^[a-z0-9_]{3,24}$/.test(nextProfile.username)) || (nextProfile.bio?.length ?? 0)>300
       ) {
         throw Error('Enter a valid name and goal');
       }
@@ -1213,6 +1215,8 @@ export default function App() {
           }}
         />
       )}
+
+      {page === 'Profile' && w.profile && <TraderProfile profile={w.profile} workspace={w} executions={w.executions} busy={busy} onSave={saveProfile} onConnections={()=>handlePage('Connections')} onJournal={()=>handlePage('Journal')}/>}
 
       {page === 'Connections' && (
         <ConnectionsPage

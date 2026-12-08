@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { ThemeToggle, applyTheme } from './ThemeToggle';
+import './landing-polish.css';
 
 const SYSTEMS = [
   {
@@ -166,14 +167,14 @@ export function LandingPage({
       <main id="top">
         {/* Hero Section */}
         <section className="max-w-[1360px] mx-auto px-6 pt-16 pb-14 lg:pt-24 lg:pb-20">
-          <div className="max-w-4xl mx-auto text-center">
+          <div className="max-w-4xl mx-auto text-center ledger-hero-copy"><p className="ledger-kicker">YOU VS. YOU.</p>
             <h1 className="text-4xl sm:text-6xl lg:text-[4.25rem] font-bold tracking-tight leading-[1.03] text-[var(--fg)]">
-              Trade anywhere.
+              Master the trader.
               <br />
-              Improve everywhere.
+              <span className="ledger-hero-secondary">Not just the trade.</span>
             </h1>
             <p className="mt-6 text-base sm:text-lg text-[var(--muted)] max-w-2xl mx-auto leading-relaxed">
-              Plan your trades, set risk limits, and see how each execution compares with your plan.
+              One workspace for trading discipline. Plan with intention, practice with accountability, and learn from every trade with your AI behavioral companion.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               {onPractice && (
@@ -203,23 +204,31 @@ export function LandingPage({
                 onClick={onPreview}
                 className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--fg)] hover:border-[var(--fg)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Explore local preview
+                Explore demo
               </button>
             </div>
           </div>
 
         </section>
 
-        <section id="preview" aria-label="Ledger design preview">
+        <section id="preview" aria-label="Ledger design preview" className="ledger-preview-frame"><div className="ledger-preview-label"><span>LEDGER / WORKSPACE</span><span>Interactive preview · Sample data</span></div>
           <iframe
             title="Explore the seven Ledger screens using sample data"
             src={import.meta.env.BASE_URL + 'ledger-sample.html#Overview'}
             loading="lazy"
             className="block w-full border-0 bg-black"
-            style={{ height: 'min(100svh, 76vw)', minHeight: 'min(740px, 90svh)' }}
+            style={{ height: 'clamp(340px, 57vw, 680px)' }}
           />
         </section>
 
+        <section className="ledger-advantage max-w-[1360px] mx-auto px-6 py-16 lg:py-24" aria-label="The Ledger advantage">
+          <p className="ledger-kicker">THE LEDGER ADVANTAGE</p><h2>Trading is a skill.<br/>Discipline is the edge.</h2><p>Terminals help you execute. Journals help you reflect. Ledger connects both with a continuous behavioral feedback loop.</p>
+          <div className="ledger-loop-grid">{[
+            {label:'01 / BEFORE',title:'Set your intention.',desc:'Commit to your plan and establish personal risk rules.',Icon:Compass},
+            {label:'02 / DURING',title:'Stay accountable.',desc:'Practice execution with Guard and a connected terminal.',Icon:ShieldCheck},
+            {label:'03 / AFTER',title:'Learn from yourself.',desc:'Review discipline with Mirror, Replay and Lantern. Reset with Eclipse.',Icon:Sparkles},
+          ].map(({label,title,desc,Icon})=><article key={label}><Icon size={25} strokeWidth={1.4}/><small>{label}</small><h3>{title}</h3><p>{desc}</p></article>)}</div>
+        </section>
         {/* Seven Intelligence Systems */}
         <section id="systems" className="max-w-[1360px] mx-auto px-6 py-20">
           <div className="max-w-2xl mb-12">
@@ -240,7 +249,7 @@ export function LandingPage({
                   <button
                     key={sys.id}
                     type="button"
-                    onClick={() => setActiveSystem(sys.id)}
+                    onClick={() => setActiveSystem(sys.id)} aria-pressed={active}
                     className={`w-full text-left px-5 py-4 flex items-center justify-between gap-4 transition-colors cursor-pointer ${
                       active ? 'bg-[var(--bg-muted)] text-[var(--fg)]' : 'hover:bg-[var(--bg)] text-[var(--muted)]'
                     }`}
@@ -433,6 +442,7 @@ export function LandingPage({
 
         {/* Final Call to Action */}
         </details>
+        <section className="ledger-final-cta"><p className="ledger-kicker">YOU VS. YOU.</p><h2>Build a better trader.</h2><p>Start with a practice trade. Learn from your decisions, not just your P&amp;L.</p><button type="button" onClick={onPractice ?? onStart}>{onPractice ? 'Start practicing' : 'Create workspace'} <ArrowUpRight size={17}/></button><p className="ledger-practice-note">Paper trading · Optional wallet connection · Mainnet planned</p></section>
       </main>
 
       <footer className="border-t border-[var(--border)] py-8">
@@ -441,7 +451,7 @@ export function LandingPage({
             <span className="font-semibold text-[var(--fg)]">LEDGER</span>
             <span>YOU VS. YOU.</span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-center">
             <a href="/trust" className="hover:text-[var(--fg)] transition-colors">
               Privacy &amp; Trust
             </a>

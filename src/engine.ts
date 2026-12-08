@@ -4,7 +4,7 @@ import type {Commitment} from './commit-model.ts';
 export type Side = 'long' | 'short';
 export type Mode = 'observer' | 'coach' | 'strict';
 export type Plan = {id:string; accountId:string; market:string; side:Side; entry:number; stop:number; target:number; size:number; leverage:number; rationale:string; committedAt:string}&Commitment;
-export type Execution = {id:string;matchOverride?:string|null;matchHistory?:MatchEdit[];reference?:string;fees?:number;funding?:number;currency?:string;reportedStop?:number;equityAtEntry?:number;reportedMultiplier?:number;planId?:string; accountId:string; market:string; side:Side; openedAt:string; closedAt?:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'};
+export type Execution = {id:string;matchOverride?:string|null;matchHistory?:MatchEdit[];reference?:string;fees?:number;funding?:number;currency?:string;reportedStop?:number;equityAtEntry?:number;reportedMultiplier?:number;planId?:string; accountId:string; market:string; side:Side; openedAt:string; closedAt?:string; entry:number; size:number; leverage?:number; exit?:number; pnl?:number; exitEvidence?:'stop'|'target'|'manual'|'unknown'; source:'solana'|'metatrader'|'simulation'|'snapshot'};
 export type Rules = {mode:Mode; maxLeverage:number; maxRiskPct:number; maxDailyLossPct:number; maxTrades:number; requirePlan:boolean};
 const positive=(x:number)=>Number.isFinite(x)&&x>0;
 export function validatePlan(p:Plan):string[]{

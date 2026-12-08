@@ -31,7 +31,7 @@ export function importExternal(w:Workspace,raw:unknown):Workspace{
  if(!Array.isArray(raw)||raw.length>500)throw Error('Provide a JSON array of at most 500 closed executions');
  const out=[...w.executions];for(const x of raw){if(!x||typeof x!=='object')throw Error('Invalid execution');const r=x as Record<string,unknown>;
  const str=(k:string)=>{const v=r[k];if(typeof v!=='string'||!v.trim()||v.length>150)throw Error(`Invalid ${k}`);return v.trim()};const num=(k:string,positive=true)=>{const v=r[k];if(typeof v!=='number'||!Number.isFinite(v)||(positive&&v<=0))throw Error(`Invalid ${k}`);return v};
- const source=str('source');if(source!=='metatrader'&&source!=='solana')throw Error('Unsupported external source');const side=str('side');if(side!=='long'&&side!=='short')throw Error('Invalid side');const openedAt=str('openedAt'),closedAt=str('closedAt');if(!/(?:Z|[+-]\d{2}:\d{2})$/i.test(openedAt)||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(closedAt)||!Number.isFinite(Date.parse(openedAt))||!Number.isFinite(Date.parse(closedAt))||Date.parse(closedAt)<Date.parse(openedAt))throw Error('Invalid execution timestamps');
+ const source=str('source');if(source!=='metatrader'&&source!=='solana'&&source!=='snapshot')throw Error('Unsupported external source');const side=str('side');if(side!=='long'&&side!=='short')throw Error('Invalid side');const openedAt=str('openedAt'),closedAt=str('closedAt');if(!/(?:Z|[+-]\d{2}:\d{2})$/i.test(openedAt)||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(closedAt)||!Number.isFinite(Date.parse(openedAt))||!Number.isFinite(Date.parse(closedAt))||Date.parse(closedAt)<Date.parse(openedAt))throw Error('Invalid execution timestamps');
  const accountId=str('accountId'),externalId=str('id');if(accountId.includes(':')||externalId.includes(':'))throw Error('Account and record identifiers cannot contain colons');const id=`external:${source}:${accountId}:${externalId}`;const e:Execution={id,source,accountId,market:str('market').toUpperCase(),side,openedAt,closedAt,entry:num('entry'),exit:num('exit'),size:num('size'),pnl:num('pnl',false),exitEvidence:'unknown',...(r.leverage===undefined?{}:{leverage:num('leverage')})};if(r.reference!==undefined)e.reference=str('reference');if(r.fees!==undefined)e.fees=num('fees',false);if(r.funding!==undefined)e.funding=num('funding',false);if(r.currency!==undefined)e.currency=str('currency').toUpperCase();for(const k of ['reportedStop','equityAtEntry','reportedMultiplier'] as const)if(r[k]!==undefined)e[k]=num(k);const prior=out.find(x=>x.id===id);if(prior){const {matchHistory,matchOverride,planId,...original}=originalImport(prior,w.behavioral);if(canonical(original)!==canonical(e))throw Error('Conflicting duplicate execution');continue}out.push(e);if(out.length>500)throw Error('Journal limit of 500 executions reached');
  }return {...w,executions:out};
 }
@@ -41,7 +41,7 @@ export function commitmentStreak(w: Workspace) {
     if (row.match.status === 'ambiguous') continue;
     const key = row.match.status === 'matched' ? 'plan:' + row.match.candidates[0] : 'trade:' + row.execution.id;
     const at = Date.parse(row.execution.closedAt ?? row.execution.openedAt);
-    const outcome = recordedViolation(w, row) || row.match.status === 'unmatched' || row.result?.verdict === 'deviation'
+    const outcome = recordedViolation(w, row) || (row.match.status === 'unmatched' && row.execution.source==='simulation') || row.result?.verdict === 'deviation'
       ? -1
       : row.result?.verdict === 'adherent' ? 1 : 0;
     const previous = commitments.get(key);

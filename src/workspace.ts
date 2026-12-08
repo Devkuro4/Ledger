@@ -3,7 +3,7 @@ import type {Recovery,Coaching,ReviewSettings} from './review-model.ts';
 import type {GuardState} from './guard-model.ts';
 import {evaluate,matchPlans,validatePlan,guard} from './engine.ts';
 import type {Plan,Execution,Rules} from './engine.ts';
-export type Profile={display_name:string;trading_mode:'native'|'connected'|'both';experience:'beginner'|'intermediate'|'advanced';goal:string};
+export type Profile={display_name:string;trading_mode:'native'|'connected'|'both';experience:'beginner'|'intermediate'|'advanced';goal:string;username?:string|null;bio?:string;avatar?:string|null;cover?:string|null;trading_style?:string;markets?:string};
 import type {BehavioralLedger} from './behavioral-ledger.ts';
 export type Workspace={profile:Profile|null;behavioral?:BehavioralLedger;plans:Plan[];executions:Execution[];rules:Rules;recovery:Recovery;coaching?:Coaching;reviewSettings?:ReviewSettings; lockedUntil?:number;guardState?:GuardState;};
 export const initial=():Workspace=>({profile:null,plans:[],executions:[],rules:{mode:'coach',maxLeverage:5,maxRiskPct:2,maxDailyLossPct:5,maxTrades:3,requirePlan:true},recovery:{active:false,notes:'',completed:[]}});
@@ -28,27 +28,31 @@ export function summary(w: Workspace, rows = reports(w)) {
   let adherent = 0;
   let confirmedViolations = 0;
   let points = 0;
+  let provisional = 0;
+  let knownPoints = 0;
   for (const row of rows) {
     const violation = recordedViolation(w, row);
     if (row.match.status === 'unmatched') {
-      unplanned++;
+      if (row.execution.source==='simulation' || violation) unplanned++;
     } else if (row.result?.coverage === 1) {
       complete++;
       if (!violation) {
         points += row.result.score ?? 0;
         if (row.result.verdict === 'adherent') adherent++;
       }
+    } else if (row.result?.score != null && !violation) {
+      provisional++; knownPoints+=row.result.score;
     } else if (violation) {
       confirmedViolations++;
     }
   }
   const assessed = complete + unplanned + confirmedViolations;
   const unresolved = rows.length - assessed;
-  const average = assessed ? points / assessed : null;
+  const average = assessed + provisional ? (points + knownPoints) / (assessed + provisional) : null;
   const rounded = average === null ? null : Math.round(average);
   return {
     count: rows.length, adherent, assessed, unplanned, unresolved,
-    score: rounded === 100 && unresolved > 0 ? null : rounded,
+    score: rounded, provisional,
     coverage: rows.length ? assessed / rows.length : 0,
   };
 }

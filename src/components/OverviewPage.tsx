@@ -192,7 +192,7 @@ export function OverviewPage({
           <div className="calm-discipline-ring">
             <svg viewBox="0 0 200 200" role="img" aria-label={stats.score === null ? 'Discipline score unavailable' : `Discipline ${stats.score} of 100`}>
               {Array.from({length:40},(_,i) => <line key={i} x1="100" x2="100" y1="12" y2="24" transform={`rotate(${i*9} 100 100)`} stroke={stats.score !== null && i < stats.score/2.5 ? 'var(--foreground)' : 'var(--line)'} strokeWidth="3" strokeLinecap="round"/>)}
-            </svg><div><strong className="cx-m">{stats.score ?? '—'}</strong><span>out of 100</span></div>
+            </svg><div><strong className="cx-m">{stats.score ?? '—'}</strong><span>{stats.provisional ? 'Provisional · known checks' : 'out of 100'}</span></div>
           </div>
           <div className="calm-streak"><span className="calm-streak-dots" aria-hidden="true">{Array.from({length:7},(_,i) => <i key={i} data-active={i < intel.streak} />)}</span><span><b>{intel.streak}</b> trade streak</span></div>
           <WorkspaceButton className="calm-guard" onClick={() => onPage(pauseActive ? 'Eclipse' : 'Guard')}>{pauseActive ? <CirclePause size={16}/> : <ShieldCheck size={16}/>}<span>Guard · {guardModeText} · {entryStatus}</span><ArrowUpRight size={13}/></WorkspaceButton>

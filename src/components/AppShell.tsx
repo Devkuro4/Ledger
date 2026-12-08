@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { LayoutGrid, CandlestickChart, Compass, ShieldCheck, ScanEye, Play, Sparkles, TrendingUp, CircleDot, Plug, BookOpen, Lock, Menu, X, LogOut, ArrowUpRight } from 'lucide-react';
+import { LayoutGrid, CandlestickChart, Compass, ShieldCheck, ScanEye, Play, Sparkles, TrendingUp, CircleDot, Plug, BookOpen, Lock, Menu, X, LogOut, ArrowUpRight, UserRound } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
 import { WorkspaceButton } from './WorkspaceButton';
 import './workspace-design.css';
@@ -7,13 +7,13 @@ import './ledger-glass.css';
 import './concept.css';
 
 const PRIMARY_PAGES = ['Home', 'Commit', 'Trade', 'Lantern', 'Eclipse'];
-const PAGE_LABELS: Record<string, string> = { Home: 'Overview', Trade: 'Trade', Commit: 'Commit', Guard: 'Guard', Mirror: 'Mirror', Replay: 'Replay', Lantern: 'Lantern', Progress: 'Progress', Eclipse: 'Eclipse', Connections: 'Connections', Journal: 'Journal', 'Privacy & Trust': 'Privacy & Trust' };
+const PAGE_LABELS: Record<string, string> = { Home: 'Overview', Trade: 'Trade', Commit: 'Commit', Guard: 'Guard', Mirror: 'Mirror', Replay: 'Replay', Lantern: 'Lantern', Progress: 'Progress', Eclipse: 'Eclipse', Profile: 'Profile', Connections: 'Connections', Journal: 'Journal', 'Privacy & Trust': 'Privacy & Trust' };
 const NAV_GROUPS = [
   { label: 'Workspace', items: ['Home', 'Commit', 'Trade', 'Guard'] },
   { label: 'Reflection', items: ['Journal', 'Mirror', 'Replay', 'Lantern', 'Progress', 'Eclipse'] },
-  { label: 'Account', items: ['Connections', 'Privacy & Trust'] },
+  { label: 'Account', items: ['Profile', 'Connections', 'Privacy & Trust'] },
 ];
-const PAGE_ICONS: Record<string, typeof LayoutGrid> = { Home: LayoutGrid, Trade: CandlestickChart, Commit: Compass, Guard: ShieldCheck, Mirror: ScanEye, Replay: Play, Lantern: Sparkles, Progress: TrendingUp, Eclipse: CircleDot, Connections: Plug, Journal: BookOpen, 'Privacy & Trust': Lock };
+const PAGE_ICONS: Record<string, typeof LayoutGrid> = { Home: LayoutGrid, Trade: CandlestickChart, Commit: Compass, Guard: ShieldCheck, Mirror: ScanEye, Replay: Play, Lantern: Sparkles, Progress: TrendingUp, Eclipse: CircleDot, Profile: UserRound, Connections: Plug, Journal: BookOpen, 'Privacy & Trust': Lock };
 
 export function AppShell({ page, pages, onPage, name, modeLabel, demo, isSignedIn, recoveryActive, notice, onSignOut, onOpenLanding, onStartPractice, onOpenOnboarding, walkthrough, children }: {
   page: string; pages: string[]; onPage: (p: string) => void; name: string; modeLabel: string; demo?: boolean; isSignedIn: boolean;

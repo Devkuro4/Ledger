@@ -1,3 +1,5 @@
+import {SnapshotEvidence} from './SnapshotEvidence';
+import { CoachMessage } from './CoachMessage';
 import React, { useRef, useState } from 'react';
 import { Search, ChevronRight, CandlestickChart, Compass, ShieldCheck, Sparkles, CircleDot, BookOpen } from 'lucide-react';
 import type { Journal } from '../account-transactions';
@@ -273,7 +275,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
         {!filtered.length && <p className="journal-empty">No matching records. Change the filters or import trading history.</p>}
         {filtered.slice(0, limit).map(r => <details className="ledger-record-entry" key={r.id}>
           <summary className="journal-row"><span className="journal-icon">{r.kind === 'trade' ? <CandlestickChart size={17}/> : r.kind === 'plan' ? <Compass size={17}/> : r.kind === 'guard' ? <ShieldCheck size={17}/> : r.kind === 'coaching' ? <Sparkles size={17}/> : r.kind === 'recovery' ? <CircleDot size={17}/> : <BookOpen size={17}/>}</span><span className="journal-row-title"><strong>{r.title}</strong><small>{r.kind}{noteFor(r.id).bookmarked ? ' · Bookmarked' : ''}</small></span><time className="journal-row-time">{dateLabel(r.at)}</time><ChevronRight size={15} className="journal-chevron"/></summary>
-          <p>{r.detail}</p>
+          {r.kind === 'coaching' ? <CoachMessage text={r.detail}/> : <p>{r.detail}</p>}
           {r.data && <dl>{Object.entries(r.data).filter(([, value]) => typeof value === 'number' || typeof value === 'string').map(([key, value]) =>
             <React.Fragment key={key}><dt>{key}</dt><dd>{value}</dd></React.Fragment>)}</dl>}
           <RecordNote key={JSON.stringify(noteFor(r.id))} note={noteFor(r.id)} busy={busy}
@@ -282,7 +284,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
           {r.kind === 'mindset' && <button className="ledger-secondary-button" disabled={busy} onClick={() => {
             if (window.confirm('Delete this check-in and clear saved Lantern reviews?')) void act({ type: 'delete-check-in', id: r.id.slice(8) }, 'Check-in deleted.');
           }}>Delete check-in</button>}
-          {r.kind === 'trade' && <button className="ledger-secondary-button" onClick={() => onReplay((r.data as Execution).id)}>Open in Replay</button>}
+          {r.kind === 'trade' && <button className="ledger-secondary-button" onClick={() => onReplay((r.data as Execution).id)}>Open in Replay</button>}{r.kind==='trade' && (r.data as Execution).source==='snapshot' && <SnapshotEvidence id={(r.data as Execution).id}/>}
           {r.kind === 'trade' && (r.data as Execution).source !== 'simulation' &&
             <Correction trade={r.data as Execution} busy={busy} act={act} />}
         </details>)}
@@ -290,7 +292,7 @@ export function BehavioralJournal({ journal, workspace, onAction, onReplay, onCo
       </section>
       <section className="ledger-print-records">
         <h1>Ledger report</h1><p>{date ? start + ' to ' + end : 'All dates'}</p>
-        {exportRows.map(r => <article key={r.id}><h2>{r.title}</h2><p>{dateLabel(r.at)} · {r.kind}</p><p>{r.detail}</p>
+        {exportRows.map(r => <article key={r.id}><h2>{r.title}</h2><p>{dateLabel(r.at)} · {r.kind}</p>{r.kind === 'coaching' ? <CoachMessage text={r.detail}/> : <p>{r.detail}</p>}
           {r.kind === 'trade' && r.data && <p>{(r.data as Execution).source} · Entry {(r.data as Execution).entry} · Size {(r.data as Execution).size}{(r.data as Execution).pnl !== undefined ? ' · P/L ' + (r.data as Execution).pnl : ''}</p>}
           {'annotation' in r && r.annotation?.text && <p>{r.annotation.text}</p>}</article>)}
       </section>
